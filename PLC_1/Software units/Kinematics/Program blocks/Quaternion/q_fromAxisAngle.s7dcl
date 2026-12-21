@@ -1,0 +1,50 @@
+﻿NAMESPACE Kinematics
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "0.1"
+    }
+    FUNCTION "q_fromAxisAngle" : Void
+        VAR_INPUT
+            angleRad : LReal;
+            axis : UDT_Vec3;
+        END_VAR
+        VAR_OUTPUT
+            q : UDT_Quaternion;
+        END_VAR
+        VAR_TEMP
+            half_angle : LReal;
+            sinhalf : LReal;
+            norm : LReal;
+            axisScale : LReal;
+        END_VAR
+        VAR CONSTANT
+            minlimit : LReal := 1.0E-12;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+              #half_angle := 0.5*#angleRad;
+              v3_norm(self:=#axis,
+                 res=>#norm);
+              IF ABS(#angleRad) <= #minlimit OR  #norm <= #minlimit THEN
+                 #q.w := 1.0;
+                 #q.x := 0.0;
+                 #q.y := 0.0;
+                 #q.z := 0.0;
+                 RETURN;
+                 ;
+              END_IF;
+            
+              #sinhalf := SIN(#half_angle);
+            
+              #axisScale := #sinhalf / #norm;
+              #q.w := COS(#half_angle);
+              #q.x := #axis.x * #axisScale;
+              #q.y := #axis.y * #axisScale;
+              #q.z := #axis.z * #axisScale;
+            
+        END_NETWORK
+    END_FUNCTION
+END_NAMESPACE

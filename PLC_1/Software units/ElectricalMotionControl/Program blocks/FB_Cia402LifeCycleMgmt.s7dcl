@@ -1,0 +1,116 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Unpublished";
+    S7_Version := "0.2"
+}
+FUNCTION_BLOCK "FB_Cia402LifeCycleMgmt"
+    VAR_INPUT
+        sw : Word;
+        bEnable : Bool;
+        bQuickStop : Bool;
+        bResetErr : Bool;
+        bCommOnline : Bool;
+    END_VAR
+    VAR_OUTPUT
+        wCmd : Word;
+        eDriveState : eCia402State;
+        bMtrFault : Bool;
+        bOperationEnabled : Bool;
+        bMtrRstOutput : Bool;
+    END_VAR
+    VAR
+        bResetOld : Bool;
+        { S7_Setpoint := "False" }
+        tRst : TP_TIME;
+    END_VAR
+    VAR_TEMP
+        eState : eCia402State;
+        brun : Bool;
+        cmd : Word;
+        rstEdge : Bool;
+    END_VAR
+
+    { S7_Language := "SCL" }
+    NETWORK
+        // 1. decode state (CiA 402 table, bit 4 "voltage enabled" is not used)
+        IF NOT #bCommOnline THEN
+            #eState := 99;  // feedback not valid
+        ELSIF (#sw AND 16#4F) = 16#08 THEN
+            #eState := 6;   // fault
+        ELSIF (#sw AND 16#4F) = 16#0F THEN
+            #eState := 7;   // fault reaction active
+        ELSIF (#sw AND 16#4F) = 16#40 THEN
+            #eState := 1;   // switch on disabled
+        ELSIF (#sw AND 16#6F) = 16#21 THEN
+            #eState := 2;   // ready to switch on
+        ELSIF (#sw AND 16#6F) = 16#23 THEN
+            #eState := 3;   // switched on
+        ELSIF (#sw AND 16#6F) = 16#27 THEN
+            #eState := 4;   // operation enabled
+        ELSIF (#sw AND 16#6F) = 16#07 THEN
+            #eState := 5;   // quick stop active
+        ELSIF (#sw AND 16#4F) = 16#00 THEN
+            #eState := 0;   // not ready to switch on
+        ELSE
+            #eState := 99;  // invalid status word
+        END_IF;
+        #bMtrFault := #eState = 6 OR #eState = 7;
+        #bOperationEnabled := #eState = 4;
+        #brun := #bEnable AND NOT #bQuickStop;
+        
+        // 2. command for this state (bits 0-3)
+        CASE #eState OF
+            1:  // switch on disabled
+                IF #brun THEN
+                    #cmd := 16#06;                   // shutdown
+                ELSE
+                    #cmd := 16#00;
+                END_IF;
+            2:  // ready to switch on
+                IF #brun THEN
+                    #cmd := 16#07;                   // switch on
+                ELSE
+                    #cmd := 16#00;
+                END_IF;
+            3:  // switched on
+                IF #brun THEN
+                    #cmd := 16#0F;                   // enable operation
+                ELSE
+                    #cmd := 16#06;
+                END_IF;
+            4:  // operation enabled
+                IF #bQuickStop THEN
+                    #cmd := 16#02;                   // quick stop
+                ELSIF NOT #bEnable THEN
+                    #cmd := 16#06;                   // controlled stop (605B)
+                ELSE
+                    #cmd := 16#0F;
+                END_IF;
+            5:  // quick stop active
+                IF #bQuickStop THEN
+                    #cmd := 16#02;
+                ELSIF #bEnable THEN
+                    #cmd := 16#0F;                   // back to OE (605A = 5..8)
+                ELSE
+                    #cmd := 16#00;
+                END_IF;
+            ELSE
+                #cmd := 16#00;                       // fault, not ready, offline
+        END_CASE;
+        
+        // 3. fault reset: one 100 ms pulse on bit 7 per press
+        #rstEdge := #bResetErr AND NOT #bResetOld;
+        #bResetOld := #bResetErr;
+        #tRst(IN := #rstEdge AND #eState = 6,
+              PT := T#100MS);
+        #bMtrRstOutput := #tRst.Q;
+        IF #bMtrRstOutput THEN
+            #cmd := #cmd OR 16#80;
+        END_IF;
+        
+        // 4. outputs
+        #wCmd := #cmd;
+        #eDriveState := #eState;
+    END_NETWORK
+END_FUNCTION_BLOCK

@@ -1,0 +1,20 @@
+﻿{
+    S7_Optimized := "TRUE";
+    S7_StandardRetain := "FALSE";
+    S7_UnitAccess := "Unpublished";
+    S7_Version := "0.1"
+}
+DATA_BLOCK DB_LD2Ctrl
+    VAR
+        { S7_Setpoint := "False" }
+        tylocalHorizontalMtr5 : _.UDT_LeadShine;
+        { S7_Setpoint := "False" }
+        tylocalHorizontalMtr4 : _.UDT_LeadShine;
+        { S7_Setpoint := "False" }
+        tylocalHorizontalMtr3 : _.UDT_LeadShine;
+        { S7_Setpoint := "False" }
+        tylocalHorizontalMtr2 : _.UDT_LeadShine;
+        { S7_Setpoint := "False" }
+        tylocalHorizontalMtr1 : _.UDT_LeadShine;
+    END_VAR
+END_DATA_BLOCK

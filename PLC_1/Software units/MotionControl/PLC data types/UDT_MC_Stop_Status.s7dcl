@@ -1,0 +1,17 @@
+﻿TYPE
+    { S7_UnitAccess := "Published" }
+    UDT_MC_Stop_Status : STRUCT
+        AxisPowered : Bool;
+        AxisStandstill : Bool;
+        StopActive : Bool;
+        Busy : Bool;
+        Done : Bool;
+        CommandAborted : Bool;
+        Error : Bool;
+        ErrorSource : USInt;
+        ErrorId : Word;
+        State : USInt;
+        AxisFaultActive : Bool;
+        AxisFaultId : Word;
+    END_STRUCT;
+END_TYPE

@@ -1,0 +1,5 @@
+﻿MultiLingualTexts:
+  - id: MLC_cc
+    en-US: 0=None, 1=Power, 2=Reset, 3=MoveVelocity, 4=Sequence.
+  - id: MLC_45q
+    en-US: 0=Idle, 10=Validate, 20=Reset, 30=Power, 40=Move, 70=Done, 80=Error, 90=Aborted.

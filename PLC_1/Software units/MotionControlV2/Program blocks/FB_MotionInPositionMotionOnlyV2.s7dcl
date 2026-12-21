@@ -1,0 +1,345 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Published";
+    S7_Version := "1.0"
+}
+FUNCTION_BLOCK "FB_MotionInPositionMotionOnlyV2"
+    VAR_INPUT
+        Execute : Bool;
+        AxisReady : Bool;
+        StreamRelease : Bool;
+        Position : LReal;
+        Velocity : LReal;
+        Acceleration : LReal;
+        SetpointValid : Bool;
+        ProfileDone : Bool;
+        ProfileError : Bool;
+        ProfileErrorId : Word;
+        CheckStartAlignment : Bool := TRUE;
+        StartPositionTolerance : LReal := LREAL#0.1;
+        StartVelocityTolerance : LReal := LREAL#0.1;
+        StartAccelerationTolerance : LReal := LREAL#0.1;
+        RequireStationaryFinish : Bool := TRUE;
+        FinishVelocityTolerance : LReal := LREAL#0.001;
+        FinishAccelerationTolerance : LReal := LREAL#0.001;
+    END_VAR
+    VAR_OUTPUT
+        ProfileResetRequest : Bool;
+        ProfileStartRequest : Bool;
+        ReadyForStream : Bool;
+        WaitingForSetpoint : Bool;
+        StreamActive : Bool;
+        Active : Bool;
+        Busy : Bool;
+        Done : Bool;
+        CommandAborted : Bool;
+        Error : Bool;
+        { S7_MLC := "MLC_4rc" }
+        ErrorSource : USInt;
+        ErrorId : Word;
+        State : USInt;
+        AppliedPosition : LReal;
+        AppliedVelocity : LReal;
+        AppliedAcceleration : LReal;
+    END_VAR
+    VAR_IN_OUT
+        PositioningAxis : TO_PositioningAxis;
+    END_VAR
+    VAR
+        Self_Mc_MotionInPosition : MC_MOTIONINPOSITION;
+        PreviousExecute : Bool;
+        StateInternal : USInt;
+        LatchedCheckAlignment : Bool;
+        LatchedStartPositionTolerance : LReal;
+        LatchedStartVelocityTolerance : LReal;
+        LatchedStartAccelerationTolerance : LReal;
+        LatchedRequireStationaryFinish : Bool;
+        LatchedFinishVelocityTolerance : LReal;
+        LatchedFinishAccelerationTolerance : LReal;
+        MotionInEnable : Bool;
+        MotionInBusyInternal : Bool;
+        MotionInAbortedInternal : Bool;
+        MotionInErrorInternal : Bool;
+        MotionInErrorIdInternal : Word;
+        FinalPosition : LReal;
+        FinalVelocity : LReal;
+        FinalAcceleration : LReal;
+        FinalSampleHeld : Bool;
+        PositionCommand : LReal;
+        VelocityCommand : LReal;
+        AccelerationCommand : LReal;
+    END_VAR
+    VAR_TEMP
+        ExecuteRising : Bool;
+    END_VAR
+    VAR CONSTANT
+        ST_IDLE : USInt := USINT#0;
+        ST_WAIT_SETPOINT : USInt := USINT#20;
+        ST_STREAM : USInt := USINT#30;
+        ST_FINAL_SAMPLE : USInt := USINT#40;
+        ST_DONE_HOLD : USInt := USINT#70;
+        ST_ERROR_HOLD : USInt := USINT#80;
+        ST_ABORTED_HOLD : USInt := USINT#90;
+        SRC_NONE : USInt := USINT#0;
+        SRC_MC : USInt := USINT#1;
+        SRC_PROFILE : USInt := USINT#2;
+        SRC_SEQUENCE : USInt := USINT#3;
+        ERR_AXIS_NOT_READY : Word := WORD#16#F251;
+        ERR_BAD_TOLERANCE : Word := WORD#16#F252;
+        ERR_SETPOINT_INVALID : Word := WORD#16#F253;
+        ERR_START_POSITION_STEP : Word := WORD#16#F254;
+        ERR_START_VELOCITY_STEP : Word := WORD#16#F255;
+        ERR_START_ACCELERATION_STEP : Word := WORD#16#F256;
+        ERR_FINAL_NOT_STATIONARY : Word := WORD#16#F257;
+        ERR_EXECUTE_REMOVED : Word := WORD#16#F258;
+        ERR_UNKNOWN_STATE : Word := WORD#16#F25F;
+    END_VAR
+
+    { S7_Language := "SCL" }
+    NETWORK
+        
+           #ExecuteRising := #Execute AND NOT #PreviousExecute;
+           #PreviousExecute := #Execute;
+        
+           CASE #StateInternal OF
+              #ST_IDLE:
+                 #Done := FALSE;
+                 #Error := FALSE;
+                 #CommandAborted := FALSE;
+                 #ErrorSource := #SRC_NONE;
+                 #ErrorId := WORD#16#0000;
+                 #FinalSampleHeld := FALSE;
+                 IF #ExecuteRising THEN
+                    #LatchedCheckAlignment := #CheckStartAlignment;
+                    #LatchedStartPositionTolerance := #StartPositionTolerance;
+                    #LatchedStartVelocityTolerance := #StartVelocityTolerance;
+                    #LatchedStartAccelerationTolerance := #StartAccelerationTolerance;
+                    #LatchedRequireStationaryFinish := #RequireStationaryFinish;
+                    #LatchedFinishVelocityTolerance := #FinishVelocityTolerance;
+                    #LatchedFinishAccelerationTolerance := #FinishAccelerationTolerance;
+                    IF NOT #AxisReady THEN
+                       #Error := TRUE;
+                       #ErrorSource := #SRC_SEQUENCE;
+                       #ErrorId := #ERR_AXIS_NOT_READY;
+                       #StateInternal := #ST_ERROR_HOLD;
+                    ELSIF (#StartPositionTolerance < LREAL#0.0)
+                       OR (#StartVelocityTolerance < LREAL#0.0)
+                       OR (#StartAccelerationTolerance < LREAL#0.0)
+                       OR (#FinishVelocityTolerance < LREAL#0.0)
+                       OR (#FinishAccelerationTolerance < LREAL#0.0) THEN
+                       #Error := TRUE;
+                       #ErrorSource := #SRC_SEQUENCE;
+                       #ErrorId := #ERR_BAD_TOLERANCE;
+                       #StateInternal := #ST_ERROR_HOLD;
+                    ELSE
+                       #StateInternal := #ST_WAIT_SETPOINT;
+                    END_IF;
+                 END_IF;
+        
+              #ST_WAIT_SETPOINT:
+                 IF NOT #Execute THEN
+                    #CommandAborted := TRUE;
+                    #ErrorSource := #SRC_SEQUENCE;
+                    #ErrorId := #ERR_EXECUTE_REMOVED;
+                    #StateInternal := #ST_ABORTED_HOLD;
+                 ELSIF NOT #AxisReady THEN
+                    #CommandAborted := TRUE;
+                    #ErrorSource := #SRC_SEQUENCE;
+                    #ErrorId := #ERR_AXIS_NOT_READY;
+                    #StateInternal := #ST_ABORTED_HOLD;
+                 ELSIF #ProfileError THEN
+                    #Error := TRUE;
+                    #ErrorSource := #SRC_PROFILE;
+                    #ErrorId := #ProfileErrorId;
+                    #StateInternal := #ST_ERROR_HOLD;
+                 ELSIF #StreamRelease AND #SetpointValid THEN
+                    IF #LatchedCheckAlignment
+                       AND (ABS(#Position - #PositioningAxis.Position)
+                          > #LatchedStartPositionTolerance) THEN
+                       #Error := TRUE;
+                       #ErrorSource := #SRC_SEQUENCE;
+                       #ErrorId := #ERR_START_POSITION_STEP;
+                       #StateInternal := #ST_ERROR_HOLD;
+                    ELSIF #LatchedCheckAlignment
+                       AND (ABS(#Velocity - #PositioningAxis.Velocity)
+                          > #LatchedStartVelocityTolerance) THEN
+                       #Error := TRUE;
+                       #ErrorSource := #SRC_SEQUENCE;
+                       #ErrorId := #ERR_START_VELOCITY_STEP;
+                       #StateInternal := #ST_ERROR_HOLD;
+                    ELSIF #LatchedCheckAlignment
+                       AND (ABS(#Acceleration - #PositioningAxis.Acceleration)
+                          > #LatchedStartAccelerationTolerance) THEN
+                       #Error := TRUE;
+                       #ErrorSource := #SRC_SEQUENCE;
+                       #ErrorId := #ERR_START_ACCELERATION_STEP;
+                       #StateInternal := #ST_ERROR_HOLD;
+                    ELSIF #ProfileDone THEN
+                       IF #LatchedRequireStationaryFinish
+                          AND ((ABS(#Velocity) > #LatchedFinishVelocityTolerance)
+                             OR (ABS(#Acceleration) > #LatchedFinishAccelerationTolerance)) THEN
+                          #Error := TRUE;
+                          #ErrorSource := #SRC_PROFILE;
+                          #ErrorId := #ERR_FINAL_NOT_STATIONARY;
+                          #StateInternal := #ST_ERROR_HOLD;
+                       ELSE
+                          #FinalPosition := #Position;
+                          #FinalVelocity := #Velocity;
+                          #FinalAcceleration := #Acceleration;
+                          #FinalSampleHeld := FALSE;
+                          #StateInternal := #ST_FINAL_SAMPLE;
+                       END_IF;
+                    ELSE
+                       #StateInternal := #ST_STREAM;
+                    END_IF;
+                 END_IF;
+        
+              #ST_STREAM:
+                 IF NOT #Execute THEN
+                    #CommandAborted := TRUE;
+                    #ErrorSource := #SRC_SEQUENCE;
+                    #ErrorId := #ERR_EXECUTE_REMOVED;
+                    #StateInternal := #ST_ABORTED_HOLD;
+                 ELSIF NOT #AxisReady THEN
+                    #CommandAborted := TRUE;
+                    #ErrorSource := #SRC_SEQUENCE;
+                    #ErrorId := #ERR_AXIS_NOT_READY;
+                    #StateInternal := #ST_ABORTED_HOLD;
+                 ELSIF #MotionInErrorInternal THEN
+                    #Error := TRUE;
+                    #ErrorSource := #SRC_MC;
+                    #ErrorId := #MotionInErrorIdInternal;
+                    #StateInternal := #ST_ERROR_HOLD;
+                 ELSIF #MotionInAbortedInternal THEN
+                    #CommandAborted := TRUE;
+                    #ErrorSource := #SRC_MC;
+                    #ErrorId := #MotionInErrorIdInternal;
+                    #StateInternal := #ST_ABORTED_HOLD;
+                 ELSIF #ProfileError THEN
+                    #Error := TRUE;
+                    #ErrorSource := #SRC_PROFILE;
+                    #ErrorId := #ProfileErrorId;
+                    #StateInternal := #ST_ERROR_HOLD;
+                 ELSIF NOT #SetpointValid THEN
+                    #Error := TRUE;
+                    #ErrorSource := #SRC_PROFILE;
+                    #ErrorId := #ERR_SETPOINT_INVALID;
+                    #StateInternal := #ST_ERROR_HOLD;
+                 ELSIF #ProfileDone THEN
+                    IF #LatchedRequireStationaryFinish
+                       AND ((ABS(#Velocity) > #LatchedFinishVelocityTolerance)
+                          OR (ABS(#Acceleration) > #LatchedFinishAccelerationTolerance)) THEN
+                       #Error := TRUE;
+                       #ErrorSource := #SRC_PROFILE;
+                       #ErrorId := #ERR_FINAL_NOT_STATIONARY;
+                       #StateInternal := #ST_ERROR_HOLD;
+                    ELSE
+                       #FinalPosition := #Position;
+                       #FinalVelocity := #Velocity;
+                       #FinalAcceleration := #Acceleration;
+                       #FinalSampleHeld := FALSE;
+                       #StateInternal := #ST_FINAL_SAMPLE;
+                    END_IF;
+                 END_IF;
+        
+              #ST_FINAL_SAMPLE:
+                 IF NOT #Execute THEN
+                    #CommandAborted := TRUE;
+                    #ErrorSource := #SRC_SEQUENCE;
+                    #ErrorId := #ERR_EXECUTE_REMOVED;
+                    #StateInternal := #ST_ABORTED_HOLD;
+                 ELSIF NOT #AxisReady THEN
+                    #CommandAborted := TRUE;
+                    #ErrorSource := #SRC_SEQUENCE;
+                    #ErrorId := #ERR_AXIS_NOT_READY;
+                    #StateInternal := #ST_ABORTED_HOLD;
+                 ELSIF #MotionInErrorInternal THEN
+                    #Error := TRUE;
+                    #ErrorSource := #SRC_MC;
+                    #ErrorId := #MotionInErrorIdInternal;
+                    #StateInternal := #ST_ERROR_HOLD;
+                 ELSIF #MotionInAbortedInternal THEN
+                    #CommandAborted := TRUE;
+                    #ErrorSource := #SRC_MC;
+                    #ErrorId := #MotionInErrorIdInternal;
+                    #StateInternal := #ST_ABORTED_HOLD;
+                 ELSIF NOT #FinalSampleHeld THEN
+                    #FinalSampleHeld := TRUE;
+                 ELSE
+                    #Done := TRUE;
+                    #StateInternal := #ST_DONE_HOLD;
+                 END_IF;
+        
+              #ST_DONE_HOLD:
+                 #Done := TRUE;
+                 IF NOT #Execute THEN
+                    #Done := FALSE;
+                    #StateInternal := #ST_IDLE;
+                 END_IF;
+              #ST_ERROR_HOLD:
+                 #Error := TRUE;
+                 IF NOT #Execute THEN
+                    #Error := FALSE;
+                    #ErrorSource := #SRC_NONE;
+                    #ErrorId := WORD#16#0000;
+                    #StateInternal := #ST_IDLE;
+                 END_IF;
+              #ST_ABORTED_HOLD:
+                 #CommandAborted := TRUE;
+                 IF NOT #Execute THEN
+                    #CommandAborted := FALSE;
+                    #ErrorSource := #SRC_NONE;
+                    #ErrorId := WORD#16#0000;
+                    #StateInternal := #ST_IDLE;
+                 END_IF;
+              ELSE
+                 #Error := TRUE;
+                 #ErrorSource := #SRC_SEQUENCE;
+                 #ErrorId := #ERR_UNKNOWN_STATE;
+                 #StateInternal := #ST_ERROR_HOLD;
+           END_CASE;
+        
+           #MotionInEnable := (#StateInternal = #ST_STREAM)
+              OR (#StateInternal = #ST_FINAL_SAMPLE);
+           IF (#StateInternal = #ST_FINAL_SAMPLE) OR (#StateInternal = #ST_DONE_HOLD) THEN
+              #PositionCommand := #FinalPosition;
+              #VelocityCommand := #FinalVelocity;
+              #AccelerationCommand := #FinalAcceleration;
+           ELSE
+              #PositionCommand := #Position;
+              #VelocityCommand := #Velocity;
+              #AccelerationCommand := #Acceleration;
+           END_IF;
+        
+           #Self_Mc_MotionInPosition(
+              Axis := #PositioningAxis,
+              Enable := #MotionInEnable,
+              Position := #PositionCommand,
+              Velocity := #VelocityCommand,
+              Acceleration := #AccelerationCommand,
+              Busy => #MotionInBusyInternal,
+              CommandAborted => #MotionInAbortedInternal,
+              Error => #MotionInErrorInternal,
+              ErrorId => #MotionInErrorIdInternal);
+        
+           #ProfileResetRequest := (#StateInternal = #ST_IDLE);
+           #ProfileStartRequest := (#StateInternal = #ST_WAIT_SETPOINT)
+              AND #StreamRelease;
+           #ReadyForStream := #AxisReady
+              AND ((#StateInternal = #ST_WAIT_SETPOINT)
+                 OR (#StateInternal = #ST_STREAM)
+                 OR (#StateInternal = #ST_FINAL_SAMPLE));
+           #WaitingForSetpoint := (#StateInternal = #ST_WAIT_SETPOINT);
+           #StreamActive := #MotionInEnable;
+           #Active := #MotionInBusyInternal OR #MotionInEnable;
+           #Busy := (#StateInternal = #ST_WAIT_SETPOINT)
+              OR (#StateInternal = #ST_STREAM)
+              OR (#StateInternal = #ST_FINAL_SAMPLE);
+           #AppliedPosition := #PositionCommand;
+           #AppliedVelocity := #VelocityCommand;
+           #AppliedAcceleration := #AccelerationCommand;
+           #State := #StateInternal;
+        
+    END_NETWORK
+END_FUNCTION_BLOCK

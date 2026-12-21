@@ -1,0 +1,11 @@
+﻿TYPE
+    { S7_UnitAccess := "Unpublished" }
+    UDT_Stabilizer_Out : STRUCT
+        eStatus : _.eStatus;
+        eStat : eActionStabilizer;
+        ty_FRLegCmd : _.UDT_StabilizerLeg_Out;
+        ty_FLLegCmd : _.UDT_StabilizerLeg_Out;
+        ty_RRLegCmd : _.UDT_StabilizerLeg_Out;
+        ty_RLLegCmd : _.UDT_StabilizerLeg_Out;
+    END_STRUCT;
+END_TYPE

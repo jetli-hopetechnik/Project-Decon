@@ -1,0 +1,7 @@
+﻿MultiLingualTexts:
+  - id: MLC_3fx
+    en-US: 'Seed in internal joint units: rad for revolute and m for prismatic. Supply the preceding valid solution to preserve the IK branch.'
+  - id: MLC_3YH
+    en-US: '-1 free; otherwise hold one joint across position and derivatives.'
+  - id: MLC_tk
+    en-US: linear/angle velocity, linear/angle acceleration

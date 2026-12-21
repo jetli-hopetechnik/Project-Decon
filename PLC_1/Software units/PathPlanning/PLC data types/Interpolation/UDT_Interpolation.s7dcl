@@ -1,0 +1,15 @@
+﻿NAMESPACE PathPlanning
+    TYPE
+        { S7_UnitAccess := "Unpublished" }
+        UDT_Interpolation : STRUCT
+            Input : UDT_Interpolation_In;
+            Output : UDT_Interpolation_Out;
+            tyMovAbsLinearCyclic : UDT_PathMovAbsLinearCyclic;
+            tyMovAbsLinearPreplan : UDT_PathMovAbsLinearPreplan;
+            tyMovAbsLinear : UDT_PathMovAbsLinear;
+            tyKinPlsMovAbsCircular : UDT_PathKinPlsMovAbsCircular;
+            tyKinPlsMovAbsDirect : UDT_PathKinPlsMovAbsDirect;
+            tyKinPlsMovAbsLinear : UDT_PathKinPlsMovAbsLinear;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

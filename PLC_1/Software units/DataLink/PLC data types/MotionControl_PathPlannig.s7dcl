@@ -1,0 +1,9 @@
+﻿NAMESPACE Linker
+    TYPE
+        { S7_UnitAccess := "Published" }
+        MotionControl_PathPlannig : STRUCT
+            MC_To_PP : Array[0..1] of MotionControl_to_PathPlanning;
+            PP_To_MC : PathPlanning_To_MotionControl;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

@@ -1,0 +1,14 @@
+﻿TYPE
+    { S7_UnitAccess := "Unpublished" }
+    UDT_StabilizerLeg_Local : STRUCT
+        eHorizStatus : eStatus;
+        eVertStatus : eStatus;
+        eRotaStatus : eStatus;
+        { S7_MLC := "MLC_4D4" }
+        uiHorizCode : UInt;
+        { S7_MLC := "MLC_4k3" }
+        uiVertCode : UInt;
+        { S7_MLC := "MLC_m2" }
+        uiRotaCode : UInt;
+    END_STRUCT;
+END_TYPE

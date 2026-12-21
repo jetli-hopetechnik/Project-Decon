@@ -1,0 +1,55 @@
+﻿NAMESPACE Kinematics
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "0.1"
+    }
+    FUNCTION "ZYX_Acc_to_alphaKCS" : Void
+        VAR_INPUT
+            orientation : _."UDT_Tait-Bryan";
+            rates : _."UDT_Tait-Bryan";
+            acc : _."UDT_Tait-Bryan";
+        END_VAR
+        VAR_OUTPUT
+            alphaKCS : UDT_Vec3;
+        END_VAR
+        VAR_TEMP
+            sinA : LReal;
+            cosA : LReal;
+            sinB : LReal;
+            cosB : LReal;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+            
+               // Exact time derivative of ZYX_Rates_to_omegaKCS. This direction has no
+               // Euler-rate inversion and is therefore defined even at ZYX gimbal lock.
+               #sinA := SIN(#orientation.A);
+               #cosA := COS(#orientation.A);
+               #sinB := SIN(#orientation.B);
+               #cosB := COS(#orientation.B);
+            
+               #alphaKCS.x :=
+                  -#sinA * #rates.A * #cosB * #rates.C
+                  - #cosA * #sinB * #rates.B * #rates.C
+                  + #cosA * #cosB * #acc.C
+                  - #cosA * #rates.A * #rates.B
+                  - #sinA * #acc.B;
+            
+               #alphaKCS.y :=
+                  #cosA * #rates.A * #cosB * #rates.C
+                  - #sinA * #sinB * #rates.B * #rates.C
+                  + #sinA * #cosB * #acc.C
+                  - #sinA * #rates.A * #rates.B
+                  + #cosA * #acc.B;
+            
+               #alphaKCS.z :=
+                  #acc.A
+                  - #cosB * #rates.B * #rates.C
+                  - #sinB * #acc.C;
+            
+        END_NETWORK
+    END_FUNCTION
+END_NAMESPACE

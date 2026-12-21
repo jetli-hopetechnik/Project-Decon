@@ -1,0 +1,88 @@
+﻿NAMESPACE PathPlanning
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "0.1"
+    }
+    FUNCTION "Crane_TrapPlanNormalized" : Void
+        VAR_INPUT
+            { S7_MLC := "MLC_4tf" }
+            MaxVelocity : LReal;
+            { S7_MLC := "MLC_4y4" }
+            Acceleration : LReal;
+            { S7_MLC := "MLC_4Bf" }
+            Deceleration : LReal;
+        END_VAR
+        VAR_OUTPUT
+            Profile : UDT_TrapezoidalProfile;
+        END_VAR
+        VAR_TEMP
+            accelerationDistanceAtMaximum : LReal;
+            decelerationDistanceAtMaximum : LReal;
+            distanceWithoutCruise : LReal;
+        END_VAR
+        VAR CONSTANT
+            EPS : LReal := 1.0E-12;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+              #Profile.Valid := FALSE;
+              #Profile.Triangular := FALSE;
+              #Profile.PeakVelocity := 0.0;
+              #Profile.Acceleration := #Acceleration;
+              #Profile.Deceleration := #Deceleration;
+              #Profile.AccelerationTime := 0.0;
+              #Profile.ConstantVelocityTime := 0.0;
+              #Profile.DecelerationTime := 0.0;
+              #Profile.TotalTime := 0.0;
+              #Profile.AccelerationDistance := 0.0;
+              #Profile.ConstantVelocityDistance := 0.0;
+            
+              IF (#MaxVelocity <= #EPS)
+                 OR (#Acceleration <= #EPS)
+                 OR (#Deceleration <= #EPS) THEN
+                 RETURN;
+              END_IF;
+            
+              #accelerationDistanceAtMaximum :=
+                 (#MaxVelocity * #MaxVelocity) / (2.0 * #Acceleration);
+              #decelerationDistanceAtMaximum :=
+                 (#MaxVelocity * #MaxVelocity) / (2.0 * #Deceleration);
+              #distanceWithoutCruise :=
+                 #accelerationDistanceAtMaximum + #decelerationDistanceAtMaximum;
+            
+              IF #distanceWithoutCruise < 1.0 THEN
+                 // Full trapezoid: accelerate, run at constant velocity, decelerate.
+                 #Profile.PeakVelocity := #MaxVelocity;
+                 #Profile.AccelerationDistance := #accelerationDistanceAtMaximum;
+                 #Profile.ConstantVelocityDistance := 1.0 - #distanceWithoutCruise;
+                 #Profile.ConstantVelocityTime :=
+                    #Profile.ConstantVelocityDistance / #Profile.PeakVelocity;
+              ELSE
+                 // Short motion: the requested maximum velocity cannot be reached.
+                 #Profile.Triangular := TRUE;
+                 #Profile.PeakVelocity := SQRT(
+                    2.0 * #Acceleration * #Deceleration
+                    / (#Acceleration + #Deceleration));
+                 #Profile.AccelerationDistance :=
+                    (#Profile.PeakVelocity * #Profile.PeakVelocity)
+                    / (2.0 * #Acceleration);
+                 #Profile.ConstantVelocityDistance := 0.0;
+                 #Profile.ConstantVelocityTime := 0.0;
+              END_IF;
+            
+              #Profile.AccelerationTime :=
+                 #Profile.PeakVelocity / #Acceleration;
+              #Profile.DecelerationTime :=
+                 #Profile.PeakVelocity / #Deceleration;
+              #Profile.TotalTime :=
+                 #Profile.AccelerationTime
+                 + #Profile.ConstantVelocityTime
+                 + #Profile.DecelerationTime;
+              #Profile.Valid := #Profile.TotalTime > #EPS;
+            
+        END_NETWORK
+    END_FUNCTION
+END_NAMESPACE

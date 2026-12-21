@@ -1,0 +1,52 @@
+﻿NAMESPACE Kinematics
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "1.0"
+    }
+    FUNCTION "ik_cholesky_factor6" : Void
+        VAR_INPUT
+            "A" : Array[0..5, 0..5] of LReal;
+        END_VAR
+        VAR_OUTPUT
+            "L" : Array[0..5, 0..5] of LReal;
+            success : Bool;
+        END_VAR
+        VAR_TEMP
+            "i" : Int;
+            j : Int;
+            k : Int;
+            sum : LReal;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+              #success := FALSE;
+              FOR #i := 0 TO 5 DO
+                 FOR #j := 0 TO 5 DO #L[#i,#j] := 0.0; END_FOR;
+              END_FOR;
+              // Only the lower triangle of A is used.
+              FOR #i := 0 TO 5 DO
+                 FOR #j := 0 TO #i DO
+                    #sum := #A[#i,#j];
+                    IF NOT ik_number_valid(value := #sum) THEN RETURN; END_IF;
+                    IF #j > 0 THEN
+                       FOR #k := 0 TO #j - 1 DO
+                          #sum := #sum - #L[#i,#k] * #L[#j,#k];
+                       END_FOR;
+                    END_IF;
+                    IF NOT ik_number_valid(value := #sum) THEN RETURN; END_IF;
+                    IF #i = #j THEN
+                       IF #sum <= 1.0E-18 THEN RETURN; END_IF;
+                       #L[#i,#j] := SQRT(#sum);
+                    ELSE
+                       #L[#i,#j] := #sum / #L[#j,#j];
+                       IF NOT ik_number_valid(value := #L[#i,#j]) THEN RETURN; END_IF;
+                    END_IF;
+                 END_FOR;
+              END_FOR;
+              #success := TRUE;
+        END_NETWORK
+    END_FUNCTION
+END_NAMESPACE

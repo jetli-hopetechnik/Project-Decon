@@ -1,0 +1,45 @@
+﻿NAMESPACE Kinematics
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "0.1"
+    }
+    FUNCTION "TaitBryan_ZYX_to_Quat" : Void
+        VAR_INPUT
+            self : _."UDT_Tait-Bryan";
+        END_VAR
+        VAR_OUTPUT
+            res : UDT_Quaternion;
+        END_VAR
+        VAR_TEMP
+            ca : LReal;
+            sa : LReal;
+            cb : LReal;
+            sb : LReal;
+            cc : LReal;
+            sc : LReal;
+            qRaw : UDT_Quaternion;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+            
+               // R = Rz(A) * Ry(B) * Rx(C), with angles in radians.
+               #ca := COS(0.5 * #self.A);
+               #sa := SIN(0.5 * #self.A);
+               #cb := COS(0.5 * #self.B);
+               #sb := SIN(0.5 * #self.B);
+               #cc := COS(0.5 * #self.C);
+               #sc := SIN(0.5 * #self.C);
+            
+               #qRaw.w := #ca * #cb * #cc + #sa * #sb * #sc;
+               #qRaw.x := #ca * #cb * #sc - #sa * #sb * #cc;
+               #qRaw.y := #ca * #sb * #cc + #sa * #cb * #sc;
+               #qRaw.z := #sa * #cb * #cc - #ca * #sb * #sc;
+            
+               q_normalize(self := #qRaw, res => #res);
+            
+        END_NETWORK
+    END_FUNCTION
+END_NAMESPACE

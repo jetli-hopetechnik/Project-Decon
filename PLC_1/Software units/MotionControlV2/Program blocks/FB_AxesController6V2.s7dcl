@@ -1,0 +1,74 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Published";
+    S7_Version := "1.0"
+}
+FUNCTION_BLOCK "FB_AxesController6V2"
+    VAR_IN_OUT
+        Control : _.UDT_AxesController6V2;
+        Axis1 : TO_PositioningAxis;
+        Axis2 : TO_PositioningAxis;
+        Axis3 : TO_PositioningAxis;
+        Axis4 : TO_PositioningAxis;
+        Axis5 : TO_PositioningAxis;
+        Axis6 : TO_PositioningAxis;
+    END_VAR
+    VAR
+        AxisController1 : _.FB_AxisControllerV2;
+        AxisController2 : _.FB_AxisControllerV2;
+        AxisController3 : _.FB_AxisControllerV2;
+        AxisController4 : _.FB_AxisControllerV2;
+        AxisController5 : _.FB_AxisControllerV2;
+        AxisController6 : _.FB_AxisControllerV2;
+    END_VAR
+    VAR_TEMP
+        "i" : Int;
+    END_VAR
+
+    { S7_Language := "SCL" }
+    NETWORK
+        
+           #AxisController1(AxisIO := #Control.Axis[0], PositioningAxis := #Axis1);
+           #AxisController2(AxisIO := #Control.Axis[1], PositioningAxis := #Axis2);
+           #AxisController3(AxisIO := #Control.Axis[2], PositioningAxis := #Axis3);
+           #AxisController4(AxisIO := #Control.Axis[3], PositioningAxis := #Axis4);
+           #AxisController5(AxisIO := #Control.Axis[4], PositioningAxis := #Axis5);
+           #AxisController6(AxisIO := #Control.Axis[5], PositioningAxis := #Axis6);
+        
+           #Control.Status.AllPowered := TRUE;
+           #Control.Status.AllReferenced := TRUE;
+           #Control.Status.AllReady := TRUE;
+           #Control.Status.AnyBusy := FALSE;
+           #Control.Status.AnyError := FALSE;
+           #Control.Status.AnyAborted := FALSE;
+           #Control.Status.AnyStopActive := FALSE;
+           #Control.Status.FirstErrorAxis := USINT#0;
+           #Control.Status.FirstErrorSource := USINT#0;
+           #Control.Status.FirstErrorId := WORD#16#0000;
+        
+           FOR #i := 0 TO 5 DO
+              #Control.Status.AllPowered := #Control.Status.AllPowered
+                 AND #Control.Axis[#i].Status.AxisPowered;
+              #Control.Status.AllReferenced := #Control.Status.AllReferenced
+                 AND #Control.Axis[#i].Status.AxisReferenced;
+              #Control.Status.AllReady := #Control.Status.AllReady
+                 AND #Control.Axis[#i].Status.AxisReady;
+              #Control.Status.AnyBusy := #Control.Status.AnyBusy
+                 OR #Control.Axis[#i].Status.Busy;
+              #Control.Status.AnyError := #Control.Status.AnyError
+                 OR #Control.Axis[#i].Status.Error;
+              #Control.Status.AnyAborted := #Control.Status.AnyAborted
+                 OR #Control.Axis[#i].Status.CommandAborted;
+              #Control.Status.AnyStopActive := #Control.Status.AnyStopActive
+                 OR #Control.Axis[#i].Status.StopActive;
+              IF (#Control.Status.FirstErrorAxis = USINT#0)
+                 AND #Control.Axis[#i].Status.Error THEN
+                 #Control.Status.FirstErrorAxis := INT_TO_USINT(#i + 1);
+                 #Control.Status.FirstErrorSource := #Control.Axis[#i].Status.ErrorSource;
+                 #Control.Status.FirstErrorId := #Control.Axis[#i].Status.ErrorId;
+              END_IF;
+           END_FOR;
+        
+    END_NETWORK
+END_FUNCTION_BLOCK

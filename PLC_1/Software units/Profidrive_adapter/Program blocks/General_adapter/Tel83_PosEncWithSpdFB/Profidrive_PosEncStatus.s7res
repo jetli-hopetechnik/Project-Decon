@@ -1,0 +1,5 @@
+﻿MultiLingualTexts:
+  - id: MLC_3Pp
+    en-US: Zero is allowed for an incremental source without absolute feedback.
+  - id: MLC_3gU
+    en-US: 0 OK; 1 shifts/age config; 2 stale/offline; 3 generic fault; 4 position invalid; 5 requested absolute invalid/config; 6 required velocity invalid; 7 reference speed config; 8 unsupported command; 9 drive status missing; 10 ack required; 11 normalized velocity outside DINT range.

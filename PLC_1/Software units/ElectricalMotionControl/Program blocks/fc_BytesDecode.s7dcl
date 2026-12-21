@@ -1,0 +1,96 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Unpublished";
+    S7_Version := "0.1"
+}
+FUNCTION "fc_BytesDecode" : SInt
+    VAR_INPUT
+        Data : Array[0..7] of Byte;
+        Offset : Int;
+    END_VAR
+    VAR_IN_OUT
+        Value : Variant;
+    END_VAR
+    VAR_TEMP
+        raw : DWord;
+        n : Int;
+        "i" : Int;
+        tSI : SInt;
+        tUSI : USInt;
+        tI : Int;
+        tUI : UInt;
+        tUDI : UDInt;
+        tDI : DInt;
+        tStatusWord : _.UDT_LeadShine_StatusWord;
+        tempWord : Word;
+    END_VAR
+
+    { S7_Language := "SCL" }
+    NETWORK
+        
+        
+        // 1. Byte count from the target's type
+        IF TypeOf(#Value) = SInt OR TypeOf(#Value) = USInt THEN
+            #n := 1;
+        ELSIF TypeOf(#Value) = Int OR TypeOf(#Value) = UInt
+            OR TypeOf(#Value) = UDT_LeadShine_StatusWord
+            THEN
+            #n := 2;
+        ELSIF TypeOf(#Value) = DInt OR TypeOf(#Value) = UDInt THEN
+            #n := 4;
+        ELSE
+            #fc_BytesDecode := -1;
+            RETURN;      // unsupported type
+        END_IF;
+        
+        IF #Offset < 0 OR #Offset + #n > 8 THEN
+            #fc_BytesDecode := -2;
+            RETURN;      // out of range
+        END_IF;
+        
+        // 2. Assemble little-endian bytes (CANopen order)
+        #raw := 0;
+        FOR #i := #n - 1 TO 0 BY -1 DO
+            #raw := SHL(IN := #raw, N := 8) OR BYTE_TO_DWORD(#Data[#Offset + #i]);
+        END_FOR;
+        
+        // 3. Reinterpret the bits as the target type and write it out
+        IF TypeOf(#Value) = SInt THEN
+            #tSI := BYTE_TO_SINT(DWORD_TO_BYTE(#raw));
+            VariantPut(SRC := #tSI,
+                       DST := #Value);
+        ELSIF TypeOf(#Value) = USInt THEN
+            #tUSI := BYTE_TO_USINT(DWORD_TO_BYTE(#raw));
+            VariantPut(SRC := #tUSI,
+                       DST := #Value);
+        ELSIF TypeOf(#Value) = Int THEN
+            #tI := WORD_TO_INT(DWORD_TO_WORD(#raw));
+            VariantPut(SRC := #tI,
+                       DST := #Value);
+        ELSIF TypeOf(#Value) = UInt THEN
+            #tUI := WORD_TO_UINT(DWORD_TO_WORD(#raw));
+            VariantPut(SRC := #tUI,
+                       DST := #Value);
+        ELSIF TypeOf(#Value) = UDT_LeadShine_StatusWord THEN
+            #tempWord  := DWORD_TO_WORD(#raw);
+            SCATTER(IN := #tempWord,
+                    OUT => #tStatusWord);
+            VariantPut(SRC := #tStatusWord,
+                       DST := #Value);
+        ELSIF TypeOf(#Value) = DInt THEN
+            #tDI := DWORD_TO_DINT(#raw);
+            VariantPut(SRC := #tDI,
+                       DST := #Value);
+        ELSIF TypeOf(#Value) = UDInt THEN
+            #tUDI := DWORD_TO_UDINT(#raw);
+            VariantPut(SRC := #tUDI,
+                       DST := #Value);
+        END_IF;
+        
+        #fc_BytesDecode := 0;
+        
+        
+        
+    END_NETWORK
+END_FUNCTION

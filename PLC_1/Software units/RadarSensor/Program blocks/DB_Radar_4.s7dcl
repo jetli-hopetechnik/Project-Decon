@@ -1,0 +1,63 @@
+﻿{
+    S7_Optimized := "TRUE";
+    S7_StandardRetain := "FALSE";
+    S7_UnitAccess := "Unpublished";
+    S7_Version := "0.1"
+}
+DATA_BLOCK DB_Radar_4
+    VAR
+        ty_RadarParamSet : _.udt_Param;
+        ty_RadarParamGet : _.udt_Param;
+        { S7_Setpoint := "True" }
+        bParamCtrlDone : Bool;
+        bParamCtrlErr : Bool;
+        wParamCtrlStatus : Word;
+        diParamCtrlFailedPos : DInt;
+        { S7_Setpoint := "False" }
+        ParamtypeDiagnostic : _.LIOLink_typeDiagnostics;
+        { S7_Setpoint := "True" }
+        iPort : Int;
+        { S7_Setpoint := "True" }
+        Hw_io : HW_IO;
+        { S7_Setpoint := "True" }
+        tTimeout : Time;
+    END_VAR
+
+        ty_RadarParamSet.usiDetectionAreaMode.diValue := 1;
+        ty_RadarParamSet.usiVelocityFilter.diValue := 0;
+        ty_RadarParamSet.ty_RadialParam.iRadialMode_MinDis.diValue := 0;
+        ty_RadarParamSet.ty_RadialParam.iRadialMode_MaxDis.diValue := 0;
+        ty_RadarParamSet.ty_RectParam.iRectMode_MinDis.diValue := 0;
+        ty_RadarParamSet.ty_RectParam.iRectMode_MaxDis.diValue := 0;
+        ty_RadarParamSet.ty_Chnl1Param.usiPeak.diValue := 0;
+        ty_RadarParamSet.ty_Chnl1Param.usiDist_SetPtMode.diValue := 2;
+        ty_RadarParamSet.ty_Chnl1Param.ty_ChnlRadialParam.siBeamSetpoint_SP1.diValue := -60;
+        ty_RadarParamSet.ty_Chnl1Param.ty_ChnlRadialParam.siBeamSetpoint_SP2.diValue := 60;
+        ty_RadarParamSet.ty_Chnl1Param.ty_ChnlRadialParam.usiBeamHysteresis.diValue := 0;
+        ty_RadarParamSet.ty_Chnl1Param.ty_ChnlRadialParam.iDistSetpoint_SP1.diValue := 100;
+        ty_RadarParamSet.ty_Chnl1Param.ty_ChnlRadialParam.iDistSetpoint_SP2.diValue := 20000;
+        ty_RadarParamSet.ty_Chnl1Param.ty_ChnlRadialParam.uiDistHysteresis.diValue := 0;
+        ty_RadarParamSet.ty_Chnl1Param.ty_ChnlRectParam.iXSetpoint_SP1.diValue := -20000;
+        ty_RadarParamSet.ty_Chnl1Param.ty_ChnlRectParam.iXSetpoint_SP2.diValue := 20000;
+        ty_RadarParamSet.ty_Chnl1Param.ty_ChnlRectParam.uiXHysteresis.diValue := 0;
+        ty_RadarParamSet.ty_Chnl1Param.ty_ChnlRectParam.iYSetpoint_SP1.diValue := 100;
+        ty_RadarParamSet.ty_Chnl1Param.ty_ChnlRectParam.iYSetpoint_SP2.diValue := 20000;
+        ty_RadarParamSet.ty_Chnl1Param.ty_ChnlRectParam.uiYHysteresis.diValue := 0;
+        ty_RadarParamSet.ty_Chnl2Param.usiPeak.diValue := 0;
+        ty_RadarParamSet.ty_Chnl2Param.usiDist_SetPtMode.diValue := 2;
+        ty_RadarParamSet.ty_Chnl2Param.ty_ChnlRadialParam.siBeamSetpoint_SP1.diValue := -60;
+        ty_RadarParamSet.ty_Chnl2Param.ty_ChnlRadialParam.siBeamSetpoint_SP2.diValue := 60;
+        ty_RadarParamSet.ty_Chnl2Param.ty_ChnlRadialParam.usiBeamHysteresis.diValue := 0;
+        ty_RadarParamSet.ty_Chnl2Param.ty_ChnlRadialParam.iDistSetpoint_SP1.diValue := 100;
+        ty_RadarParamSet.ty_Chnl2Param.ty_ChnlRadialParam.iDistSetpoint_SP2.diValue := 20000;
+        ty_RadarParamSet.ty_Chnl2Param.ty_ChnlRectParam.iXSetpoint_SP1.diValue := -20000;
+        ty_RadarParamSet.ty_Chnl2Param.ty_ChnlRectParam.iXSetpoint_SP2.diValue := 20000;
+        ty_RadarParamSet.ty_Chnl2Param.ty_ChnlRectParam.uiXHysteresis.diValue := 0;
+        ty_RadarParamSet.ty_Chnl2Param.ty_ChnlRectParam.iYSetpoint_SP1.diValue := 100;
+        ty_RadarParamSet.ty_Chnl2Param.ty_ChnlRectParam.iYSetpoint_SP2.diValue := 20000;
+        ty_RadarParamSet.ty_Chnl2Param.ty_ChnlRectParam.uiYHysteresis.diValue := 0;
+    iPort := 3;
+    Hw_io := _."Local~CM_8xIO-Link_1";
+    tTimeout := T#5s;
+
+END_DATA_BLOCK

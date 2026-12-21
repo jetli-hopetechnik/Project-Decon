@@ -1,0 +1,13 @@
+﻿MultiLingualTexts:
+  - id: MLC_3UK
+    en-US: Last observed normal request, accepted or rejected.
+  - id: MLC_59L
+    en-US: 0=Idle, 1=Busy, 2=Done, 3=Error, 4=Aborted.
+  - id: MLC_fT
+    en-US: One-scan pulse.
+  - id: MLC_42a
+    en-US: One-scan pulse; active command is unchanged.
+  - id: MLC_3Fu
+    en-US: Last rejection; cleared by the next acceptance.
+  - id: MLC_43C
+    en-US: Last rejection; cleared by the next acceptance.

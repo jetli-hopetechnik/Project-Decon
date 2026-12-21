@@ -1,0 +1,20 @@
+﻿TYPE
+    { S7_UnitAccess := "Unpublished" }
+    UDT_Stabilizer_LocalOutputStatus : STRUCT
+        lrCalculatedCentralHeight : LReal;
+        { S7_MLC := "MLC_tn" }
+        lrCalculatedRoll : LReal;
+        { S7_MLC := "MLC_3Rn" }
+        lrCalculatedPitch : LReal;
+        lrCalculatedTwist : LReal;
+        bTwistLimitErr : Bool;
+        bPitchLimitError : Bool;
+        bRollLimitError : Bool;
+        bPitchCmpLimitError : Bool;
+        bRollCmpLimitError : Bool;
+        { S7_MLC := "MLC_37H" }
+        bGeometryParamErr : Bool;
+        { S7_MLC := "MLC_4Dc" }
+        bDisplacementSensorFault : Bool;
+    END_STRUCT;
+END_TYPE

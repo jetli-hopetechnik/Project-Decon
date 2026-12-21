@@ -1,0 +1,89 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Unpublished";
+    S7_Version := "0.1"
+}
+FUNCTION "fc_BytesEncode" : SInt
+    VAR_INPUT
+        Offset : Int;
+        Value : Variant;
+    END_VAR
+    VAR_IN_OUT
+        Data : Array[0..7] of Byte;
+    END_VAR
+    VAR_TEMP
+        n : USInt;
+        "i" : USInt;
+        raw : DWord;
+        tempByte : Byte;
+        tempWord : Word;
+        tempDWord : DWord;
+        tSI : SInt;
+        tUSI : USInt;
+        tI : Int;
+        tUI : UInt;
+        tUDI : UDInt;
+        tDI : DInt;
+        tCmdWord : _.UDT_LeadShine_CmdWord;
+    END_VAR
+
+    { S7_Language := "SCL" }
+    NETWORK
+        // 1. Byte count + fetch value as raw bits
+        #raw := 0;
+        IF TypeOf(#Value) = USInt THEN
+            #n := 1;
+            VariantGet(SRC := #Value,
+                       DST => #tUSI);
+            #raw := BYTE_TO_DWORD(USINT_TO_BYTE(#tUSI));
+        ELSIF TypeOf(#Value) = SInt THEN
+            #n := 1;
+            VariantGet(SRC := #Value,
+                       DST => #tSI);
+            #raw := BYTE_TO_DWORD(SINT_TO_BYTE(#tSI));
+        ELSIF TypeOf(#Value) = UInt THEN
+            #n := 2;
+            VariantGet(SRC := #Value,
+                       DST => #tUI);
+            #raw := WORD_TO_DWORD(UINT_TO_WORD(#tUI));
+        ELSIF TypeOf(#Value) = Int THEN
+            #n := 2;
+            VariantGet(SRC := #Value,
+                       DST => #tI);
+            #raw := WORD_TO_DWORD(INT_TO_WORD(#tI));
+        ELSIF TypeOf(#Value) = UDT_LeadShine_CmdWord THEN
+            #n := 2;
+            VariantGet(SRC := #Value,
+                       DST => #tCmdWord);
+            GATHER(IN := #tCmdWord,
+                   OUT => #tempWord);
+            #raw := WORD_TO_DWORD(#tempWord);
+        ELSIF TypeOf(#Value) = UDInt THEN
+            #n := 4;
+            VariantGet(SRC := #Value,
+                       DST => #tUDI);
+            #raw := UDINT_TO_DWORD(#tUDI);
+        ELSIF TypeOf(#Value) = DInt THEN
+            #n := 4;
+            VariantGet(SRC := #Value,
+                       DST => #tDI);
+            #raw := DINT_TO_DWORD(#tDI);
+        ELSE
+            #fc_BytesEncode := -1;
+            RETURN;      // unsupported type
+        END_IF;
+        
+        IF #Offset < 0 OR #Offset + #n > 8 THEN
+            #fc_BytesEncode := -2;
+            RETURN;      // out of range
+        END_IF;
+        
+        // 2. Write little-endian (CANopen order): LSB at Data[Offset]
+        FOR #i := 0 TO #n - 1 DO
+            #Data[#Offset + #i] := DWORD_TO_BYTE(SHR(IN := #raw, N := 8 * #i));
+        END_FOR;
+        
+        #fc_BytesEncode := 0;
+    END_NETWORK
+END_FUNCTION

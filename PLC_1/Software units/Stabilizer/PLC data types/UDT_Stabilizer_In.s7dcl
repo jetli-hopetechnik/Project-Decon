@@ -1,0 +1,27 @@
+﻿TYPE
+    { S7_UnitAccess := "Unpublished" }
+    UDT_Stabilizer_In : STRUCT
+        eAct : eActionStabilizer;
+        bResetErr : Bool;
+        { S7_MLC := "MLC_3NW" }
+        bReqManualFR : Bool;
+        bReqManualFL : Bool;
+        bReqManualRR : Bool;
+        bReqManualRL : Bool;
+        { S7_MLC := "MLC_4tp" }
+        bReqLevelZeroCal : Bool;
+        { S7_MLC := "MLC_ZT" }
+        lrMeasuredMainPressure : LReal;
+        { S7_MLC := "MLC_4RM" }
+        lrMeasuredPitch : LReal;
+        { S7_MLC := "MLC_3aa" }
+        lrMeasuredRoll : LReal;
+        lrSetHeight : LReal;
+        ty_Param : _.UDT_Stabilizer_Param;
+        { S7_Setpoint := "False" }
+        ty_FRLegSen : _.UDT_StabilizerLeg_In;
+        ty_FLLegSen : _.UDT_StabilizerLeg_In;
+        ty_RRLegSen : _.UDT_StabilizerLeg_In;
+        ty_RLLegSen : _.UDT_StabilizerLeg_In;
+    END_STRUCT;
+END_TYPE

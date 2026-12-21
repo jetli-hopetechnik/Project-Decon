@@ -1,0 +1,13 @@
+﻿NAMESPACE MotionControl
+    {
+        S7_Optimized := "TRUE";
+        S7_StandardRetain := "FALSE";
+        S7_UnitAccess := "Unpublished";
+        S7_Version := "0.1"
+    }
+    DATA_BLOCK DB_M_2
+        VAR
+            localMotionControl : _.UDT_MotionControl;
+        END_VAR
+    END_DATA_BLOCK
+END_NAMESPACE

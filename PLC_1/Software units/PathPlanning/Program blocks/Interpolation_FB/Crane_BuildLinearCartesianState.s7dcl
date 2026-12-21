@@ -1,0 +1,137 @@
+﻿NAMESPACE PathPlanning
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "0.1"
+    }
+    FUNCTION "Crane_BuildLinearCartesianState" : Void
+        VAR_INPUT
+            StartPosition : _.Kinematics.UDT_Vec3;
+            PositionDelta : _.Kinematics.UDT_Vec3;
+            StartRotation : _.Kinematics.UDT_Quaternion;
+            { S7_MLC := "MLC_49F" }
+            RotationVectorKCS : _.Kinematics.UDT_Vec3;
+            Progress : LReal;
+            ProgressVelocity : LReal;
+            ProgressAcceleration : LReal;
+        END_VAR
+        VAR_OUTPUT
+            CartesianPosition : Array[0..5] of LReal;
+            CartesianVelocity : Array[0..5] of LReal;
+            CartesianAcceleration : Array[0..5] of LReal;
+            Rotation : _.Kinematics.UDT_Quaternion;
+            OmegaKCS : _.Kinematics.UDT_Vec3;
+            AlphaKCS : _.Kinematics.UDT_Vec3;
+            GimbalLock : Bool;
+        END_VAR
+        VAR_TEMP
+            rotationMagnitude : LReal;
+            deltaRotation : _.Kinematics.UDT_Quaternion;
+            composedRotation : _.Kinematics.UDT_Quaternion;
+            angles : _."UDT_Tait-Bryan";
+            rates : _."UDT_Tait-Bryan";
+            accelerations : _."UDT_Tait-Bryan";
+            poseGimbalLock : Bool;
+            rateGimbalLock : Bool;
+            accelerationGimbalLock : Bool;
+            "i" : Int;
+        END_VAR
+        VAR CONSTANT
+            EPS : LReal := 1.0E-12;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+              FOR #i := 0 TO 5 DO
+                 #CartesianPosition[#i] := 0.0;
+                 #CartesianVelocity[#i] := 0.0;
+                 #CartesianAcceleration[#i] := 0.0;
+              END_FOR;
+            
+              #CartesianPosition[0] :=
+                 #StartPosition.x + #PositionDelta.x * #Progress;
+              #CartesianPosition[1] :=
+                 #StartPosition.y + #PositionDelta.y * #Progress;
+              #CartesianPosition[2] :=
+                 #StartPosition.z + #PositionDelta.z * #Progress;
+            
+              #CartesianVelocity[0] := #PositionDelta.x * #ProgressVelocity;
+              #CartesianVelocity[1] := #PositionDelta.y * #ProgressVelocity;
+              #CartesianVelocity[2] := #PositionDelta.z * #ProgressVelocity;
+            
+              #CartesianAcceleration[0] :=
+                 #PositionDelta.x * #ProgressAcceleration;
+              #CartesianAcceleration[1] :=
+                 #PositionDelta.y * #ProgressAcceleration;
+              #CartesianAcceleration[2] :=
+                 #PositionDelta.z * #ProgressAcceleration;
+            
+              #rotationMagnitude := SQRT(
+                 #RotationVectorKCS.x * #RotationVectorKCS.x
+                 + #RotationVectorKCS.y * #RotationVectorKCS.y
+                 + #RotationVectorKCS.z * #RotationVectorKCS.z);
+            
+              IF #rotationMagnitude > #EPS THEN
+                 // q(u) = Exp(u * rotationVector) * qStart.  This is shortest-path
+                 // quaternion interpolation with a constant spatial rotation axis.
+                 _.Kinematics.q_fromAxisAngle(
+                    angleRad := #rotationMagnitude * #Progress,
+                    axis := #RotationVectorKCS,
+                    q => #deltaRotation);
+              ELSE
+                 #deltaRotation.w := 1.0;
+                 #deltaRotation.x := 0.0;
+                 #deltaRotation.y := 0.0;
+                 #deltaRotation.z := 0.0;
+              END_IF;
+            
+              _.Kinematics.q_multiply(
+                 self := #deltaRotation,
+                 others := #StartRotation,
+                 res => #composedRotation);
+              _.Kinematics.q_normalize(self := #composedRotation, res => #Rotation);
+            
+              #OmegaKCS.x := #RotationVectorKCS.x * #ProgressVelocity;
+              #OmegaKCS.y := #RotationVectorKCS.y * #ProgressVelocity;
+              #OmegaKCS.z := #RotationVectorKCS.z * #ProgressVelocity;
+              #AlphaKCS.x := #RotationVectorKCS.x * #ProgressAcceleration;
+              #AlphaKCS.y := #RotationVectorKCS.y * #ProgressAcceleration;
+              #AlphaKCS.z := #RotationVectorKCS.z * #ProgressAcceleration;
+            
+              // The current CraneTransformInverseStandalone interface accepts ZYX
+              // Tait-Bryan angles and their first and second derivatives.  Convert the
+              // quaternion path and spatial angular derivatives into that interface.
+              _."Quat_to_Tait-Bryan"(
+                 self := #Rotation,
+                 gimbalLock => #poseGimbalLock,
+                 res => #angles);
+              _.Kinematics.omegaKCS_to_ZYX_Rates(
+                 omegaKCS := #OmegaKCS,
+                 orientation := #angles,
+                 gimbalLock => #rateGimbalLock,
+                 rates => #rates);
+              _.Kinematics.alphaKCS_to_ZYX_Acc(
+                 alphaKCS := #AlphaKCS,
+                 omegaKCS := #OmegaKCS,
+                 orientation := #angles,
+                 rates := #rates,
+                 gimbalLock => #accelerationGimbalLock,
+                 acc => #accelerations);
+            
+              #GimbalLock :=
+                 #poseGimbalLock OR #rateGimbalLock OR #accelerationGimbalLock;
+            
+              #CartesianPosition[3] := #angles.A;
+              #CartesianPosition[4] := #angles.B;
+              #CartesianPosition[5] := #angles.C;
+              #CartesianVelocity[3] := #rates.A;
+              #CartesianVelocity[4] := #rates.B;
+              #CartesianVelocity[5] := #rates.C;
+              #CartesianAcceleration[3] := #accelerations.A;
+              #CartesianAcceleration[4] := #accelerations.B;
+              #CartesianAcceleration[5] := #accelerations.C;
+            
+        END_NETWORK
+    END_FUNCTION
+END_NAMESPACE

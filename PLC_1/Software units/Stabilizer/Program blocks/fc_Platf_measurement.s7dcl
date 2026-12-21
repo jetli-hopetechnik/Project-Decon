@@ -1,0 +1,89 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Unpublished";
+    S7_Version := "0.2"
+}
+FUNCTION "fc_Platf_measurement" : Void
+    VAR_INPUT
+        lrFRZero : LReal;
+        lrFLZero : LReal;
+        lrRRZero : LReal;
+        lrRLZero : LReal;
+        lrFRDisplacement : LReal;
+        lrFLDisplacement : LReal;
+        lrRRDisplacement : LReal;
+        lrRLDisplacement : LReal;
+        lrWidth : LReal;
+        lrLength : LReal;
+    END_VAR
+    VAR_OUTPUT
+        lrCentralHeight : LReal;
+        { S7_MLC := "MLC_pH" }
+        lrCalculatedRoll : LReal;
+        { S7_MLC := "MLC_47f" }
+        lrCalculatedPitch : LReal;
+        lrTwist : LReal;
+        { S7_MLC := "MLC_4ZZ" }
+        bGeometryParamErr : Bool;
+    END_VAR
+    VAR_TEMP
+        lrFR : LReal;
+        lrFL : LReal;
+        lrRR : LReal;
+        lrRL : LReal;
+        lrRollRatio : LReal;
+        lrPitchRatio : LReal;
+    END_VAR
+    VAR CONSTANT
+        RAD_TO_DEG : LReal := 57.2957795130823;
+    END_VAR
+
+    { S7_Language := "SCL" }
+    NETWORK
+        
+         (*            FRONT (+y)
+                     FL (-a,+b) o-------o FR (+a,+b)
+                                |       |
+                                |   +   |     + = center / inclinometer
+                                |       |
+                     RL (-a,-b) o-------o RR (+a,-b)
+                     REAR (-y)          x -> right
+            Sign convention: +Roll = right side higher, +Pitch = front higher.
+            !! Verify the inclinometer uses the SAME signs (CANopen obj 2300h coordinate system). !!
+         *)
+        
+         // Leg heights = calibrated zero height + displacement (same units as W and L)
+         #lrFR := #lrFRZero + #lrFRDisplacement;
+         #lrFL := #lrFLZero + #lrFLDisplacement;
+         #lrRR := #lrRRZero + #lrRRDisplacement;
+         #lrRL := #lrRLZero + #lrRLDisplacement;
+        
+         // Central height (average of all four = average of both diagonals)
+         #lrCentralHeight := (#lrFR + #lrFL + #lrRR + #lrRL) / 4.0;
+        
+         // Twist: should be ~0 when all 4 legs carry load on a rigid frame
+         #lrTwist := (#lrFR + #lrRL) - (#lrFL + #lrRR);
+        
+         // [FIX 14] Guard division by zero (unset parameters -> NaN/Inf propagated into ASIN)
+         #bGeometryParamErr := (#lrWidth <= 0.0) OR (#lrLength <= 0.0);
+         IF #bGeometryParamErr THEN
+             #lrCalculatedRoll := 0.0;
+             #lrCalculatedPitch := 0.0;
+             RETURN;
+         END_IF;
+        
+         // Tilt ratios (lrWidth / lrLength = FULL centre-to-centre leg spacing)
+         #lrRollRatio := ((#lrFR + #lrRR) / 2.0 - (#lrFL + #lrRL) / 2.0) / #lrWidth;
+         #lrPitchRatio := ((#lrFR + #lrFL) / 2.0 - (#lrRR + #lrRL) / 2.0) / #lrLength;
+        
+         // Clamp so ASIN can never see a value outside -1..1
+         #lrRollRatio := LIMIT(MN := -1.0, IN := #lrRollRatio, MX := 1.0);
+         #lrPitchRatio := LIMIT(MN := -1.0, IN := #lrPitchRatio, MX := 1.0);
+        
+         #lrCalculatedRoll := ASIN(#lrRollRatio) * #RAD_TO_DEG;
+         #lrCalculatedPitch := ASIN(#lrPitchRatio) * #RAD_TO_DEG;
+        
+        
+    END_NETWORK
+END_FUNCTION

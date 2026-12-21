@@ -1,0 +1,17 @@
+﻿NAMESPACE PathPlanning
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_PathMovAbsLinear_Out : STRUCT
+            tyStatus : UDT_Status;
+            tyProgressStatus : UDT_ProfileProgress;
+            tyIKResult : _.Kinematics.UDT_IKResult;
+            { S7_Setpoint := "True" }
+            diIKStatusCode : DInt;
+            bOutputValid : Bool;
+            bPreplanning : Bool;
+            bStandby : Bool;
+            tyCurrentOutput : UDT_CartesianInterpolant;
+            tyCartesianDifference : UDT_CatesianDifference;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

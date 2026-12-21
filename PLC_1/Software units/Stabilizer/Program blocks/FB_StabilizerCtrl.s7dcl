@@ -1,0 +1,234 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Unpublished";
+    S7_Version := "0.2"
+}
+FUNCTION_BLOCK "FB_StabilizerCtrl"
+    VAR
+        iStep : Int;
+        { S7_Setpoint := "False" }
+        FB_StabilizerFRLeg : _.FB_StabilizerLeg;
+        { S7_Setpoint := "False" }
+        FB_StabilizerFLLeg : _.FB_StabilizerLeg;
+        { S7_Setpoint := "False" }
+        FB_StabilizerRRLeg : _.FB_StabilizerLeg;
+        { S7_Setpoint := "False" }
+        FB_StabilizerRLLeg : _.FB_StabilizerLeg;
+    END_VAR
+    VAR_TEMP
+        bHorExt : Bool;
+        bHorRet : Bool;
+        bRotExt : Bool;
+        bRotRet : Bool;
+        bVertExt : Bool;
+        bVertRet : Bool;
+        bAnyError : Bool;
+        eHorSts : eStatus;
+        eRotSts : eStatus;
+        eVertSts : eStatus;
+        eActSts : eStatus;
+    END_VAR
+
+    { S7_Language := "SCL" }
+    NETWORK
+        
+         REGION Input
+             //combine status (horizontal of 4 leg, rotation of 4 leg, vertical of 4 leg)
+             // [FIX 9] RR/RL instances were swapped
+             #eHorSts := "fc_GroupLegStatus"(eStatusFL := #FB_StabilizerFLLeg.tylegStatus.eHorizStatus,
+                                             eStatusFR := #FB_StabilizerFRLeg.tylegStatus.eHorizStatus,
+                                             eStatusRR := #FB_StabilizerRRLeg.tylegStatus.eHorizStatus,
+                                             eStatusRL := #FB_StabilizerRLLeg.tylegStatus.eHorizStatus);
+        
+             #eRotSts := "fc_GroupLegStatus"(eStatusFL := #FB_StabilizerFLLeg.tylegStatus.eRotaStatus,
+                                             eStatusFR := #FB_StabilizerFRLeg.tylegStatus.eRotaStatus,
+                                             eStatusRR := #FB_StabilizerRRLeg.tylegStatus.eRotaStatus,
+                                             eStatusRL := #FB_StabilizerRLLeg.tylegStatus.eRotaStatus);
+        
+             #eVertSts := "fc_GroupLegStatus"(eStatusFL := #FB_StabilizerFLLeg.tylegStatus.eVertStatus,
+                                              eStatusFR := #FB_StabilizerFRLeg.tylegStatus.eVertStatus,
+                                              eStatusRR := #FB_StabilizerRRLeg.tylegStatus.eVertStatus,
+                                              eStatusRL := #FB_StabilizerRLLeg.tylegStatus.eVertStatus);
+        
+             #bAnyError := #eHorSts = eStatus#Error OR #eRotSts = eStatus#Error OR #eVertSts = eStatus#Error;
+         END_REGION
+        
+        
+         REGION Main
+             //Default value
+             #bHorExt := FALSE;
+             #bHorRet := FALSE;
+             #bRotExt := FALSE;
+             #bRotRet := FALSE;
+             #bVertExt := FALSE;
+             #bVertRet := FALSE;
+             #eActSts := eStatus#Idle;
+        
+             // Accept a new action only when not busy (or when the new action is Idle = stop)
+             IF "DB_Stabilizer".localStabilizer.Output.eStat <> "DB_Stabilizer".localStabilizer.Input.eAct
+                 AND ("DB_Stabilizer".localStabilizer.Output.eStatus <> _.eStatus#Busy
+                 OR "DB_Stabilizer".localStabilizer.Input.eAct = eActionStabilizer#eActionStabilizerIdle)
+             THEN
+                 "DB_Stabilizer".localStabilizer.Output.eStat := "DB_Stabilizer".localStabilizer.Input.eAct;
+                 #iStep := 0;
+             END_IF;
+        
+        
+             CASE "DB_Stabilizer".localStabilizer.Output.eStat OF
+        
+                 eActionStabilizer#eActionStabilizerIdle:
+                     #eActSts := eStatus#Idle;
+        
+                 eActionStabilizer#eActionStabilizerDeploy:
+                     CASE #iStep OF
+                         0:
+                             #bHorExt := TRUE;
+                             IF #eHorSts = eStatus#Done THEN
+                                 #iStep := 1;
+                             END_IF;
+                         1:
+                             #bRotExt := TRUE;
+                             IF #eRotSts = eStatus#Done THEN
+                                 #iStep := 2;
+                             END_IF;
+                         2:
+                             #bVertExt := TRUE;
+                         ELSE
+                             #iStep := 0;
+                     END_CASE;
+                     IF #eVertSts = eStatus#Done AND #iStep = 2 THEN
+                         #eActSts := eStatus#Done;
+                     ELSE
+                         #eActSts := eStatus#Busy;
+                     END_IF;
+        
+                 eActionStabilizer#eActionStabilizerStowage:
+                     CASE #iStep OF
+                         0:
+                             #bVertRet := TRUE;
+                             IF #eVertSts = eStatus#Done THEN
+                                 #iStep := 1;
+                             END_IF;
+                         1:
+                             #bRotRet := TRUE;
+                             IF #eRotSts = eStatus#Done THEN
+                                 #iStep := 2;
+                             END_IF;
+                         2:
+                             #bHorRet := TRUE;
+                         ELSE
+                             #iStep := 0;
+                     END_CASE;
+                     IF #eHorSts = eStatus#Done AND #iStep = 2 THEN
+                         #eActSts := eStatus#Done;
+                     ELSE
+                         #eActSts := eStatus#Busy;
+                     END_IF;
+        
+                 eActionStabilizer#eActionStabilizerHorizontalExt:
+                     #bHorExt := TRUE;
+                     #eActSts := #eHorSts;
+        
+                 eActionStabilizer#eActionStabilizerHorizontalRet:
+                     #bHorRet := TRUE;
+                     #eActSts := #eHorSts;
+        
+                 eActionStabilizer#eActionStabilizerRotationExt:
+                     #bRotExt := TRUE;
+                     #eActSts := #eRotSts;
+        
+                 eActionStabilizer#eActionStabilizerRotationRet:
+                     #bRotRet := TRUE;
+                     #eActSts := #eRotSts;
+        
+                 eActionStabilizer#eActionStabilizerVerticalExt:
+                     #bVertExt := TRUE;
+                     #eActSts := #eVertSts;
+        
+                 eActionStabilizer#eActionStabilizerVerticalRet:
+                     #bVertRet := TRUE;
+                     #eActSts := #eVertSts;
+                 ELSE
+                     #eActSts := eStatus#Error;
+             END_CASE;
+        
+             // [FIX 10] Any leg/axis in error -> stop EVERY motion request (previously the healthy legs
+             //          kept moving while one leg was in error). Sequence resumes from iStep after reset.
+             IF #bAnyError THEN
+                 #bHorExt := FALSE;
+                 #bHorRet := FALSE;
+                 #bRotExt := FALSE;
+                 #bRotRet := FALSE;
+                 #bVertExt := FALSE;
+                 #bVertRet := FALSE;
+                 "DB_Stabilizer".localStabilizer.Output.eStatus := eStatus#Error;
+             ELSE
+                 "DB_Stabilizer".localStabilizer.Output.eStatus := #eActSts;
+             END_IF;
+        
+         END_REGION
+        
+        
+         REGION Output
+             //FR
+             #FB_StabilizerFRLeg(tTimeOut := "DB_Stabilizer".localStabilizer.Input.ty_Param.tTimeOut,
+                                 tHoldingTimeOut := "DB_Stabilizer".localStabilizer.Input.ty_Param.tLevelingHoldingTime,
+                                 bResetErr := "DB_Stabilizer".localStabilizer.Input.bResetErr,
+                                 bHorRet := #bHorRet,
+                                 bHorExt := #bHorExt,
+                                 bRotRet := #bRotRet,
+                                 bRotExt := #bRotExt,
+                                 bVerExt := #bVertExt,
+                                 bVerRet := #bVertRet,
+                                 tyStabilizerStatus := "DB_Stabilizer".localStabilizer.Local.ty_Stabilzer_InputStatus,
+                                 tylegSenorInput := "DB_Stabilizer".localStabilizer.Input.ty_FRLegSen,
+                                 tylegStatus => "DB_Stabilizer".localStabilizer.Local.ty_FRLegStatus,
+                                 tylegOutput => "DB_Stabilizer".localStabilizer.Output.ty_FRLegCmd);
+             //FL
+             #FB_StabilizerFLLeg(tTimeOut := "DB_Stabilizer".localStabilizer.Input.ty_Param.tTimeOut,
+                                 tHoldingTimeOut := "DB_Stabilizer".localStabilizer.Input.ty_Param.tLevelingHoldingTime,
+                                 bResetErr := "DB_Stabilizer".localStabilizer.Input.bResetErr,
+                                 bHorRet := #bHorRet,
+                                 bHorExt := #bHorExt,
+                                 bRotRet := #bRotRet,
+                                 bRotExt := #bRotExt,
+                                 bVerExt := #bVertExt,
+                                 bVerRet := #bVertRet,
+                                 tyStabilizerStatus := "DB_Stabilizer".localStabilizer.Local.ty_Stabilzer_InputStatus,
+                                 tylegSenorInput := "DB_Stabilizer".localStabilizer.Input.ty_FLLegSen,
+                                 tylegStatus => "DB_Stabilizer".localStabilizer.Local.ty_FLLegStatus,
+                                 tylegOutput => "DB_Stabilizer".localStabilizer.Output.ty_FLLegCmd);
+             //RR
+             #FB_StabilizerRRLeg(tTimeOut := "DB_Stabilizer".localStabilizer.Input.ty_Param.tTimeOut,
+                                 tHoldingTimeOut := "DB_Stabilizer".localStabilizer.Input.ty_Param.tLevelingHoldingTime,
+                                 bResetErr := "DB_Stabilizer".localStabilizer.Input.bResetErr,
+                                 bHorRet := #bHorRet,
+                                 bHorExt := #bHorExt,
+                                 bRotRet := #bRotRet,
+                                 bRotExt := #bRotExt,
+                                 bVerExt := #bVertExt,
+                                 bVerRet := #bVertRet,
+                                 tyStabilizerStatus := "DB_Stabilizer".localStabilizer.Local.ty_Stabilzer_InputStatus,
+                                 tylegSenorInput := "DB_Stabilizer".localStabilizer.Input.ty_RRLegSen,
+                                 tylegStatus => "DB_Stabilizer".localStabilizer.Local.ty_RRLegStatus,   // [FIX 3] was ty_FLLegStatus
+                                 tylegOutput => "DB_Stabilizer".localStabilizer.Output.ty_RRLegCmd);
+             //RL
+             #FB_StabilizerRLLeg(tTimeOut := "DB_Stabilizer".localStabilizer.Input.ty_Param.tTimeOut,
+                                 tHoldingTimeOut := "DB_Stabilizer".localStabilizer.Input.ty_Param.tLevelingHoldingTime,
+                                 bResetErr := "DB_Stabilizer".localStabilizer.Input.bResetErr,
+                                 bHorRet := #bHorRet,
+                                 bHorExt := #bHorExt,
+                                 bRotRet := #bRotRet,
+                                 bRotExt := #bRotExt,
+                                 bVerExt := #bVertExt,
+                                 bVerRet := #bVertRet,
+                                 tyStabilizerStatus := "DB_Stabilizer".localStabilizer.Local.ty_Stabilzer_InputStatus,
+                                 tylegSenorInput := "DB_Stabilizer".localStabilizer.Input.ty_RLLegSen,
+                                 tylegStatus => "DB_Stabilizer".localStabilizer.Local.ty_RLLegStatus,   // [FIX 3] was ty_FLLegStatus
+                                 tylegOutput => "DB_Stabilizer".localStabilizer.Output.ty_RLLegCmd);
+        
+         END_REGION
+        
+    END_NETWORK
+END_FUNCTION_BLOCK

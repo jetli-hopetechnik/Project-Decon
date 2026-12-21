@@ -1,0 +1,10 @@
+﻿TYPE
+    { S7_UnitAccess := "Unpublished" }
+    UDT_CANManagerInput : STRUCT
+        byteStatusbyte : Byte;
+        bRun : Bool;
+        bResetNet : Bool;
+        { S7_Setpoint := "False" }
+        tyParam : _.UDT_CANManagerParam;
+    END_STRUCT;
+END_TYPE

@@ -1,0 +1,181 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Unpublished";
+    S7_Version := "0.1"
+}
+FUNCTION_BLOCK "FB_CanSdo"
+    VAR_INPUT
+        Execute : Bool;
+        { S7_MLC := "MLC_58k" }
+        HwId : HW_IO;
+        { S7_MLC := "MLC_4xF" }
+        Slot : USInt;
+        NodeId : USInt;
+        { S7_MLC := "MLC_4YV" }
+        Write : Bool;
+        Index : Word;
+        SubIndex : USInt;
+        { S7_MLC := "MLC_3Ug" }
+        Size : USInt := 4;
+        WrValue : DInt;
+        Timeout : Time := T#2S;
+    END_VAR
+    VAR_OUTPUT
+        Done : Bool;
+        Busy : Bool;
+        Error : Bool;
+        { S7_MLC := "MLC_i2" }
+        ErrorId : Word;
+        { S7_MLC := "MLC_3EE" }
+        SdoStatus : USInt;
+        { S7_MLC := "MLC_38a" }
+        AbortCode : DWord;
+        { S7_MLC := "MLC_pD" }
+        RdValue : DInt;
+        { S7_MLC := "MLC_ak" }
+        RdLen : UInt;
+    END_VAR
+    VAR
+        "step" : Int;
+        execOld : Bool;
+        shown : Bool;
+        recIndex : DInt;
+        reqLen : UInt;
+        wr : WRREC;
+        rd : RDREC;
+        tTimeout : TON_TIME;
+        tAgain : TON_TIME;
+        req : Array[0..10] of Byte;
+        rsp : Array[0..15] of Byte;
+    END_VAR
+    VAR_TEMP
+        dw : DWord;
+        "w" : Word;
+    END_VAR
+
+    { S7_Language := "SCL" }
+    NETWORK
+        
+         // clear the last result once the caller has seen it and dropped Execute
+         IF NOT #Execute AND #step = 0 AND #shown THEN
+             #Done := FALSE;
+             #Error := FALSE;
+         END_IF;
+        
+         // ---- start on rising edge ----
+         IF #Execute AND NOT #execOld AND #step = 0 THEN
+             #Done := FALSE;
+             #Error := FALSE;
+             #ErrorId := 0;
+             #SdoStatus := 0;
+             #AbortCode := 0;
+             #RdValue := 0;
+             #RdLen := 0;
+             IF #Slot > 15 OR #NodeId < 1 OR #NodeId > 127 OR #Size < 1 OR #Size > 4 THEN
+                 #Error := TRUE;
+                 #ErrorId := 16#8101;
+             ELSE
+                 #recIndex := 16#200 + USINT_TO_DINT(#Slot);
+                 // request: cmd, node, index (big-endian), subindex, length (big-endian), data (little-endian)
+                 IF #Write THEN
+                     #req[0] := 16#57;                    // 'W'
+                     #reqLen := 7 + USINT_TO_UINT(#Size);
+                 ELSE
+                     #req[0] := 16#52;                    // 'R'
+                     #reqLen := 7;
+                 END_IF;
+                 #req[1] := USINT_TO_BYTE(#NodeId);
+                 #req[2] := #Index.%B1;
+                 #req[3] := #Index.%B0;
+                 #req[4] := USINT_TO_BYTE(#SubIndex);
+                 #req[5] := 16#00;
+                 #req[6] := USINT_TO_BYTE(#Size);
+                 #dw := DINT_TO_DWORD(#WrValue);
+                 #req[7] := #dw.%B0;
+                 #req[8] := #dw.%B1;
+                 #req[9] := #dw.%B2;
+                 #req[10] := #dw.%B3;
+                 #step := 1;
+             END_IF;
+         END_IF;
+         #execOld := #Execute;
+        
+         // ---- record services, called every cycle ----
+         #wr(REQ := #step = 1,
+             ID := #HwId,
+             INDEX := #recIndex,
+             LEN := #reqLen,
+             RECORD := #req);
+         #rd(REQ := #step = 2,
+             ID := #HwId,
+             INDEX := #recIndex,
+             MLEN := 16,
+             RECORD := #rsp);
+        
+         CASE #step OF
+             1:  // WRREC: hand the SDO request to the LINK
+                 IF #wr.DONE THEN
+                     #step := 2;
+                 ELSIF #wr.ERROR THEN
+                     #Error := TRUE;
+                     #ErrorId := 16#8102;
+                     #AbortCode := #wr.STATUS;
+                     #step := 0;
+                 END_IF;
+        
+             2:  // RDREC: fetch the result
+                 IF #rd.VALID THEN
+                     #SdoStatus := BYTE_TO_USINT(#rsp[5]);
+                     IF #SdoStatus = 255 THEN
+                         #step := 3;                      // LINK still busy: read again
+                     ELSIF #SdoStatus = 0 THEN
+                         #dw := 16#0000_0000;
+                         IF NOT #Write THEN
+                             #w.%B1 := #rsp[10];          // bytes read (big-endian)
+                             #w.%B0 := #rsp[11];
+                             #RdLen := WORD_TO_UINT(#w);
+                             IF #RdLen >= 1 THEN #dw.%B0 := #rsp[12]; END_IF;
+                             IF #RdLen >= 2 THEN #dw.%B1 := #rsp[13]; END_IF;
+                             IF #RdLen >= 3 THEN #dw.%B2 := #rsp[14]; END_IF;
+                             IF #RdLen >= 4 THEN #dw.%B3 := #rsp[15]; END_IF;
+                         END_IF;
+                         #RdValue := DWORD_TO_DINT(#dw);
+                         #Done := TRUE;
+                         #step := 0;
+                     ELSE
+                         #dw.%B3 := #rsp[6];
+                         #dw.%B2 := #rsp[7];
+                         #dw.%B1 := #rsp[8];
+                         #dw.%B0 := #rsp[9];
+                         #AbortCode := #dw;
+                         #Error := TRUE;
+                         #ErrorId := 16#8104;
+                         #step := 0;
+                     END_IF;
+                 ELSIF #rd.ERROR THEN
+                     #Error := TRUE;
+                     #ErrorId := 16#8103;
+                     #AbortCode := #rd.STATUS;
+                     #step := 0;
+                 END_IF;
+        
+             3:  // short pause, then RDREC again
+                 IF #tAgain.Q THEN
+                     #step := 2;
+                 END_IF;
+         END_CASE;
+         #tAgain(IN := #step = 3, PT := T#20MS);
+        
+         #tTimeout(IN := #step <> 0, PT := #Timeout);
+         IF #tTimeout.Q THEN
+             #Error := TRUE;
+             #ErrorId := 16#8105;
+             #step := 0;
+         END_IF;
+        
+         #Busy := #step <> 0;
+         #shown := #Done OR #Error;
+        
+    END_NETWORK
+END_FUNCTION_BLOCK

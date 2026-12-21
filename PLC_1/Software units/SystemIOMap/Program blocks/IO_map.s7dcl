@@ -1,0 +1,21 @@
+﻿{
+    S7_Optimized := "TRUE";
+    S7_StandardRetain := "FALSE";
+    S7_UnitAccess := "Unpublished";
+    S7_Version := "0.1"
+}
+DATA_BLOCK IO_map
+    VAR
+        tyIOMap : _.udt_Project;
+    END_VAR
+
+        tyIOMap.IOEXP_1.DI_1_32HF.hwIO := _."IOExp_1~DI_1_32HF";
+        tyIOMap.IOEXP_1.DI_2_16HF.hwIO := _."IOExp_1~DI_2_16HF";
+        tyIOMap.IOEXP_1.DQ_1_32HF.hwIO := _."IOExp_1~DQ_1_32HF";
+        tyIOMap.IOEXP_1.DQ_2_16HF.hwIO := _."IOExp_1~DQ_2_16HF";
+        tyIOMap.IOEXP_1.AI_1_8ST.hwIO := _."IOExp_1~AI_1_8ST";
+        tyIOMap.IOEXP_1.AI_2_8ST.hwIO := _."IOExp_1~AI_2_8ST";
+        tyIOMap.IOEXP_1.AQ_1_8HS.hwIO := _."IOExp_1~AQ_1_8HS";
+        tyIOMap.IOEXP_1.AQ_2_8HS.hwIO := _."IOExp_1~AQ_2_8HS";
+
+END_DATA_BLOCK

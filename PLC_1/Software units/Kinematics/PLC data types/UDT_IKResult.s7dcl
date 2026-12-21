@@ -1,0 +1,21 @@
+﻿NAMESPACE Kinematics
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_IKResult : STRUCT
+            { S7_MLC := "MLC_3CC" }
+            Status : DInt;
+            Converged : Bool;
+            UsedAnalyticSeed : Bool;
+            AnalyticModelCompatible : Bool;
+            HitPositionLimit : Bool;
+            DifferentialSaturated : Bool;
+            Iterations : UInt;
+            PositionError : LReal;
+            OrientationError : LReal;
+            WeightedCost : LReal;
+            VelocityResidual : LReal;
+            AccelerationResidual : LReal;
+            FinalLambda : LReal;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

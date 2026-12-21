@@ -1,0 +1,12 @@
+﻿NAMESPACE Profidrive_adapter
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_XV4_interface : STRUCT
+            Cmd : UDT_AxisCommand;
+            State : UDT_AxisState;
+            TxServiceFrame : UDT_XV4_CAN_Frame;
+            TxControlFrame : UDT_XV4_CAN_Frame;
+            a_RxCANFrame : Array[0..3] of UDT_XV4_CAN_Frame;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

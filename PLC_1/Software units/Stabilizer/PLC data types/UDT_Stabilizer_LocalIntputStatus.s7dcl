@@ -1,0 +1,10 @@
+﻿TYPE
+    { S7_UnitAccess := "Unpublished" }
+    UDT_Stabilizer_LocalIntputStatus : STRUCT
+        bMainPressureOverload : Bool;
+        bLevelingToleranceExceeded : Bool;
+        bCentralHeigthReached : Bool;
+        { S7_MLC := "MLC_3GX" }
+        bAllGroundContact : Bool;
+    END_STRUCT;
+END_TYPE

@@ -1,0 +1,17 @@
+﻿TYPE
+    { S7_UnitAccess := "Unpublished" }
+    UDT_LeadShine_Output : STRUCT
+        eStat : eActionLeadShine;
+        eStatus : _.eStatus;
+        eDriveState : eCia402State;
+        eDriveOpsMod : eDriveOpsMode;
+        tyCurrentMotionStatus : _.UDT_LeadShine_MotionProfile;
+        bMtrEnabled : Bool;
+        bNegLimit : Bool;
+        bPosLimit : Bool;
+        bHomeLimit : Bool;
+        bEstop : Bool;
+        bMtrFault : Bool;
+        bMtrRstOutput : Bool;
+    END_STRUCT;
+END_TYPE

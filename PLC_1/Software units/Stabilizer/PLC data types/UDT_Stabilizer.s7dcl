@@ -1,0 +1,9 @@
+﻿TYPE
+    { S7_UnitAccess := "Unpublished" }
+    UDT_Stabilizer : STRUCT
+        IOMap : Bool;
+        Input : _.UDT_Stabilizer_In;
+        Local : _.UDT_Stabilizer_Local;
+        Output : _.UDT_Stabilizer_Out;
+    END_STRUCT;
+END_TYPE

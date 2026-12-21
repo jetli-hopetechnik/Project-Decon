@@ -1,0 +1,33 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Published";
+    S7_Version := "0.1"
+}
+FUNCTION "fParsetypeParamEntry" : DInt
+    VAR_INPUT
+        signed : Bool;
+        "entry" : _.IOL_typeParamEntry;
+    END_VAR
+    VAR_TEMP
+        tempDW : DWord;
+        tempI : Int;
+    END_VAR
+
+    { S7_Language := "SCL" }
+    NETWORK
+        
+            #tempDW := 0;
+            IF #entry.len >= 1 AND #entry.len <= 4 THEN
+                FOR #tempI := 0 TO #entry.len - 1 DO
+                    #tempDW := SHL(IN := #tempDW, N := 8) OR BYTE_TO_DWORD(#entry.data[#tempI]);
+                END_FOR;
+                // sign extension for 1/2/3-byte signed values
+                IF #signed AND #entry.len < 4 AND #entry.data[0].%X7 THEN
+                    #tempDW := #tempDW OR SHL(IN := DW#16#FFFFFFFF, N := INT_TO_USINT(8 * #entry.len));
+                END_IF;
+            END_IF;
+            #fParsetypeParamEntry := DWORD_TO_DINT(#tempDW);
+        
+    END_NETWORK
+END_FUNCTION

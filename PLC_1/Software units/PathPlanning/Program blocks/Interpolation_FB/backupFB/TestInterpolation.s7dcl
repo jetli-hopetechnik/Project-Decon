@@ -1,0 +1,77 @@
+﻿NAMESPACE PathPlanning
+    {
+        S7_Optimized := "TRUE";
+        S7_StandardRetain := "FALSE";
+        S7_UnitAccess := "Published";
+        S7_Version := "0.1"
+    }
+    DATA_BLOCK TestInterpolation
+        VAR
+            Execute : Bool;
+            Reset : Bool;
+            CycleTime : LReal;
+            StartJointPos : Array[0..5] of LReal;
+            TargetCartesianPosition : Array[0..5] of LReal;
+            PathVelocity : LReal;
+            PathAcceleration : LReal;
+            PathDecceleration : LReal;
+            OrientaionVelocity : LReal;
+            OrientaionAcceleration : LReal;
+            OrientaitonDeceleration : LReal;
+            PreplanSamples : UInt;
+            PreplanMaxJjointDelta : Array[0..5] of LReal;
+            CycleMaxJointDelta : Array[0..5] of LReal;
+            PositionLimitMargin : Array[0..5] of LReal;
+            RejectPositionLimitHit : Bool;
+            RejectDifferentialSaturation : Bool;
+            Busy : Bool;
+            PrePlanning : Bool;
+            Active : Bool;
+            Done : Bool;
+            Error : Bool;
+            OutputValid : Bool;
+            ErrorID : DInt;
+            ErrorStage : USInt;
+            State : Int;
+            PathLength : LReal;
+            OrientationAngle : LReal;
+            Duration : LReal;
+            ElapsedTime : LReal;
+            Progress : LReal;
+            ProgressVelocity : LReal;
+            ProgressAcceleration : LReal;
+            PreplanProgress : LReal;
+            PreplanSampleIndex : UInt;
+            CurrentCartesianPosition : Array[0..5] of LReal;
+            CurrentCartesianVelocity : Array[0..5] of LReal;
+            CurrentCartesianAcceleration : Array[0..5] of LReal;
+            JointPosition : Array[0..5] of LReal;
+            JointVelocity : Array[0..5] of LReal;
+            JointAcceleration : Array[0..5] of LReal;
+            { S7_Setpoint := "False" }
+            IKResult : _.Kinematics.UDT_IKResult;
+            IKStatusCode : DInt;
+        END_VAR
+
+        CycleTime := 0.01;
+            StartJointPos[0] := -0.909753;
+            StartJointPos[1] := -0.89447;
+            StartJointPos[2] := 0.59476;
+            StartJointPos[3] := 2.08991;
+            StartJointPos[4] := 0.29971;
+            StartJointPos[5] := -0.909753;
+            TargetCartesianPosition[0] := 3.5;
+            TargetCartesianPosition[1] := 4.5;
+            TargetCartesianPosition[2] := 3.38;
+        PathVelocity := 0.2;
+        PathAcceleration := 0.1;
+        PathDecceleration := 0.1;
+        OrientaionVelocity := 0.40433;
+        OrientaionAcceleration := 0.20216;
+        OrientaitonDeceleration := 0.20216;
+        PreplanSamples := 32;
+        RejectPositionLimitHit := false;
+        RejectDifferentialSaturation := false;
+
+    END_DATA_BLOCK
+END_NAMESPACE

@@ -1,0 +1,195 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Published";
+    S7_Version := "1.0"
+}
+FUNCTION_BLOCK "FB_MoveAbsoluteMotionOnlyV2"
+    VAR_INPUT
+        Execute : Bool;
+        AxisReady : Bool;
+        Position : LReal;
+        Velocity : LReal;
+        Acceleration : LReal := -1.0;
+        Deceleration : LReal := -1.0;
+        Jerk : LReal := -1.0;
+        Direction : Int := INT#1;
+    END_VAR
+    VAR_OUTPUT
+        Active : Bool;
+        Busy : Bool;
+        Done : Bool;
+        CommandAborted : Bool;
+        Error : Bool;
+        { S7_MLC := "MLC_4pY" }
+        ErrorSource : USInt;
+        ErrorId : Word;
+        State : USInt;
+    END_VAR
+    VAR_IN_OUT
+        PositioningAxis : TO_PositioningAxis;
+    END_VAR
+    VAR
+        Self_Mc_MoveAbsolute : MC_MOVEABSOLUTE;
+        PreviousExecute : Bool;
+        StateInternal : USInt;
+        LatchedPosition : LReal;
+        LatchedVelocity : LReal;
+        LatchedAcceleration : LReal;
+        LatchedDeceleration : LReal;
+        LatchedJerk : LReal;
+        LatchedDirection : Int;
+        MoveExecute : Bool;
+        MoveDoneInternal : Bool;
+        MoveBusyInternal : Bool;
+        MoveAbortedInternal : Bool;
+        MoveErrorInternal : Bool;
+        MoveErrorIdInternal : Word;
+    END_VAR
+    VAR_TEMP
+        ExecuteRising : Bool;
+    END_VAR
+    VAR CONSTANT
+        ST_IDLE : USInt := USINT#0;
+        ST_EXECUTE : USInt := USINT#20;
+        ST_DONE_HOLD : USInt := USINT#70;
+        ST_ERROR_HOLD : USInt := USINT#80;
+        ST_ABORTED_HOLD : USInt := USINT#90;
+        SRC_NONE : USInt := USINT#0;
+        SRC_MC : USInt := USINT#1;
+        SRC_SEQUENCE : USInt := USINT#2;
+        ERR_AXIS_NOT_READY : Word := WORD#16#F201;
+        ERR_VELOCITY_ZERO : Word := WORD#16#F202;
+        ERR_ACCEL_ZERO : Word := WORD#16#F203;
+        ERR_DECEL_ZERO : Word := WORD#16#F204;
+        ERR_DIRECTION : Word := WORD#16#F205;
+        ERR_EXECUTE_REMOVED : Word := WORD#16#F206;
+        ERR_UNKNOWN_STATE : Word := WORD#16#F2FF;
+    END_VAR
+
+    { S7_Language := "SCL" }
+    NETWORK
+        
+           #ExecuteRising := #Execute AND NOT #PreviousExecute;
+           #PreviousExecute := #Execute;
+        
+           CASE #StateInternal OF
+              #ST_IDLE:
+                 #Done := FALSE;
+                 #Error := FALSE;
+                 #CommandAborted := FALSE;
+                 #ErrorSource := #SRC_NONE;
+                 #ErrorId := WORD#16#0000;
+                 IF #ExecuteRising THEN
+                    #LatchedPosition := #Position;
+                    #LatchedVelocity := #Velocity;
+                    #LatchedAcceleration := #Acceleration;
+                    #LatchedDeceleration := #Deceleration;
+                    #LatchedJerk := #Jerk;
+                    #LatchedDirection := #Direction;
+                    IF NOT #AxisReady THEN
+                       #Error := TRUE;
+                       #ErrorSource := #SRC_SEQUENCE;
+                       #ErrorId := #ERR_AXIS_NOT_READY;
+                       #StateInternal := #ST_ERROR_HOLD;
+                    ELSIF #Velocity = LREAL#0.0 THEN
+                       #Error := TRUE;
+                       #ErrorSource := #SRC_SEQUENCE;
+                       #ErrorId := #ERR_VELOCITY_ZERO;
+                       #StateInternal := #ST_ERROR_HOLD;
+                    ELSIF #Acceleration = LREAL#0.0 THEN
+                       #Error := TRUE;
+                       #ErrorSource := #SRC_SEQUENCE;
+                       #ErrorId := #ERR_ACCEL_ZERO;
+                       #StateInternal := #ST_ERROR_HOLD;
+                    ELSIF #Deceleration = LREAL#0.0 THEN
+                       #Error := TRUE;
+                       #ErrorSource := #SRC_SEQUENCE;
+                       #ErrorId := #ERR_DECEL_ZERO;
+                       #StateInternal := #ST_ERROR_HOLD;
+                    ELSIF (#Direction < INT#1) OR (#Direction > INT#3) THEN
+                       #Error := TRUE;
+                       #ErrorSource := #SRC_SEQUENCE;
+                       #ErrorId := #ERR_DIRECTION;
+                       #StateInternal := #ST_ERROR_HOLD;
+                    ELSE
+                       #StateInternal := #ST_EXECUTE;
+                    END_IF;
+                 END_IF;
+        
+              #ST_EXECUTE:
+                 IF #MoveDoneInternal THEN
+                    #Done := TRUE;
+                    #StateInternal := #ST_DONE_HOLD;
+                 ELSIF #MoveErrorInternal THEN
+                    #Error := TRUE;
+                    #ErrorSource := #SRC_MC;
+                    #ErrorId := #MoveErrorIdInternal;
+                    #StateInternal := #ST_ERROR_HOLD;
+                 ELSIF #MoveAbortedInternal THEN
+                    #CommandAborted := TRUE;
+                    #ErrorSource := #SRC_MC;
+                    #ErrorId := #MoveErrorIdInternal;
+                    #StateInternal := #ST_ABORTED_HOLD;
+                 ELSIF NOT #AxisReady THEN
+                    #CommandAborted := TRUE;
+                    #ErrorSource := #SRC_SEQUENCE;
+                    #ErrorId := #ERR_AXIS_NOT_READY;
+                    #StateInternal := #ST_ABORTED_HOLD;
+                 ELSIF NOT #Execute THEN
+                    #CommandAborted := TRUE;
+                    #ErrorSource := #SRC_SEQUENCE;
+                    #ErrorId := #ERR_EXECUTE_REMOVED;
+                    #StateInternal := #ST_ABORTED_HOLD;
+                 END_IF;
+        
+              #ST_DONE_HOLD:
+                 #Done := TRUE;
+                 IF NOT #Execute THEN
+                    #Done := FALSE;
+                    #StateInternal := #ST_IDLE;
+                 END_IF;
+              #ST_ERROR_HOLD:
+                 #Error := TRUE;
+                 IF NOT #Execute THEN
+                    #Error := FALSE;
+                    #ErrorSource := #SRC_NONE;
+                    #ErrorId := WORD#16#0000;
+                    #StateInternal := #ST_IDLE;
+                 END_IF;
+              #ST_ABORTED_HOLD:
+                 #CommandAborted := TRUE;
+                 IF NOT #Execute THEN
+                    #CommandAborted := FALSE;
+                    #ErrorSource := #SRC_NONE;
+                    #ErrorId := WORD#16#0000;
+                    #StateInternal := #ST_IDLE;
+                 END_IF;
+              ELSE
+                 #Error := TRUE;
+                 #ErrorSource := #SRC_SEQUENCE;
+                 #ErrorId := #ERR_UNKNOWN_STATE;
+                 #StateInternal := #ST_ERROR_HOLD;
+           END_CASE;
+        
+           #MoveExecute := (#StateInternal = #ST_EXECUTE);
+           #Self_Mc_MoveAbsolute(
+              Axis := #PositioningAxis,
+              Execute := #MoveExecute,
+              Position := #LatchedPosition,
+              Velocity := #LatchedVelocity,
+              Acceleration := #LatchedAcceleration,
+              Deceleration := #LatchedDeceleration,
+              Jerk := #LatchedJerk,
+              Direction := #LatchedDirection,
+              Done => #MoveDoneInternal,
+              Busy => #MoveBusyInternal,
+              CommandAborted => #MoveAbortedInternal,
+              Error => #MoveErrorInternal,
+              ErrorId => #MoveErrorIdInternal);
+           #Active := #MoveBusyInternal;
+           #Busy := (#StateInternal = #ST_EXECUTE);
+           #State := #StateInternal;
+        
+    END_NETWORK
+END_FUNCTION_BLOCK

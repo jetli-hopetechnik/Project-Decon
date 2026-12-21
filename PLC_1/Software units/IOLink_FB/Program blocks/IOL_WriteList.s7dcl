@@ -1,0 +1,363 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Published";
+    S7_Version := "0.2"
+}
+FUNCTION_BLOCK "IOL_WriteList"
+    VAR_INPUT
+        { S7_MLC := "MLC_WU" }
+        execute : Bool;
+        { S7_MLC := "MLC_3jG" }
+        hwID : HW_IO;
+        { S7_MLC := "MLC_3nF" }
+        port : Int;
+        { S7_MLC := "MLC_3nA" }
+        timeout : Time := T#5S;
+        { S7_MLC := "MLC_4u9" }
+        pollingPeriod : Time := T#100MS;
+        { S7_MLC := "MLC_4ZM" }
+        verify : Bool := TRUE;
+        { S7_MLC := "MLC_3Cx" }
+        storeToMaster : Bool := FALSE;
+    END_VAR
+    VAR_OUTPUT
+        { S7_MLC := "MLC_4Qw" }
+        done : Bool;
+        busy : Bool;
+        error : Bool;
+        { S7_MLC := "MLC_k2" }
+        status : Word := 16#7000;
+        { S7_MLC := "MLC_4Uc" }
+        failedPos : DInt;
+        { S7_MLC := "MLC_5Ar" }
+        mismatchCount : Int;
+        { S7_MLC := "MLC_4Zr" }
+        diagnostics : _.LIOLink_typeDiagnostics;
+    END_VAR
+    VAR_IN_OUT
+        { S7_MLC := "MLC_3bW" }
+        writeList : Array[*] of _.IOL_typeParamEntry;
+        { S7_MLC := "MLC_5AL" }
+        readBack : Array[*] of _.IOL_typeParamEntry;
+    END_VAR
+    VAR
+        instDevice : _.LIOLink_Device;
+        instReadList : _.IOL_ReadList;
+        statRecord : Array[0..231] of Byte;
+        statState : Int;
+        statExecuteOld : Bool;
+        statDevExecute : Bool;
+        statReadExecute : Bool;
+        statVerify : Bool;
+        statStore : Bool;
+        statPos : DInt;
+        statLower : DInt;
+        statUpper : DInt;
+        { S7_MLC := "MLC_4hq" }
+        statRbOffset : DInt;
+        statIndex : Int;
+        statSubindex : Int;
+        statWriteLen : Int;
+        statDone : Bool;
+        statBusy : Bool;
+        statError : Bool;
+        statStatus : Word := 16#7000;
+        statErrorCode : Word;
+        statFailedPos : DInt := -1;
+        statMismatchCount : Int;
+        statDiagnostics : _.LIOLink_typeDiagnostics;
+    END_VAR
+    VAR_TEMP
+        tempPos : DInt;
+        tempRbPos : DInt;
+        tempLen : Int;
+        tempI : Int;
+        tempMatch : Bool;
+        tempFound : Bool;
+        { S7_MLC := "MLC_Ra" }
+        tempActive : DInt;
+    END_VAR
+    VAR CONSTANT
+        MAX_LEN : Int := 232;
+        ST_IDLE : Int := 0;
+        ST_WRITE_START : Int := 10;
+        ST_WRITE_WAIT : Int := 11;
+        ST_WRITE_NEXT : Int := 12;
+        ST_READ_START : Int := 20;
+        ST_READ_WAIT : Int := 21;
+        ST_STORE_START : Int := 30;
+        ST_STORE_WAIT : Int := 31;
+        ST_FINISH : Int := 90;
+        STATUS_OK : Word := 16#0000;
+        STATUS_IDLE : Word := 16#7000;
+        STATUS_FIRST_CALL : Word := 16#7001;
+        STATUS_SUBSEQUENT : Word := 16#7002;
+        { S7_MLC := "MLC_3MK" }
+        ERR_READBACK_TOO_SMALL : Word := 16#8101;
+        { S7_MLC := "MLC_3C6" }
+        ERR_INVALID_LEN : Word := 16#8103;
+        { S7_MLC := "MLC_4mx" }
+        ERR_WRITE_FAILED : Word := 16#8110;
+        { S7_MLC := "MLC_5AK" }
+        ERR_READBACK_FAILED : Word := 16#8111;
+        { S7_MLC := "MLC_3M2" }
+        ERR_VERIFY_MISMATCH : Word := 16#8112;
+        { S7_MLC := "MLC_4Kh" }
+        ERR_STORE_FAILED : Word := 16#8113;
+        IOL_INDEX_SYSTEM_CMD : Int := 2;
+        IOL_CMD_PARAM_DOWNLOAD_STORE : Byte := 16#05;
+    END_VAR
+
+    { S7_Language := "SCL" }
+    NETWORK
+        
+        
+            //--------------------------------------------------------------------------
+            // 1. Start on rising edge of execute + plausibility checks
+            //--------------------------------------------------------------------------
+            IF #execute AND NOT #statExecuteOld AND NOT #statBusy THEN
+                #statLower := LOWER_BOUND(ARR := #writeList, DIM := 1);
+                #statUpper := UPPER_BOUND(ARR := #writeList, DIM := 1);
+                #statRbOffset := LOWER_BOUND(ARR := #readBack, DIM := 1) - #statLower;
+                #statVerify := #verify;
+                #statStore := #storeToMaster;
+                #statDone := FALSE;
+                #statError := FALSE;
+                #statErrorCode := #STATUS_OK;
+                #statFailedPos := -1;
+                #statMismatchCount := 0;
+                #statPos := #statLower - 1;        // ST_WRITE_NEXT searches the first entry to write
+                #tempActive := 0;
+        
+                // read-back buffer large enough?
+                IF #statVerify AND
+                    ((UPPER_BOUND(ARR := #readBack, DIM := 1) - LOWER_BOUND(ARR := #readBack, DIM := 1))
+                    < (#statUpper - #statLower)) THEN
+                    #statErrorCode := #ERR_READBACK_TOO_SMALL;
+                END_IF;
+        
+                // lengths of all entries to write valid? reset entry flags
+                FOR #tempPos := #statLower TO #statUpper DO
+                    #writeList[#tempPos].status := #STATUS_IDLE;
+                    #writeList[#tempPos].done := FALSE;
+                    #writeList[#tempPos].verified := FALSE;
+                    IF NOT #writeList[#tempPos].skip THEN
+                        #tempActive := #tempActive + 1;
+                        IF #statErrorCode = #STATUS_OK AND
+                            (#writeList[#tempPos].len < 1 OR #writeList[#tempPos].len > #MAX_LEN) THEN
+                            #statErrorCode := #ERR_INVALID_LEN;
+                            #statFailedPos := #tempPos;
+                        END_IF;
+                    END_IF;
+                END_FOR;
+        
+                IF #statErrorCode <> #STATUS_OK THEN
+                    #statError := TRUE;
+                    #statStatus := #statErrorCode;
+                    #statState := #ST_IDLE;
+                ELSIF #tempActive = 0 THEN
+                    #statBusy := TRUE;                 // nothing to write -> done (section 5)
+                    #statState := #ST_FINISH;
+                ELSE
+                    #statBusy := TRUE;
+                    #statStatus := #STATUS_FIRST_CALL;
+                    #statState := #ST_WRITE_NEXT;
+                END_IF;
+            END_IF;
+            #statExecuteOld := #execute;
+        
+            //--------------------------------------------------------------------------
+            // 2. Prepare next request
+            //--------------------------------------------------------------------------
+            IF #statState = #ST_WRITE_START THEN
+                #tempLen := #writeList[#statPos].len;
+                FOR #tempI := 0 TO #tempLen - 1 DO
+                    #statRecord[#tempI] := #writeList[#statPos].data[#tempI];
+                END_FOR;
+                #statIndex := #writeList[#statPos].index;
+                #statSubindex := #writeList[#statPos].subindex;
+                #statWriteLen := #tempLen;
+                #statDevExecute := TRUE;
+                #statState := #ST_WRITE_WAIT;
+        
+            ELSIF #statState = #ST_READ_START THEN
+                #statReadExecute := TRUE;
+                #statState := #ST_READ_WAIT;
+        
+            ELSIF #statState = #ST_STORE_START THEN
+                #statRecord[0] := #IOL_CMD_PARAM_DOWNLOAD_STORE;
+                #statIndex := #IOL_INDEX_SYSTEM_CMD;
+                #statSubindex := 0;
+                #statWriteLen := 1;
+                #statDevExecute := TRUE;
+                #statState := #ST_STORE_WAIT;
+            END_IF;
+        
+            //--------------------------------------------------------------------------
+            // 3. Called every cycle
+            //--------------------------------------------------------------------------
+            #instDevice(execute := #statDevExecute,
+                        hwID := #hwID,
+                        readWrite := TRUE,
+                        "port" := #port,
+                        index := #statIndex,
+                        subindex := #statSubindex,
+                        writeLen := #statWriteLen,
+                        timeout := #timeout,
+                        pollingPeriod := #pollingPeriod,
+                        record := #statRecord);
+        
+            // reads back only the entries with skip = FALSE
+            #instReadList(execute := #statReadExecute,
+                          hwID := #hwID,
+                          "port" := #port,
+                          timeout := #timeout,
+                          pollingPeriod := #pollingPeriod,
+                          requests := #writeList,
+                          results := #readBack);
+        
+            //--------------------------------------------------------------------------
+            // 4. Evaluate
+            //--------------------------------------------------------------------------
+            IF #statState = #ST_WRITE_WAIT THEN
+                IF #instDevice.done THEN
+                    #writeList[#statPos].status := #instDevice.status;
+                    #writeList[#statPos].done := TRUE;
+                    #statDevExecute := FALSE;
+                    #statState := #ST_WRITE_NEXT;
+                ELSIF #instDevice.error THEN
+                    #writeList[#statPos].status := #instDevice.status;
+                    #statFailedPos := #statPos;
+                    #statDiagnostics := #instDevice.diagnostics;
+                    #statErrorCode := #ERR_WRITE_FAILED;
+                    #statDevExecute := FALSE;
+                    #statState := #ST_FINISH;
+                END_IF;
+        
+            ELSIF #statState = #ST_WRITE_NEXT THEN
+                // LIOLink_Device was called once with execute = FALSE
+                // -> next entry with skip = FALSE
+                #tempFound := FALSE;
+                FOR #tempPos := #statPos + 1 TO #statUpper DO
+                    IF NOT #writeList[#tempPos].skip THEN
+                        #statPos := #tempPos;
+                        #tempFound := TRUE;
+                        EXIT;
+                    END_IF;
+                END_FOR;
+                IF #tempFound THEN
+                    #statState := #ST_WRITE_START;
+                ELSIF #statVerify THEN
+                    #statState := #ST_READ_START;
+                ELSIF #statStore THEN
+                    #statState := #ST_STORE_START;
+                ELSE
+                    #statState := #ST_FINISH;
+                END_IF;
+        
+            ELSIF #statState = #ST_READ_WAIT THEN
+                IF #instReadList.done OR #instReadList.error THEN
+                    #statReadExecute := FALSE;
+        
+                    // compare written data with read-back data (written entries only)
+                    #statMismatchCount := 0;
+                    FOR #tempPos := #statLower TO #statUpper DO
+                        IF NOT #writeList[#tempPos].skip THEN
+                            #tempRbPos := #tempPos + #statRbOffset;
+                            #tempLen := #writeList[#tempPos].len;
+                            #tempMatch := #readBack[#tempRbPos].done AND (#readBack[#tempRbPos].len >= #tempLen);
+        
+                            IF #tempMatch THEN
+                                FOR #tempI := 0 TO #tempLen - 1 DO
+                                    IF #readBack[#tempRbPos].data[#tempI] <> #writeList[#tempPos].data[#tempI] THEN
+                                        #tempMatch := FALSE;
+                                        EXIT;
+                                    END_IF;
+                                END_FOR;
+                            END_IF;
+        
+                            // device returned more bytes than written (e.g. padded string):
+                            // the extra bytes must be 16#00
+                            IF #tempMatch THEN
+                                FOR #tempI := #tempLen TO #readBack[#tempRbPos].len - 1 DO
+                                    IF #readBack[#tempRbPos].data[#tempI] <> 16#00 THEN
+                                        #tempMatch := FALSE;
+                                        EXIT;
+                                    END_IF;
+                                END_FOR;
+                            END_IF;
+        
+                            #writeList[#tempPos].verified := #tempMatch;
+                            IF NOT #tempMatch THEN
+                                #statMismatchCount := #statMismatchCount + 1;
+                                IF #statMismatchCount = 1 THEN
+                                    #statFailedPos := #tempPos;
+                                END_IF;
+                            END_IF;
+                        END_IF;
+                    END_FOR;
+        
+                    IF #instReadList.error THEN
+                        #statErrorCode := #ERR_READBACK_FAILED;
+                        #statDiagnostics := #instReadList.diagnostics;
+                        #statState := #ST_FINISH;
+                    ELSIF #statMismatchCount > 0 THEN
+                        #statErrorCode := #ERR_VERIFY_MISMATCH;
+                        #statState := #ST_FINISH;
+                    ELSIF #statStore THEN
+                        #statState := #ST_STORE_START;
+                    ELSE
+                        #statState := #ST_FINISH;
+                    END_IF;
+                END_IF;
+        
+            ELSIF #statState = #ST_STORE_WAIT THEN
+                IF #instDevice.done THEN
+                    #statDevExecute := FALSE;
+                    #statState := #ST_FINISH;
+                ELSIF #instDevice.error THEN
+                    #statDiagnostics := #instDevice.diagnostics;
+                    #statErrorCode := #ERR_STORE_FAILED;
+                    #statDevExecute := FALSE;
+                    #statState := #ST_FINISH;
+                END_IF;
+            END_IF;
+        
+            //--------------------------------------------------------------------------
+            // 5. Finish
+            //--------------------------------------------------------------------------
+            IF #statState = #ST_FINISH THEN
+                #statBusy := FALSE;
+                IF #statErrorCode = #STATUS_OK THEN
+                    #statDone := TRUE;
+                    #statStatus := #STATUS_OK;
+                ELSE
+                    #statError := TRUE;
+                    #statStatus := #statErrorCode;
+                END_IF;
+                #statState := #ST_IDLE;
+            END_IF;
+        
+            //--------------------------------------------------------------------------
+            // 6. Outputs (held while execute = TRUE, else shown for one cycle)
+            //--------------------------------------------------------------------------
+            #done := #statDone;
+            #busy := #statBusy;
+            #error := #statError;
+            #status := #statStatus;
+            #failedPos := #statFailedPos;
+            #mismatchCount := #statMismatchCount;
+            #diagnostics := #statDiagnostics;
+        
+            IF #statBusy THEN
+                #statStatus := #STATUS_SUBSEQUENT;
+            ELSIF NOT #execute AND (#statDone OR #statError) THEN
+                #statDone := FALSE;
+                #statError := FALSE;
+                #statStatus := #STATUS_IDLE;
+            END_IF;
+        
+        
+    END_NETWORK
+END_FUNCTION_BLOCK

@@ -1,0 +1,69 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Published";
+    S7_Version := "0.1"
+}
+FUNCTION_BLOCK "XV4_PreServo"
+    VAR_INPUT
+        CycleTimeNs : UDInt;
+    END_VAR
+    VAR
+        self_CAN_BUS_PARSER : _.XV4_CAN_BUS_Parser;
+    END_VAR
+
+    { S7_Language := "SCL" }
+    NETWORK
+        "XV4_ResponseLink"(CAN_ID := 16#241,
+                           DLC := 8,
+                           Sequencing := TRUE,
+                           RxReceived := "PN1_XV4_Mtr1RxReceived",
+                           Cmd_Byte := 16#92,
+                           RxFrame_TagName := "PN1-CA-M02~RxFrame",
+                           p_RXFrame := REF(Profidrive_adapter.AdapterDefinition.Mtr1_CAN_XV4.a_RxCANFrame[0])
+        );
+        
+        "XV4_ResponseLink"(CAN_ID := 16#241,
+                           DLC := 8,
+                           Sequencing := TRUE,
+                           RxReceived := "PN1_XV4_Mtr1RxReceived",
+                           Cmd_Byte := 16#A2,
+                           RxFrame_TagName := "PN1-CA-M02~RxFrame",
+                           p_RXFrame := REF(Profidrive_adapter.AdapterDefinition.Mtr1_CAN_XV4.a_RxCANFrame[1])
+        );
+        "XV4_ResponseLink"(CAN_ID := 16#241,
+                           DLC := 8,
+                           Sequencing := TRUE,
+                           RxReceived := "PN1_XV4_Mtr1RxReceived",
+                           Cmd_Byte := 16#9C,
+                           RxFrame_TagName := "PN1-CA-M02~RxFrame",
+                           p_RXFrame := REF(Profidrive_adapter.AdapterDefinition.Mtr1_CAN_XV4.a_RxCANFrame[2])
+        );
+        "XV4_ResponseLink"(CAN_ID := 16#241,
+                           DLC := 8,
+                           Sequencing := TRUE,
+                           RxReceived := "PN1_XV4_Mtr1RxReceived",
+                           Cmd_Byte := 16#9A,
+                           RxFrame_TagName := "PN1-CA-M02~RxFrame",
+                           p_RXFrame := REF(Profidrive_adapter.AdapterDefinition.Mtr1_CAN_XV4.a_RxCANFrame[3])
+        );
+        
+        
+        #self_CAN_BUS_PARSER(
+                          MotorId := USINT#1,
+                          CycleTimeMs := UDINT_TO_UINT(#CycleTimeNs / UDINT#1000000),
+                          PositionTimeoutMs := UINT#90,
+                          VelocityTimeoutMs := UINT#90,
+                          StatusTimeoutMs := UINT#1800,
+                          RxFrames := Profidrive_adapter.AdapterDefinition.Mtr1_CAN_XV4.a_RxCANFrame,
+                          State => Profidrive_adapter.AdapterDefinition.Mtr1_CAN_XV4.State);
+        
+        "Profidrive_AxisStatus"(
+                                AxisState := Profidrive_adapter.AdapterDefinition.Mtr1_CAN_XV4.State,
+                                AxisCommand := Profidrive_adapter.AdapterDefinition.Mtr1_CAN_XV4.Cmd,
+                                VelocityReferenceDps := 3600.0,
+                                VelocityToleranceDps := 5.0,
+                                Telegram := "pd_tel_mtr".Mtr3_CAN_XV4);
+        
+    END_NETWORK
+END_FUNCTION_BLOCK

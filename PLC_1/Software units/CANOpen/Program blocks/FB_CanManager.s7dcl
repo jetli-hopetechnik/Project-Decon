@@ -1,0 +1,131 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Unpublished";
+    S7_Version := "0.1"
+}
+FUNCTION_BLOCK "FB_CanManager"
+    VAR_INPUT
+        { S7_MLC := "MLC_3NF" }
+        HwId : HW_IO;
+        { S7_MLC := "MLC_tA" }
+        StatusByte : Byte;
+        { S7_MLC := "MLC_4rV" }
+        Run : Bool := TRUE;
+        { S7_MLC := "MLC_4J9" }
+        ResetNet : Bool;
+        PollTime : Time := T#500MS;
+        { S7_MLC := "MLC_3tn" }
+        StaleTime : Time := T#2S;
+    END_VAR
+    VAR_OUTPUT
+        { S7_MLC := "MLC_3Rp" }
+        ControlByte : Byte;
+        { S7_MLC := "MLC_4eP" }
+        Error : Bool;
+        { S7_MLC := "MLC_at" }
+        Status : DWord;
+    END_VAR
+    VAR_IN_OUT
+        Net : _.UDT_CanNet;
+    END_VAR
+    VAR
+        "step" : Int;
+        readOk : Bool;
+        gotFirst : Bool;
+        nReset : UInt;
+        rd : RDREC;
+        wr : WRREC;
+        tPoll : TON_TIME;
+        tStale : TON_TIME;
+        tResetPulse : TP_TIME;
+        rec211 : Array[0..126] of Byte;
+        rec213 : Array[0..126] of Byte;
+    END_VAR
+    VAR_TEMP
+        "i" : Int;
+    END_VAR
+
+    { S7_Language := "SCL" }
+    NETWORK
+        
+         // ---- status byte ----
+         #Net.CanCtrlState := BYTE_TO_USINT(#StatusByte AND 16#03);
+         #Net.AllRxUpdated := #StatusByte.%X2;
+         #Net.LinkState := BYTE_TO_USINT(SHR(IN := #StatusByte, N := 3) AND 16#07);
+         #Net.ResetAck := #StatusByte.%X6;
+         #Net.AllNodesNmtOk := #StatusByte.%X7;
+         #Net.BusOff := #Net.CanCtrlState = 1;
+         #Net.NetOk := #Net.CanCtrlState >= 2 AND #Net.LinkState = 2;
+        
+         // ---- control byte: bit0 Operational, bit1 reset (pulse), bit2 configure nodes at boot ----
+         #tResetPulse(IN := #ResetNet, PT := T#500MS);
+         #ControlByte := 16#00;
+         #ControlByte.%X0 := #Run;
+         #ControlByte.%X1 := #tResetPulse.Q;
+         #ControlByte.%X2 := TRUE;
+        
+         // ---- record services, called every cycle ----
+         #wr(REQ := #step = 10,
+             ID := #HwId,
+             INDEX := 16#213,
+             LEN := #nReset,
+             RECORD := #rec213);
+         #rd(REQ := #step = 20,
+             ID := #HwId,
+             INDEX := 16#211,
+             MLEN := 127,
+             RECORD := #rec211);
+        
+         #readOk := FALSE;
+         CASE #step OF
+             0:  // wait for the next poll; collect NMT reset requests first
+                 IF #tPoll.Q THEN
+                     #nReset := 0;
+                     FOR #i := 1 TO 127 DO
+                         IF #Net.ResetReq[#i] THEN
+                             #rec213[#nReset] := INT_TO_BYTE(#i);
+                             #nReset := #nReset + 1;
+                             #Net.ResetReq[#i] := FALSE;
+                         END_IF;
+                     END_FOR;
+                     IF #nReset > 0 THEN
+                         #step := 10;
+                     ELSE
+                         #step := 20;
+                     END_IF;
+                 END_IF;
+        
+             10: // WRREC 16#213: NMT reset of the listed nodes
+                 IF #wr.DONE THEN
+                     #step := 20;
+                 ELSIF #wr.ERROR THEN
+                     #Error := TRUE;
+                     #Status := #wr.STATUS;
+                     #step := 20;
+                 END_IF;
+        
+             20: // RDREC 16#211: NMT state of nodes 1..127 (object 1F82)
+                 IF #rd.VALID THEN
+                     FOR #i := 0 TO 126 DO
+                         #Net.NodeState[#i + 1] := BYTE_TO_USINT(#rec211[#i]);
+                     END_FOR;
+                     #Net.ReadCount := #Net.ReadCount + 1;
+                     #readOk := TRUE;
+                     #gotFirst := TRUE;
+                     #Error := FALSE;
+                     #step := 0;
+                 ELSIF #rd.ERROR THEN
+                     #Error := TRUE;
+                     #Status := #rd.STATUS;
+                     #step := 0;
+                 END_IF;
+         END_CASE;
+         #tPoll(IN := #step = 0, PT := #PollTime);
+        
+         // node states are trusted only while reads keep succeeding
+         #tStale(IN := NOT #readOk, PT := #StaleTime);
+         #Net.StateValid := #gotFirst AND NOT #tStale.Q;
+        
+    END_NETWORK
+END_FUNCTION_BLOCK

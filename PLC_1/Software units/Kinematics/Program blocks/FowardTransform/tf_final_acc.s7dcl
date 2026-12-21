@@ -1,0 +1,41 @@
+﻿NAMESPACE Kinematics
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "1.0"
+    }
+    FUNCTION "tf_final_acc" : Void
+        VAR_INPUT
+            JointVel : Array[0..5] of LReal;
+            Jacobian : Array[0..5] of UDT_Jacobian;
+            JointAcc : Array[0..5] of LReal;
+            JacobianDot : Array[0..5] of UDT_Jacobian;
+        END_VAR
+        VAR_OUTPUT
+            res : UDT_jointKinematics;
+        END_VAR
+        VAR_TEMP
+            "i" : Int;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+              // Final flange result only; legacy cumulative interfaces remain available.
+              #res.x := 0.0;
+              #res.y := 0.0;
+              #res.z := 0.0;
+              #res.theta_x := 0.0;
+              #res.theta_y := 0.0;
+              #res.theta_z := 0.0;
+              FOR #i := 0 TO 5 DO
+                 #res.x := #res.x + #Jacobian[#i].dxdot * #JointAcc[#i] + #JacobianDot[#i].dxdot * #JointVel[#i];
+                 #res.y := #res.y + #Jacobian[#i].dydot * #JointAcc[#i] + #JacobianDot[#i].dydot * #JointVel[#i];
+                 #res.z := #res.z + #Jacobian[#i].dzdot * #JointAcc[#i] + #JacobianDot[#i].dzdot * #JointVel[#i];
+                 #res.theta_x := #res.theta_x + #Jacobian[#i].dwx * #JointAcc[#i] + #JacobianDot[#i].dwx * #JointVel[#i];
+                 #res.theta_y := #res.theta_y + #Jacobian[#i].dwy * #JointAcc[#i] + #JacobianDot[#i].dwy * #JointVel[#i];
+                 #res.theta_z := #res.theta_z + #Jacobian[#i].dwz * #JointAcc[#i] + #JacobianDot[#i].dwz * #JointVel[#i];
+              END_FOR;
+        END_NETWORK
+    END_FUNCTION
+END_NAMESPACE

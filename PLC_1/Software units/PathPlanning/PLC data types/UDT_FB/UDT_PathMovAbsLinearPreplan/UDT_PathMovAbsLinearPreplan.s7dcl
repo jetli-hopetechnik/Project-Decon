@@ -1,0 +1,11 @@
+﻿NAMESPACE PathPlanning
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_PathMovAbsLinearPreplan : STRUCT
+            { S7_Setpoint := "False" }
+            Input : UDT_PathMovAbsLinearPreplan_In;
+            { S7_Setpoint := "False" }
+            Output : UDT_PathMovAbsLinearPreplan_Out;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

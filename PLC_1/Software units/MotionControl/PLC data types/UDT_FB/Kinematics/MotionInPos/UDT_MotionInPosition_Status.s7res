@@ -1,0 +1,13 @@
+﻿MultiLingualTexts:
+  - id: MLC_eP
+    en-US: Connect these outputs to the profile generator's Reset and Start inputs.
+  - id: MLC_uz
+    en-US: Transaction result. Terminal bits and diagnostics are retained until Cmd.Execute becomes FALSE.
+  - id: MLC_Z7
+    en-US: 'ErrorSource values: 0=None, 1=Power, 2=Reset, 3=Home, 4=MotionIn, 5=Profile, 6=Sequence/validation.'
+  - id: MLC_3h2
+    en-US: 'State values: 0=Idle, 10=Validate, 20=Reset, 30=Power, 40=Reference check, 50=Home, 55=Verify reference, 60=Wait setpoint, 70=Stream, 75=Final sample, 80=Done hold, 90=Error hold, 100=Aborted hold.'
+  - id: MLC_vG
+    en-US: Values actually connected to MC_MotionInPosition on the current call.
+  - id: MLC_Vv
+    en-US: Live MC_Power diagnostic. Error/ErrorId above are transaction latches.

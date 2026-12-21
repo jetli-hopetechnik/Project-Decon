@@ -1,0 +1,11 @@
+﻿NAMESPACE Profidrive_adapter
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_Hilscher_GWOutputState : STRUCT
+            Comm_State : UDInt;
+            Comm_Error : UDInt;
+            Slave_State : UDInt;
+            Active_Slave : UDInt;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

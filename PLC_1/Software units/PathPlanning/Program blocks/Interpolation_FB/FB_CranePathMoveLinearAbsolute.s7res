@@ -1,0 +1,23 @@
+﻿MultiLingualTexts:
+  - id: MLC_3KA
+    en-US: Positive edge starts one exact-stop command
+  - id: MLC_4ms
+    en-US: Sampled in Standby; TRUE starts FB2
+  - id: MLC_3Ai
+    en-US: Seconds
+  - id: MLC_3gY
+    en-US: X,Y,Z,A,B,C; m and rad
+  - id: MLC_N3
+    en-US: Validated non-zero plan is waiting for CyclicRelease
+  - id: MLC_3Zh
+    en-US: 0 none, 1 command, 2 preplan, 3 execution
+  - id: MLC_4LZ
+    en-US: 'Public sequence: 0,10,20,25,30,40,900'
+  - id: MLC_3G9
+    en-US: 'FB1: validate and freeze the plan.'
+  - id: MLC_4sC
+    en-US: 'FB2: generate cyclic setpoints. FB1 status and frozen-plan wiring.'
+  - id: MLC_Q4
+    en-US: FB2 status and setpoint wiring.
+  - id: MLC_4UD
+    en-US: Preserve the existing public error value.

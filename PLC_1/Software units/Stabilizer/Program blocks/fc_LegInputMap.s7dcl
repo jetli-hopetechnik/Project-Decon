@@ -1,0 +1,56 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Unpublished";
+    S7_Version := "0.1"
+}
+FUNCTION "fc_LegInputMap" : Void
+    VAR_INPUT
+        bHorRetSen : Bool;
+        bHorExtSen : Bool;
+        { S7_MLC := "MLC_348" }
+        bRotStowSen : Bool;
+        { S7_MLC := "MLC_3Ms" }
+        bRotGndSen : Bool;
+        bVertRetSen : Bool;
+        bVertGndSen : Bool;
+        iRawDisp : Int;
+        iRawPress : Int;
+        lrDispMin : LReal;
+        lrDispMax : LReal;
+        lrPressMin : LReal;
+        lrPressMax : LReal;
+        lrPressLimit : LReal;
+    END_VAR
+    VAR_IN_OUT
+        tyLeg : _.UDT_StabilizerLeg_In;
+    END_VAR
+    VAR CONSTANT
+        RAW_FULL : Int := 27648;
+        { S7_MLC := "MLC_4xp" }
+        RAW_OVER : Int := 32511;
+        { S7_MLC := "MLC_UP" }
+        RAW_UNDER : Int := -4864;
+    END_VAR
+
+    { S7_Language := "SCL" }
+    NETWORK
+        
+         #tyLeg.bHorizontalRetSen := #bHorRetSen;
+         #tyLeg.bHorizontalExtSen := #bHorExtSen;
+         #tyLeg.bRotationRetSen := #bRotStowSen;
+         #tyLeg.bRotationExtSen := #bRotGndSen;
+         #tyLeg.bVerticalRetSen := #bVertRetSen;
+         #tyLeg.bVerticalGndContactSen := #bVertGndSen;
+        
+         #tyLeg.bDisplacementFault := (#iRawDisp > #RAW_OVER) OR (#iRawDisp < #RAW_UNDER);
+         #tyLeg.bPressureFault := (#iRawPress > #RAW_OVER) OR (#iRawPress < #RAW_UNDER);
+        
+         #tyLeg.lrDisplacement := #lrDispMin + (INT_TO_LREAL(LIMIT(MN := 0, IN := #iRawDisp, MX := #RAW_FULL)) / 27648.0) * (#lrDispMax - #lrDispMin);
+         #tyLeg.lrPressure := #lrPressMin + (INT_TO_LREAL(LIMIT(MN := 0, IN := #iRawPress, MX := #RAW_FULL)) / 27648.0) * (#lrPressMax - #lrPressMin);
+        
+         // Fail-safe: a broken pressure sensor is treated as overpressure
+         #tyLeg.bOverPressure := (#tyLeg.lrPressure > #lrPressLimit) OR #tyLeg.bPressureFault;
+        
+    END_NETWORK
+END_FUNCTION

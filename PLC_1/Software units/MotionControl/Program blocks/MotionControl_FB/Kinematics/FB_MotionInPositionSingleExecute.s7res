@@ -1,0 +1,37 @@
+﻿MultiLingualTexts:
+  - id: MLC_39k
+    en-US: Maintained machine/safety permission used by MC_Power.
+  - id: MLC_3te
+    en-US: For one axis leave TRUE. For coordinated axes, release all axes together only after every instance reports Status.ReadyForStream.
+  - id: MLC_3Lx
+    en-US: Live cyclic MotionIn setpoint.
+  - id: MLC_57w
+    en-US: Profile handshake and diagnostics. On the final cycle, ProfileDone and SetpointValid must both be TRUE with the exact final P/V/A sample.
+  - id: MLC_4c2
+    en-US: MC_Power configuration.
+  - id: MLC_4Hm
+    en-US: Automatic preparation. AutoHome defaults FALSE because an absolute- encoder adjustment must not be repeated without knowing machine position.
+  - id: MLC_4V3
+    en-US: First-sample continuity checks against the current TO setpoint.
+  - id: MLC_4jL
+    en-US: Finite-profile completion checks.
+  - id: MLC_3RA
+    en-US: Connect these outputs to the profile generator's Reset and Start inputs.
+  - id: MLC_3VS
+    en-US: Transaction result. Terminal bits and diagnostics are retained until Cmd.Execute becomes FALSE.
+  - id: MLC_4mb
+    en-US: 'ErrorSource values: 0=None, 1=Power, 2=Reset, 3=Home, 4=MotionIn, 5=Profile, 6=Sequence/validation.'
+  - id: MLC_4Pn
+    en-US: 'State values: 0=Idle, 10=Validate, 20=Reset, 30=Power, 40=Reference check, 50=Home, 55=Verify reference, 60=Wait setpoint, 70=Stream, 75=Final sample, 80=Done hold, 90=Error hold, 100=Aborted hold.'
+  - id: MLC_4tQ
+    en-US: Values actually connected to MC_MotionInPosition on the current call.
+  - id: MLC_3NU
+    en-US: Live MC_Power diagnostic. Error/ErrorId above are transaction latches.
+  - id: MLC_mn
+    en-US: All public state, result and diagnostic values are grouped here.
+  - id: MLC_tB
+    en-US: Configuration is latched at the transaction edge. Cyclic P/V/A is not.
+  - id: MLC_Ye
+    en-US: The final sample is retained while MotionIn is disabled cleanly.
+  - id: MLC_53k
+    en-US: Wrapper-generated errors. Siemens MC errors pass through unchanged.

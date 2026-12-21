@@ -1,0 +1,15 @@
+﻿NAMESPACE Profidrive_adapter
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_AHM36I_RT_output : STRUCT
+            EncoderTrackingDiagnostic : UDInt;
+            EncoderInterfaceStatus : Bool;
+            bFeedbackUsable : Bool;
+            bPositionUsable : Bool;
+            bVelocityUsable : Bool;
+            udiSourceFaultCode : UDInt;
+            udiMapperDiagnostic : UDInt;
+            Telegram83 : PD_TEL83_IN;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

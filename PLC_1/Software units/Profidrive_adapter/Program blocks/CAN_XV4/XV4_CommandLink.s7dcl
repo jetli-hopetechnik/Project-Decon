@@ -1,0 +1,46 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Published";
+    S7_Version := "0.1"
+}
+FUNCTION "XV4_CommandLink" : Void
+    VAR_INPUT
+        CAN_ID : UInt;
+        DLC : USInt;
+        TxFrame_TagName : HW_SUBMODULE;
+        p_TXFrame : REF_TO Profidrive_adapter.UDT_XV4_CAN_Frame;
+    END_VAR
+    VAR_TEMP
+        SetIoStatus : DWord;
+    END_VAR
+
+    { S7_Language := "SCL" }
+    NETWORK
+        
+        
+        IF #p_TXFrame^.CAN_ID <> #CAN_ID OR
+            #p_TXFrame^.DLC <> #DLC
+        THEN
+            //check if invalid
+            RETURN;
+        END_IF; 
+        
+        "SETIO_DB"(ID:=#TxFrame_TagName,
+                  STATUS=>#SetIoStatus,
+                  OUTPUTS:=#p_TXFrame^.Payload);
+        
+        
+        
+        
+        (*  
+        "SETIO_DB"(ID := #TxFrame_TagName,
+                   STATUS => #SetIoStatus,
+                   OUTPUTS := #p_TXFrame^.Payload);
+        #p_TXFrame^.CAN_ID
+        #p_TXFrame^.DLC
+        #p_TXFrame^.NewData
+        #p_TXFrame^.Sequence
+        *)
+    END_NETWORK
+END_FUNCTION

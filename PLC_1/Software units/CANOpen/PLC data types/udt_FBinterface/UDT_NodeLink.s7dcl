@@ -1,0 +1,25 @@
+﻿TYPE
+    { S7_UnitAccess := "Unpublished" }
+    UDT_NodeLink : STRUCT
+        { S7_MLC := "MLC_4vZ" }
+        Online : Bool;
+        { S7_MLC := "MLC_4wM" }
+        Ready : Bool;
+        { S7_MLC := "MLC_4tk" }
+        ObjReq : Bool;
+        { S7_MLC := "MLC_4P9" }
+        ObjWrite : Bool;
+        ObjIndex : Word;
+        ObjSub : USInt;
+        { S7_MLC := "MLC_rZ" }
+        ObjSize : USInt;
+        ObjWrValue : DInt;
+        { S7_MLC := "MLC_35U" }
+        ObjDone : Bool;
+        { S7_MLC := "MLC_4W3" }
+        ObjError : Bool;
+        ObjValue : DInt;
+        { S7_MLC := "MLC_42B" }
+        ObjAbort : DWord;
+    END_STRUCT;
+END_TYPE

@@ -1,0 +1,16 @@
+﻿TYPE
+    { S7_UnitAccess := "Unpublished" }
+    UDT_Stabilizer_Local : STRUCT
+        { S7_Setpoint := "False" }
+        ty_FRLegStatus : _.UDT_StabilizerLeg_Local;
+        { S7_Setpoint := "False" }
+        ty_FLLegStatus : _.UDT_StabilizerLeg_Local;
+        { S7_Setpoint := "False" }
+        ty_RLLegStatus : _.UDT_StabilizerLeg_Local;
+        { S7_Setpoint := "False" }
+        ty_RRLegStatus : _.UDT_StabilizerLeg_Local;
+        { S7_Setpoint := "False" }
+        ty_Stabilzer_InputStatus : _.UDT_Stabilizer_LocalIntputStatus;
+        ty_Stabilzer_OutputStatus : _.UDT_Stabilizer_LocalOutputStatus;
+    END_STRUCT;
+END_TYPE

@@ -1,0 +1,91 @@
+﻿NAMESPACE Kinematics
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "0.2"
+    }
+    FUNCTION "ik_configuration_valid" : Void
+        VAR_INPUT
+            robotDef : Array[0..5] of UDT_AxisDef;
+            axisConfig : Array[0..5] of UDT_IKAxisConfig;
+            solverConfig : UDT_IKSolverConfig;
+        END_VAR
+        VAR_OUTPUT
+            valid : Bool;
+        END_VAR
+        VAR_TEMP
+            "i" : Int;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+            
+              #valid := FALSE;
+              // Joint types (0, 1, 2), finite offsets and unit joint axes.
+              IF NOT ik_model_valid(robotDef := #robotDef) THEN RETURN; END_IF;
+            
+              // Every numeric setting must be finite before its range is tested.
+              IF NOT ik_number_valid(value := #solverConfig.PositionTolerance)
+                 OR NOT ik_number_valid(value := #solverConfig.OrientationTolerance)
+                 OR NOT ik_number_valid(value := #solverConfig.PositionWeight)
+                 OR NOT ik_number_valid(value := #solverConfig.OrientationWeight)
+                 OR NOT ik_number_valid(value := #solverConfig.LambdaMinimum)
+                 OR NOT ik_number_valid(value := #solverConfig.LambdaMaximum)
+                 OR NOT ik_number_valid(value := #solverConfig.LambdaInitial)
+                 OR NOT ik_number_valid(value := #solverConfig.DifferentialDamping)
+                 OR NOT ik_number_valid(value := #solverConfig.StepTolerance)
+                 OR NOT ik_number_valid(value := #solverConfig.ResidualDampingGain)
+                 OR NOT ik_number_valid(value := #solverConfig.ReferenceWeight)
+                 OR NOT ik_number_valid(value := #solverConfig.LimitWeightGain)
+                 OR NOT ik_number_valid(value := #solverConfig.LimitBuffer)
+                 OR NOT ik_number_valid(value := #solverConfig.StructuralTolerance)
+                 OR NOT ik_number_valid(value := #solverConfig.VelocityResidualTolerance)
+                 OR NOT ik_number_valid(value := #solverConfig.AccelerationResidualTolerance) THEN
+                 RETURN;
+              END_IF;
+            
+              IF (#solverConfig.MaxIterations = 0)
+                 OR (#solverConfig.PositionTolerance <= 0.0)
+                 OR (#solverConfig.OrientationTolerance <= 0.0)
+                 OR (#solverConfig.PositionWeight <= 0.0)
+                 OR (#solverConfig.OrientationWeight <= 0.0)
+                 OR (#solverConfig.LambdaMinimum < 1.0E-9)
+                 OR (#solverConfig.LambdaMaximum < #solverConfig.LambdaMinimum)
+                 OR (#solverConfig.DifferentialDamping < 1.0E-9)
+                 OR (#solverConfig.StepTolerance < 0.0)
+                 OR (#solverConfig.VelocityResidualTolerance < 0.0)
+                 OR (#solverConfig.AccelerationResidualTolerance < 0.0) THEN
+                 RETURN;
+              END_IF;
+            
+              FOR #i := 0 TO 5 DO
+                 IF NOT ik_number_valid(value := #axisConfig[#i].Scale)
+                    OR NOT ik_number_valid(value := #axisConfig[#i].MaxStep)
+                    OR NOT ik_number_valid(value := #axisConfig[#i].MinPosition)
+                    OR NOT ik_number_valid(value := #axisConfig[#i].MaxPosition)
+                    OR NOT ik_number_valid(value := #axisConfig[#i].PreferredPosition)
+                    OR NOT ik_number_valid(value := #axisConfig[#i].MaxAbsVelocity)
+                    OR NOT ik_number_valid(value := #axisConfig[#i].MaxAbsAcceleration) THEN
+                    RETURN;
+                 END_IF;
+                 IF (#axisConfig[#i].Scale <= 1.0E-12)
+                    OR ((#robotDef[#i].JointType <> 0)
+                    AND (#axisConfig[#i].MaxStep <= 0.0))
+                    OR (#axisConfig[#i].Continuous
+                    AND (#robotDef[#i].JointType <> 1))
+                    OR (#axisConfig[#i].LimitsEnabled
+                    AND NOT #axisConfig[#i].Continuous
+                    AND (#axisConfig[#i].MaxPosition < #axisConfig[#i].MinPosition))
+                    OR (#axisConfig[#i].VelocityLimitEnabled
+                    AND (#axisConfig[#i].MaxAbsVelocity <= 0.0))
+                    OR (#axisConfig[#i].AccelerationLimitEnabled
+                    AND (#axisConfig[#i].MaxAbsAcceleration <= 0.0)) THEN
+                    RETURN;
+                 END_IF;
+              END_FOR;
+            
+              #valid := TRUE;
+        END_NETWORK
+    END_FUNCTION
+END_NAMESPACE

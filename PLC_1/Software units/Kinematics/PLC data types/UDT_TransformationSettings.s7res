@@ -1,0 +1,9 @@
+﻿MultiLingualTexts:
+  - id: MLC_Kz
+    en-US: m/s
+  - id: MLC_3mQ
+    en-US: rad/s, spatial omega
+  - id: MLC_3dt
+    en-US: m/s^2
+  - id: MLC_3R2
+    en-US: rad/s^2, spatial alpha

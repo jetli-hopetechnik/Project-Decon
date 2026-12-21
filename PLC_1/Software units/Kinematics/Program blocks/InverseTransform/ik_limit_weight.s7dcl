@@ -1,0 +1,47 @@
+﻿NAMESPACE Kinematics
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "0.1"
+    }
+    FUNCTION "ik_limit_weight" : LReal
+        VAR_INPUT
+            value : LReal;
+            axisConfig : UDT_IKAxisConfig;
+            gain : LReal;
+            buffer : LReal;
+        END_VAR
+        VAR_TEMP
+            range : LReal;
+            margin : LReal;
+            normalizedMargin : LReal;
+            safeBuffer : LReal;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+            
+              #ik_limit_weight := 1.0;
+              IF #axisConfig.LimitsEnabled AND NOT #axisConfig.Continuous THEN
+                 #range := #axisConfig.MaxPosition - #axisConfig.MinPosition;
+                 IF #range > 1.0E-12 THEN
+                    #margin := MIN(
+                       IN1 := #value - #axisConfig.MinPosition,
+                       IN2 := #axisConfig.MaxPosition - #value);
+                    #normalizedMargin := MAX(
+                       IN1 := 0.0,
+                       IN2 := #margin / #range);
+                    #safeBuffer := MAX(IN1 := ABS(#buffer), IN2 := 1.0E-6);
+                    #ik_limit_weight :=
+                       1.0 + MAX(IN1 := #gain, IN2 := 0.0)
+                       / (#normalizedMargin * #normalizedMargin
+                       + #safeBuffer * #safeBuffer);
+                 ELSE
+                    #ik_limit_weight := 1.0E12;
+                 END_IF;
+              END_IF;
+            
+        END_NETWORK
+    END_FUNCTION
+END_NAMESPACE

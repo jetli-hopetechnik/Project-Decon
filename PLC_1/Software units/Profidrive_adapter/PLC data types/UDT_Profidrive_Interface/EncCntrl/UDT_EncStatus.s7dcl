@@ -1,0 +1,18 @@
+﻿NAMESPACE Profidrive_adapter
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_EncStatus : STRUCT
+            liPosition : LInt;
+            liAbsoluteCounts : LInt;
+            lrVelocityCountsPerSec : LReal;
+            bCommOK : Bool;
+            bPositionValid : Bool;
+            bAbsoluteValid : Bool;
+            bVelocityValid : Bool;
+            bFault : Bool;
+            bWarning : Bool;
+            udiFaultCode : UDInt;
+            tSampleAge : Time;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

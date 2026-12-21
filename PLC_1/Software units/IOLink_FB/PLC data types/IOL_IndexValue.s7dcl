@@ -1,0 +1,10 @@
+﻿TYPE
+    { S7_UnitAccess := "Published" }
+    IOL_IndexValue : STRUCT
+        bSigned : Bool;
+        iIdx : Int;
+        iSubIdx : Int;
+        usiLen : Int;
+        diValue : DInt;
+    END_STRUCT;
+END_TYPE

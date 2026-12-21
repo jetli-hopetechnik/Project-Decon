@@ -1,0 +1,107 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Unpublished";
+    S7_Version := "0.2"
+}
+FUNCTION_BLOCK "FB_SolenoidExtRet"
+    VAR_INPUT
+        bInput_Retracted : Bool;
+        bInput_Extended : Bool;
+        bEnableExtend : Bool;
+        bEnableRetract : Bool;
+        tTimeOut : Time;
+        bResetError : Bool;
+    END_VAR
+    VAR_OUTPUT
+        bOutCmdExtend : Bool;
+        bOutCmdRetract : Bool;
+    END_VAR
+    VAR
+        eStatus : _.eStatus;
+        uiStatus : UInt;
+        bPrevEnableExtend : Bool;
+        bPrevEnableRetract : Bool;
+        {
+            S7_Access := "ReadOnly := External";
+            S7_Setpoint := "False";
+            S7_Visibility := "Hidden := External"
+        }
+        fbREdgeTrigReset : R_TRIG;
+        { S7_Setpoint := "False" }
+        fbTimeOut : TON_TIME;
+    END_VAR
+
+    { S7_Language := "SCL" }
+    NETWORK
+        
+         // Status codes:
+         // 1001 extend timeout      1002 retract timeout     1003 direct reversal while busy
+         // 1004 both enables TRUE   1005 both end sensors TRUE   1006 tTimeOut not set (<= 0)
+         #bOutCmdExtend := FALSE;
+         #bOutCmdRetract := FALSE;
+         #fbREdgeTrigReset(CLK := #bResetError);
+        
+         IF #eStatus = eStatus#Error THEN
+             IF #fbREdgeTrigReset.Q THEN
+                 #eStatus := eStatus#Idle;
+                 #uiStatus := 0;
+             END_IF;
+         ELSIF #bEnableExtend = FALSE AND #bEnableRetract = FALSE THEN
+        
+             #uiStatus := 0;
+             #eStatus := eStatus#Idle;
+        
+         ELSIF #tTimeOut <= T#0s THEN                    // [FIX 13] PT=0 -> TON.Q instantly -> false timeout
+             #uiStatus := 1006;
+             #eStatus := eStatus#Error;
+        
+         ELSIF #eStatus = eStatus#Busy
+             AND ((#bPrevEnableExtend AND #bEnableRetract)
+             OR (#bPrevEnableRetract AND #bEnableExtend)) THEN
+             #uiStatus := 1003; //Non reversal
+             #eStatus := eStatus#Error;
+        
+         ELSIF  #bEnableExtend   AND #bEnableRetract  THEN
+             #uiStatus := 1004; //Inhibit activated both Input
+             #eStatus := eStatus#Error;
+        
+         ELSIF  #bInput_Retracted AND #bInput_Extended THEN
+             #uiStatus := 1005; //Both end sensors active = sensor fault
+             #eStatus := eStatus#Error;
+        
+         ELSIF #bEnableExtend THEN
+        
+             IF #bInput_Extended THEN
+                 #eStatus := eStatus#Done;
+             ELSIF #fbTimeOut.Q THEN
+                 #eStatus := eStatus#Error;
+                 #uiStatus := 1001;          // extend timeout
+             ELSE
+                 #bOutCmdExtend := TRUE;
+                 #eStatus := eStatus#Busy;
+             END_IF;
+        
+         ELSIF #bEnableRetract THEN // retract requested
+        
+             IF #bInput_Retracted THEN
+                 #eStatus := eStatus#Done;
+             ELSIF #fbTimeOut.Q THEN
+                 #eStatus := eStatus#Error;
+                 #uiStatus := 1002;          // retract timeout
+             ELSE
+                 #bOutCmdRetract := TRUE;
+                 #eStatus := eStatus#Busy;
+             END_IF;
+         END_IF;
+        
+        
+         #fbTimeOut(IN := (#eStatus = eStatus#Busy)
+                    AND (#bEnableExtend = #bPrevEnableExtend)
+                    AND (#bEnableRetract = #bPrevEnableRetract),
+                    PT := #tTimeOut);
+         #bPrevEnableExtend := #bEnableExtend;
+         #bPrevEnableRetract := #bEnableRetract;
+        
+    END_NETWORK
+END_FUNCTION_BLOCK

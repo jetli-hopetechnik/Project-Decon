@@ -1,0 +1,21 @@
+﻿TYPE
+    { S7_UnitAccess := "Unpublished" }
+    UDT_MotionControl : STRUCT
+        Input : _.UDT_MotionControl_In;
+        Output : _.UDT_MotionControl_Out;
+        { S7_Setpoint := "False" }
+        tyMc_PowerOn : _.UDT_MC_PowerOn;
+        { S7_Setpoint := "False" }
+        tyMc_PowerOff : _.UDT_MC_PowerOff;
+        { S7_Setpoint := "False" }
+        tyMc_Stop : _.UDT_MC_Stop;
+        { S7_Setpoint := "False" }
+        tyMc_Jog : _.UDT_MC_Jog;
+        { S7_Setpoint := "False" }
+        tyMc_MoveVelocity : _.UDT_MC_MoveVelocity;
+        { S7_Setpoint := "False" }
+        tyMc_MoveRelative : _.UDT_MC_MoveRelative;
+        tyMc_PowerHomeMovAbs : _.UDT_MC_MvAbs;
+        tyMc_PowerHomeMotionInPosition : _.UDT_MotionInPosition;
+    END_STRUCT;
+END_TYPE

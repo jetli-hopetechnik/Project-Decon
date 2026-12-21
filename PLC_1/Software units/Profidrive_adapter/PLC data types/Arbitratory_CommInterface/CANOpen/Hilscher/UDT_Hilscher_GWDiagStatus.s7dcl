@@ -1,0 +1,15 @@
+﻿NAMESPACE Profidrive_adapter
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_Hilscher_GWDiagStatus : STRUCT
+            { S7_Setpoint := "False" }
+            HeadDiag : DIS;
+            DiagStatus : Int;
+            DiagCount : UInt;
+            DiagValid : Bool;
+            PN_CommOK : Bool;
+            ScanTime : LTime;
+            ScanStatus : Int;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

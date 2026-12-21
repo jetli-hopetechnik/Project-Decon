@@ -1,0 +1,19 @@
+﻿NAMESPACE Profidrive_adapter
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_AxisCommand : STRUCT
+            ControlByPLC : Bool;
+            SwitchOn : Bool;
+            EnableOperation : Bool;
+            NoCoastStop : Bool;
+            NoQuickStop : Bool;
+            FaultAcknowledge : Bool;
+            Enabled : Bool;
+            CoastStop : Bool;
+            QuickStop : Bool;
+            VelocitySetpointDps : LReal;
+            SpeedControl_0p01dps : DInt;
+            MaxTorquePercent : USInt;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

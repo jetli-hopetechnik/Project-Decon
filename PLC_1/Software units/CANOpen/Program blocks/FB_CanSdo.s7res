@@ -1,0 +1,19 @@
+﻿MultiLingualTexts:
+  - id: MLC_58k
+    en-US: hardware ID of the CANopen manager module
+  - id: MLC_4xF
+    en-US: '0..15 -> record 16#200 + Slot'
+  - id: MLC_4YV
+    en-US: TRUE = SDO download (write), FALSE = upload (read)
+  - id: MLC_3Ug
+    en-US: 1..4 bytes
+  - id: MLC_i2
+    en-US: '16#8101 bad input, 16#8102 WRREC, 16#8103 RDREC, 16#8104 SDO status, 16#8105 timeout'
+  - id: MLC_3EE
+    en-US: 0 OK, 1 reset, 2 heartbeat error, 3 aborted by LINK, 4 SDO abort from node
+  - id: MLC_38a
+    en-US: 'SDO abort code (ErrorId 16#8104) or WRREC/RDREC STATUS'
+  - id: MLC_pD
+    en-US: read data, little-endian assembled, zero-extended
+  - id: MLC_ak
+    en-US: bytes read

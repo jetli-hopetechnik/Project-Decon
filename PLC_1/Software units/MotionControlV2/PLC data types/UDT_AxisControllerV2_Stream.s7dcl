@@ -1,0 +1,13 @@
+﻿TYPE
+    { S7_UnitAccess := "Published" }
+    UDT_AxisControllerV2_Stream : STRUCT
+        StreamRelease : Bool := FALSE;
+        Position : LReal := LREAL#0.0;
+        Velocity : LReal := LREAL#0.0;
+        Acceleration : LReal := LREAL#0.0;
+        SetpointValid : Bool := FALSE;
+        ProfileDone : Bool := FALSE;
+        ProfileError : Bool := FALSE;
+        ProfileErrorId : Word := WORD#16#0000;
+    END_STRUCT;
+END_TYPE

@@ -1,0 +1,13 @@
+﻿TYPE
+    { S7_UnitAccess := "Unpublished" }
+    udt_RectParam : STRUCT
+        { S7_Setpoint := "False" }
+        iRectMode_MinDis : _.IOL_IndexValue := (
+            usiLen := 2
+        );
+        { S7_Setpoint := "False" }
+        iRectMode_MaxDis : _.IOL_IndexValue := (
+            usiLen := 2
+        );
+    END_STRUCT;
+END_TYPE

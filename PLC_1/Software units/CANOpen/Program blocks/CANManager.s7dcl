@@ -1,0 +1,42 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Unpublished";
+    S7_Version := "0.1"
+}
+ORGANIZATION_BLOCK "CANManager"
+    { S7_Language := "SCL" }
+    NETWORK
+        "FB_CanManager_DB"(HwId := "DB_CanComm".tyCAN.tyCANManager.tyInput.tyParam.HwIO,
+                           StatusByte := "DB_CanComm".tyCAN.tyCANManager.tyInput.byteStatusbyte,
+                           Run := "DB_CanComm".tyCAN.tyCANManager.tyInput.bRun,
+                           ResetNet := "DB_CanComm".tyCAN.tyCANManager.tyInput.bResetNet,
+                           PollTime := "DB_CanComm".tyCAN.tyCANManager.tyInput.tyParam.tPollTime,
+                           StaleTime := "DB_CanComm".tyCAN.tyCANManager.tyInput.tyParam.tStaleTime,
+                           ControlByte => "DB_CanComm".tyCAN.tyCANManager.tyOutput.byteControlbyte,
+                           Error => "DB_CanComm".tyCAN.tyCANManager.tyOutput.bError,
+                           Status => "DB_CanComm".tyCAN.tyCANManager.tyOutput.dwStatus,
+                           Net := "DB_CanComm".tyCAN.tyLocalCANNet);
+        
+        
+        "FB_CanNode_DB"(NodeId := "DB_CanComm".tyCAN.tyCANNode[0].tyInput.tyNodeParam.usiNodeId,
+                        HwId := "DB_CanComm".tyCAN.tyCANNode[0].tyInput.tyNodeParam.HwIO,
+                        Reset := "DB_CanComm".tyCAN.tyCANNode[0].tyInput.bReset,
+                        SettleTime := "DB_CanComm".tyCAN.tyCANNode[0].tyInput.tyNodeParam.tSettleTime,
+                        BootTimeout := "DB_CanComm".tyCAN.tyCANNode[0].tyInput.tyNodeParam.tBootTimeout,
+                        Online => "DB_CanComm".tyCAN.tyCANNode[0].tyOutput.bOnline,
+                        Ready => "DB_CanComm".tyCAN.tyCANNode[0].tyOutput.bReady,
+                        NodeState => "DB_CanComm".tyCAN.tyCANNode[0].tyOutput.usiNodeState,
+                        Busy => "DB_CanComm".tyCAN.tyCANNode[0].tyOutput.bBusy,
+                        Error => "DB_CanComm".tyCAN.tyCANNode[0].tyOutput.bError,
+                        ErrorId => "DB_CanComm".tyCAN.tyCANNode[0].tyOutput.wErrorId,
+                        Net := "DB_CanComm".tyCAN.tyLocalCANNet,
+                        InitParams := "DB_CanComm".tyCAN.tyCANNode[0].tyInput.tyInitSDOParam,
+                        Link := "DB_CanComm".tyCAN.tyLocalCANNodeLink);
+        
+        
+        
+        
+        
+    END_NETWORK
+END_ORGANIZATION_BLOCK

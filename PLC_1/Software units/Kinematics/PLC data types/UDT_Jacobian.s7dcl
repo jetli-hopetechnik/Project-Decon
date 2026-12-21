@@ -1,0 +1,13 @@
+﻿NAMESPACE Kinematics
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_Jacobian : STRUCT
+            dxdot : LReal;
+            dydot : LReal;
+            dzdot : LReal;
+            dwx : LReal;
+            dwy : LReal;
+            dwz : LReal;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

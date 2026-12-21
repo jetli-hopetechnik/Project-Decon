@@ -1,0 +1,57 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Unpublished";
+    S7_Version := "0.1"
+}
+FUNCTION "fc_LDEncode" : Void
+    VAR_INPUT
+        tyCmdMap : _.UDT_LeadShineCmdMap;
+        tyLD_Cmd : _.UDT_LeadShine_Cmd;
+    END_VAR
+    VAR_TEMP
+        tx : Array[0..7] of Byte;
+        ret : Int;
+    END_VAR
+
+    { S7_Language := "SCL" }
+    NETWORK
+        
+        
+        
+        
+        
+        #ret := DPRD_DAT(LADDR := #tyCmdMap.mapCtrlWord_6040.Hardware_IO, RECORD => #tx);
+        #ret := "fc_BytesEncode"(Offset := #tyCmdMap.mapCtrlWord_6040.usiByteOffset_dw, Value := #tyLD_Cmd.wCtrlWord_6040, Data := #tx);
+        #ret := DPWR_DAT(LADDR := #tyCmdMap.mapCtrlWord_6040.Hardware_IO, RECORD := #tx);
+        
+        
+        #ret := DPRD_DAT(LADDR := #tyCmdMap.mapTargetPosition_607A.Hardware_IO, RECORD => #tx);
+        #ret := "fc_BytesEncode"(Offset := #tyCmdMap.mapTargetPosition_607A.usiByteOffset_dw, Value := #tyLD_Cmd.diTargetPosition_607A, Data := #tx);
+        #ret := DPWR_DAT(LADDR := #tyCmdMap.mapTargetPosition_607A.Hardware_IO, RECORD := #tx);
+        
+        
+        #ret := DPRD_DAT(LADDR := #tyCmdMap.mapModOps_6060.Hardware_IO, RECORD => #tx);
+        #ret := "fc_BytesEncode"(Offset := #tyCmdMap.mapModOps_6060.usiByteOffset_dw, Value := #tyLD_Cmd.siModOps_6060, Data := #tx);
+        #ret := DPWR_DAT(LADDR := #tyCmdMap.mapModOps_6060.Hardware_IO, RECORD := #tx);
+        
+        
+        
+        #ret := DPRD_DAT(LADDR := #tyCmdMap.mapProfileVel_6081.Hardware_IO, RECORD => #tx);
+        #ret := "fc_BytesEncode"(Offset := #tyCmdMap.mapProfileVel_6081.usiByteOffset_dw, Value := #tyLD_Cmd.udiProfileVel_6081, Data := #tx);
+        #ret := DPWR_DAT(LADDR := #tyCmdMap.mapProfileVel_6081.Hardware_IO, RECORD := #tx);
+        
+        
+        #ret := DPRD_DAT(LADDR := #tyCmdMap.mapTargetVelocity_60FF.Hardware_IO, RECORD => #tx);
+        #ret := "fc_BytesEncode"(Offset := #tyCmdMap.mapTargetVelocity_60FF.usiByteOffset_dw, Value := #tyLD_Cmd.diTargetVelocity_60FF, Data := #tx);
+        #ret := DPWR_DAT(LADDR := #tyCmdMap.mapTargetVelocity_60FF.Hardware_IO, RECORD := #tx);
+        
+        #ret := DPRD_DAT(LADDR := #tyCmdMap.mapAccel_6083.Hardware_IO, RECORD => #tx);
+        #ret := "fc_BytesEncode"(Offset := #tyCmdMap.mapAccel_6083.usiByteOffset_dw, Value := #tyLD_Cmd.udiAccel_6083, Data := #tx);
+        #ret := DPWR_DAT(LADDR := #tyCmdMap.mapAccel_6083.Hardware_IO, RECORD := #tx);
+        
+        #ret := DPRD_DAT(LADDR := #tyCmdMap.mapDeccel_6084.Hardware_IO, RECORD => #tx);
+        #ret := "fc_BytesEncode"(Offset := #tyCmdMap.mapDeccel_6084.usiByteOffset_dw, Value := #tyLD_Cmd.udiDeccel_6084, Data := #tx);
+        #ret := DPWR_DAT(LADDR := #tyCmdMap.mapDeccel_6084.Hardware_IO, RECORD := #tx);
+    END_NETWORK
+END_FUNCTION

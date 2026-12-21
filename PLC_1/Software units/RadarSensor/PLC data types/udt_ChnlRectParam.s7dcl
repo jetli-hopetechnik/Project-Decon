@@ -1,0 +1,29 @@
+﻿TYPE
+    { S7_UnitAccess := "Unpublished" }
+    udt_ChnlRectParam : STRUCT
+        { S7_Setpoint := "False" }
+        iXSetpoint_SP1 : _.IOL_IndexValue := (
+            usiLen := 2
+        );
+        { S7_Setpoint := "False" }
+        iXSetpoint_SP2 : _.IOL_IndexValue := (
+            usiLen := 2
+        );
+        { S7_Setpoint := "False" }
+        uiXHysteresis : _.IOL_IndexValue := (
+            usiLen := 2
+        );
+        { S7_Setpoint := "False" }
+        iYSetpoint_SP1 : _.IOL_IndexValue := (
+            usiLen := 2
+        );
+        { S7_Setpoint := "False" }
+        iYSetpoint_SP2 : _.IOL_IndexValue := (
+            usiLen := 2
+        );
+        { S7_Setpoint := "False" }
+        uiYHysteresis : _.IOL_IndexValue := (
+            usiLen := 2
+        );
+    END_STRUCT;
+END_TYPE

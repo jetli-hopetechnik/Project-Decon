@@ -1,0 +1,7 @@
+﻿TYPE
+    { S7_UnitAccess := "Published" }
+    UDT_MC_PowerOff : STRUCT
+        Command : _.UDT_MC_PowerOff_Command;
+        Status : _.UDT_MC_PowerOff_Status;
+    END_STRUCT;
+END_TYPE

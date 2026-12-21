@@ -1,0 +1,14 @@
+﻿NAMESPACE Profidrive_adapter
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_AHM36I_RPDOState : STRUCT
+            { S7_MLC := "MLC_3z7" }
+            TriggerPresetFunction : Bool;
+            { S7_MLC := "MLC_4Qb" }
+            TriggerShiftPositive : Bool;
+            { S7_MLC := "MLC_4EH" }
+            TriggerShiftNegative : Bool;
+            TriggerPresetZero : Bool;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

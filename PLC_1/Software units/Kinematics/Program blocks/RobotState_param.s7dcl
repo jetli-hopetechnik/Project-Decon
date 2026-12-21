@@ -1,0 +1,64 @@
+﻿NAMESPACE Kinematics
+    {
+        S7_Optimized := "TRUE";
+        S7_StandardRetain := "FALSE";
+        S7_UnitAccess := "Published";
+        S7_Version := "1.0"
+    }
+    DATA_BLOCK RobotState_param
+        VAR
+            { S7_MLC := "MLC_cc" }
+            jointsPos : Array[0..5] of LReal;
+            { S7_MLC := "MLC_55S" }
+            jointsVel : Array[0..5] of LReal;
+            { S7_MLC := "MLC_Ui" }
+            jointsAcc : Array[0..5] of LReal;
+            { S7_Setpoint := "False" }
+            Robot_Def : Array[0..5] of UDT_AxisDef;
+            IK_Axis : Array[0..5] of UDT_IKAxisConfig;
+            IK_Config : UDT_IKSolverConfig;
+            { S7_MLC := "MLC_3Ns" }
+            IK_State : UDT_IKState;
+            { S7_Setpoint := "True" }
+            di_McTransformationErrorLatched : DInt;
+        END_VAR
+
+            Robot_Def[0].JointType := 1;
+            Robot_Def[0].Link_offset."z" := 1.8;
+            Robot_Def[0].JointAxis_RelToParent."z" := 1.0;
+            Robot_Def[1].JointType := 1;
+            Robot_Def[1].Link_offset."z" := 2.35;
+            Robot_Def[1].JointAxis_RelToParent.y := 1.0;
+            Robot_Def[2].JointType := 1;
+            Robot_Def[2].Link_offset.x := 2.35;
+            Robot_Def[2].JointAxis_RelToParent.y := 1.0;
+            Robot_Def[3].JointType := 2;
+            Robot_Def[3].Link_offset.x := 2.243;
+            Robot_Def[3].JointAxis_RelToParent.x := 1.0;
+            Robot_Def[4].JointType := 1;
+            Robot_Def[4].Link_offset.x := 0.415;
+            Robot_Def[4].Link_offset."z" := -0.365;
+            Robot_Def[4].JointAxis_RelToParent.y := 1.0;
+            Robot_Def[5].JointType := 1;
+            Robot_Def[5].Link_offset."z" := -0.335;
+            Robot_Def[5].JointAxis_RelToParent."z" := -1.0;
+            IK_Axis[0].Continuous := TRUE;
+            IK_Axis[1].LimitsEnabled := TRUE;
+            IK_Axis[1].MinPosition := -1.39626;
+            IK_Axis[1].PreferredPosition := -0.69813;
+            IK_Axis[2].LimitsEnabled := TRUE;
+            IK_Axis[2].MinPosition := 0.5236;
+            IK_Axis[2].MaxPosition := 1.5708;
+            IK_Axis[2].PreferredPosition := 1.0472;
+            IK_Axis[3].LimitsEnabled := TRUE;
+            IK_Axis[3].MaxPosition := 3.757;
+            IK_Axis[3].PreferredPosition := 1.8785;
+            IK_Axis[4].LimitsEnabled := TRUE;
+            IK_Axis[4].MinPosition := -0.6981;
+            IK_Axis[4].MaxPosition := 0.6981;
+            IK_Axis[5].Continuous := TRUE;
+            IK_Config.MaxIterations := 100;
+            IK_Config.MaxBacktracks := 6;
+
+    END_DATA_BLOCK
+END_NAMESPACE

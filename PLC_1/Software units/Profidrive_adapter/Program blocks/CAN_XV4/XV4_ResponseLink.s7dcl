@@ -1,0 +1,63 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Published";
+    S7_Version := "0.1"
+}
+FUNCTION "XV4_ResponseLink" : Void
+    VAR_INPUT
+        CAN_ID : UInt;
+        DLC : USInt;
+        Cmd_Byte : Byte;
+        Sequencing : Bool;
+        RxReceived : Bool;
+        RxFrame_TagName : HW_SUBMODULE;
+        p_RXFrame : REF_TO Profidrive_adapter.UDT_XV4_CAN_Frame;
+    END_VAR
+    VAR_TEMP
+        cmp_byte : Byte;
+        GetIoError : Bool;
+        GetIoStatus : DWord;
+        GetIoLength : Int;
+        Index : DInt;
+    END_VAR
+
+    { S7_Language := "SCL" }
+    NETWORK
+        "GETIO_PART_DB"(ID:=#RxFrame_TagName,
+                        OFFSET:=0,
+                        LEN:=1,
+                        STATUS=>#GetIoStatus,
+                        ERROR=>#GetIoError,
+                        INPUTS:=#cmp_byte);
+        
+        IF #GetIoStatus <> DWORD#16#00000000
+            OR #GetIoError
+            OR #Cmd_Byte <> #cmp_byte  THEN
+            #p_RXFrame^.NewData := FALSE;
+            RETURN;
+        END_IF;
+        
+        
+        #p_RXFrame^.CAN_ID := #CAN_ID;
+        #p_RXFrame^.DLC := #DLC;
+        
+        "GETIO_DB"(ID := #RxFrame_TagName,
+                   STATUS => #GetIoStatus,
+                   LEN => #GetIoLength,
+                   INPUTS := #p_RXFrame^.Payload);
+        
+        #p_RXFrame^.NewData :=
+        #RxReceived
+        AND (#GetIoStatus = DWORD#16#00000000)
+        AND (#GetIoLength = USINT_TO_INT(#DLC));
+        
+        
+        
+        IF #p_RXFrame^.NewData AND #Sequencing THEN
+            #p_RXFrame^.Sequence := #p_RXFrame^.Sequence + 1;
+        END_IF;
+        
+        
+    END_NETWORK
+END_FUNCTION

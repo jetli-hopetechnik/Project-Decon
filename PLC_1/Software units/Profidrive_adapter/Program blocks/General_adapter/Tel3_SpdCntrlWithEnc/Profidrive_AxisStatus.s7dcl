@@ -1,0 +1,118 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Published";
+    S7_Version := "1.0"
+}
+FUNCTION "Profidrive_AxisStatus" : Void
+    VAR_INPUT
+        AxisState : Profidrive_adapter.UDT_AxisState;
+        AxisCommand : Profidrive_adapter.UDT_AxisCommand;
+        { S7_MLC := "MLC_3LW" }
+        VelocityReferenceDps : LReal;
+        VelocityToleranceDps : LReal;
+    END_VAR
+    VAR_IN_OUT
+        { S7_MLC := "MLC_32s" }
+        Telegram : PD_TEL3;
+    END_VAR
+    VAR_TEMP
+        ReadyToSwitchOn : Bool;
+        ReadyToOperate : Bool;
+        OperationEnabled : Bool;
+        NormalizedVelocityLReal : LReal;
+        NormalizedVelocity : DInt;
+        EncoderValue : DWord;
+        NoMotorOvertemperature : Bool;
+        NoPowerUnitOvertemperature : Bool;
+        TorqueLimitNotReached : Bool;
+    END_VAR
+
+    { S7_Language := "SCL" }
+    NETWORK
+        
+           #ReadyToSwitchOn := #AxisState.Connected AND NOT #AxisState.Fault AND #AxisCommand.NoCoastStop AND #AxisCommand.NoQuickStop ;
+           #ReadyToOperate := #ReadyToSwitchOn AND #AxisCommand.SwitchOn;
+           #OperationEnabled := #ReadyToOperate AND #AxisCommand.Enabled;
+        
+           // PROFIdrive status word 1 (ZSW1).
+           #Telegram.Input.ZSW1.FaultPresent := (NOT #AxisState.Connected) OR #AxisState.Fault;
+           #Telegram.Input.ZSW1.SwitchingOnInhibited := NOT #ReadyToSwitchOn;
+           //(NOT #AxisState.Connected) OR #AxisState.Fault;
+           
+           #Telegram.Input.ZSW1.ReadyToSwitchOn := #ReadyToSwitchOn;
+           #Telegram.Input.ZSW1.ReadyToOperate := #ReadyToOperate;
+           #Telegram.Input.ZSW1.OperationEnabled := #OperationEnabled;
+           #Telegram.Input.ZSW1.AlarmPresent := #AxisState.Warning OR #AxisState.Fault;
+        
+           // These bits are TRUE when the corresponding stop is NOT active.
+           #Telegram.Input.ZSW1.NoCoastStopActivated := #AxisState.Connected AND NOT #AxisCommand.CoastStop;
+           #Telegram.Input.ZSW1.NoQuickStopActivated := #AxisState.Connected AND NOT #AxisCommand.QuickStop;
+           #Telegram.Input.ZSW1.ControlRequested := #AxisState.Connected;
+        
+           #Telegram.Input.ZSW1.ActualSpeedPositive := #AxisState.VelocityDps >= 0.0;
+        
+           #NoMotorOvertemperature := (#AxisState.ErrorState AND W#16#1000) = W#16#0000;
+           #NoPowerUnitOvertemperature := (#AxisState.ErrorState AND W#16#0800) = W#16#0000;
+           #TorqueLimitNotReached := (#AxisState.ErrorState AND W#16#0052) = W#16#0000;
+           #Telegram.Input.ZSW1.NoMotorOvertemperature := #NoMotorOvertemperature;
+           #Telegram.Input.ZSW1.NoPowerUnitOvertemperature := #NoPowerUnitOvertemperature;
+        
+           #Telegram.Input.ZSW1.NoSpeedDeviation := #OperationEnabled
+              AND (ABS(#AxisState.VelocityDps - #AxisCommand.VelocitySetpointDps)
+                   <= #VelocityToleranceDps);
+           #Telegram.Input.ZSW1.OpenHoldingBrake := #AxisState.Connected AND #AxisState.BrakeReleased;
+           #Telegram.Input.ZSW1.SpeedComparisonValusReachedExeeded := FALSE;
+           #Telegram.Input.ZSW1.TorqueLimitNotReached := #TorqueLimitNotReached;
+        
+           // N4 normalization for NIST_B: 16#40000000 = 100% reference speed.
+           IF #AxisState.VelocityValid AND (#VelocityReferenceDps > 0.0) THEN
+              #NormalizedVelocityLReal :=
+                 #AxisState.VelocityDps * 1073741824.0 / #VelocityReferenceDps;
+        
+              IF #NormalizedVelocityLReal > 2147483647.0 THEN
+                 #NormalizedVelocityLReal := 2147483647.0;
+              ELSIF #NormalizedVelocityLReal < -2147483648.0 THEN
+                 #NormalizedVelocityLReal := -2147483648.0;
+              END_IF;
+              #NormalizedVelocity := LREAL_TO_DINT(#NormalizedVelocityLReal);
+           ELSE
+              #NormalizedVelocity := DINT#0;
+           END_IF;
+           #Telegram.Input.NIST_B := DINT_TO_DWORD(#NormalizedVelocity);
+        
+           // Status word 2. Telegram 3 does not use DSC, but a changing slave life
+           // sign is still supplied for consistent cyclic drive emulation.
+           #Telegram.Input.ZSW2.DriveDataSetEffectiveBit0 := FALSE;
+           #Telegram.Input.ZSW2.DriveDataSetEffectiveBit1 := FALSE;
+           #Telegram.Input.ZSW2.DriveDataSetEffectiveBit2 := FALSE;
+           #Telegram.Input.ZSW2.DriveDataSetEffectiveBit3 := FALSE;
+           #Telegram.Input.ZSW2.DriveDataSetEffectiveBit4 := FALSE;
+           #Telegram.Input.ZSW2.AlarmClassBit0 := #AxisState.Warning;
+           #Telegram.Input.ZSW2.AlarmClassBit1 := #AxisState.Fault OR NOT #AxisState.Connected;
+           #Telegram.Input.ZSW2.ParkingAxisActive := FALSE;
+           #Telegram.Input.ZSW2.TravelToFixedEndStopActive := FALSE;
+           #Telegram.Input.ZSW2.Reserved_Bit09 := FALSE;
+           #Telegram.Input.ZSW2.PulsesEnabled := #OperationEnabled;
+           #Telegram.Input.ZSW2.MotorDataSetChangeoverActive := FALSE;
+           #Telegram.Input.ZSW2.SlaveSignOfLifeBit0 :=
+              (#AxisState.SlaveLifeSign AND USINT#1) <> USINT#0;
+           #Telegram.Input.ZSW2.SlaveSignOfLifeBit1 :=
+              (#AxisState.SlaveLifeSign AND USINT#2) <> USINT#0;
+           #Telegram.Input.ZSW2.SlaveSignOfLifeBit2 :=
+              (#AxisState.SlaveLifeSign AND USINT#4) <> USINT#0;
+           #Telegram.Input.ZSW2.SlaveSignOfLifeBit3 :=
+              (#AxisState.SlaveLifeSign AND USINT#8) <> USINT#0;
+        
+           // G1_XIST1 is configured as a 32-bit incremental counter with no fine
+           // resolution. 36000 counts/revolution makes 1 count = 0.01 output degree.
+           #EncoderValue := DINT_TO_DWORD(#AxisState.PositionCounts_0p01deg);
+           #Telegram.Input.G1_XIST1 := #EncoderValue;
+           #Telegram.Input.G1_XIST2 := #EncoderValue;
+        
+           // Compile-safe incremental-encoder profile: reserved/absolute-status bits
+           // stay FALSE. Bit 11 is explicitly kept inactive (no fault ack in process).
+           #Telegram.Input.G1_ZSW.EncoderFaultAcknowledgeActive := FALSE;
+        
+    END_NETWORK
+END_FUNCTION

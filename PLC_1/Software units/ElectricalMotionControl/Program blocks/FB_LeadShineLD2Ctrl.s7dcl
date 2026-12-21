@@ -1,0 +1,282 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Unpublished";
+    S7_Version := "0.2"
+}
+FUNCTION_BLOCK "FB_LeadShineLD2Ctrl"
+    VAR_INPUT
+        bEnable : Bool;
+        bResetErr : Bool;
+        bJogUp : Bool;
+        bJogDn : Bool;
+        bMoveAbs : Bool;
+        bFollow : Bool;
+        bHome : Bool;
+        bHalt : Bool;
+        bQuickStop : Bool;
+        bCommOnline : Bool;
+        tyTargetProfile : _.UDT_LeadShine_MotionProfile;
+        tyMotorParam : _.UDT_LeadShine_Param;
+    END_VAR
+    VAR_OUTPUT
+        eStatus : _.eStatus;
+        tyLocalStatus : _.UDT_LeadShine_Output;
+        uiStatus : UInt;
+        uiErrCode : UInt;
+        usiStep : USInt;
+        bBusy : Bool;
+        bHomeDone : Bool;
+        bInPosition : Bool;
+        bError : Bool;
+        bSeqErr : Bool;
+        bNotHomedErr : Bool;
+        bParamErr : Bool;
+        lrDistToGo : LReal;
+    END_VAR
+    VAR_IN_OUT
+        tyMotorStatus : _.UDT_LeadShine_Status;
+        tyMotorCmd : _.UDT_LeadShine_Cmd;
+    END_VAR
+    VAR
+        fb_Cia402StateMgnt : _.FB_Cia402LifeCycleMgmt;
+        { S7_Setpoint := "True" }
+        bHomed : Bool;
+        "step" : USInt;
+        stepOld : USInt;
+        modeOp : SInt;
+        diTarget : DInt;
+        homeOld : Bool;
+        moveOld : Bool;
+        resetOld : Bool;
+        { S7_Setpoint := "False" }
+        tMin : TON_TIME;
+        { S7_Setpoint := "False" }
+        tStep : TON_TIME;
+    END_VAR
+    VAR_TEMP
+        lrPulsePerMM : LReal;
+        sw : _.UDT_LeadShine_StatusWord;
+        modeDisp : SInt;
+        diSetPoint : DInt;
+        diVel : DInt;
+        ctrl : _.UDT_LeadShine_CmdWord;
+        homeEdge : Bool;
+        moveEdge : Bool;
+        rstEdge : Bool;
+        ok : Bool;
+        modeOk : Bool;
+        settled : Bool;
+        run : Bool;
+    END_VAR
+
+    { S7_Language := "SCL" }
+    NETWORK
+        // =====================================================================
+        // Leadshine LD2-CAN axis: CiA 402 power (FB_Cia402) + motion sequencer.
+        // Steps: 0 IDLE, 1 HOME (mode 6), 2 MOVE + 3 MOVE WAIT (mode 1),
+        //        4 JOG (mode 3), 5 FOLLOW (mode 1, 16#103F online change).
+        // Halt (bit 8) is on whenever no motion step runs, so IDLE is a
+        // controlled stop. Halt, errors and aborts all just go to IDLE.
+        // Not compiled here: compile and test on the machine before use.
+        // =====================================================================
+        
+        // ================= 0. scaling and inputs =================
+        #lrPulsePerMM := UDINT_TO_LREAL(#tyMotorParam.udiPulsePerRev) * #tyMotorParam.lrGearRatio;
+        IF #tyMotorParam.lrPitchPerRev > 0.0 THEN
+            #lrPulsePerMM := #lrPulsePerMM / #tyMotorParam.lrPitchPerRev;
+        ELSE
+            #lrPulsePerMM := 0.0;
+        END_IF;
+        #bParamErr := #lrPulsePerMM <= 0.0;
+        IF #bParamErr THEN
+            #lrPulsePerMM := 1.0;                    // avoid a division by zero, motion is blocked
+        END_IF;
+        
+        #sw := #tyMotorStatus.wStatusWord_6041;
+        #modeDisp := #tyMotorStatus.siModeOps_6061;
+        #diSetPoint := LREAL_TO_DINT((#tyTargetProfile.lrPos+ #tyMotorParam.diHomeOffset) * #lrPulsePerMM) ;
+        
+        #tyLocalStatus.tyCurrentMotionStatus.lrPos := DINT_TO_LREAL(#tyMotorStatus.diActPos_6064) / #lrPulsePerMM  - #tyMotorParam.diHomeOffset;
+        #tyLocalStatus.tyCurrentMotionStatus.lrVel := DINT_TO_LREAL(#tyMotorStatus.diActVel_606C) / #lrPulsePerMM;
+        #tyLocalStatus.tyCurrentMotionStatus.lrAcc := #tyTargetProfile.lrAcc;   // no feedback for these, echo the command
+        #tyLocalStatus.tyCurrentMotionStatus.lrDec := #tyTargetProfile.lrDec;
+        
+        #tyLocalStatus.bNegLimit := #tyMotorStatus.dwordDigitalInput_60FD.%X0;
+        #tyLocalStatus.bPosLimit := #tyMotorStatus.dwordDigitalInput_60FD.%X1;
+        #tyLocalStatus.bHomeLimit := #tyMotorStatus.dwordDigitalInput_60FD.%X2;
+        #tyLocalStatus.bEstop := #tyMotorStatus.dwordDigitalInput_60FD.%X23;
+        #tyLocalStatus.eDriveOpsMod := SINT_TO_USINT(#modeDisp);
+        
+        
+        // ================= 1. power: CiA 402 state machine =================
+        GATHER(IN := #sw,
+               OUT => #fb_Cia402StateMgnt.sw);
+        
+        #fb_Cia402StateMgnt(
+                            sw := 16#0,
+                            bEnable := #bEnable,
+                            bQuickStop := #bQuickStop,
+                            bResetErr := #bResetErr,
+                            bCommOnline := #bCommOnline,
+                            eDriveState => #tyLocalStatus.eDriveState,
+                            bMtrFault =>#tyLocalStatus.bMtrFault,
+                            bOperationEnabled => #tyLocalStatus.bMtrEnabled,
+                            bMtrRstOutput => #tyLocalStatus.bMtrRstOutput);
+        
+        // ================= 2. errors =================
+        #rstEdge := #bResetErr AND NOT #resetOld;
+        #resetOld := #bResetErr;
+        IF #rstEdge THEN
+            #bSeqErr := FALSE;
+            #bNotHomedErr := false;
+            #uiErrCode := 0;
+        END_IF;
+        IF #bCommOnline AND #tyMotorStatus.uintErrorCode_603F <> 0 THEN
+            #uiErrCode := #tyMotorStatus.uintErrorCode_603F;
+        END_IF;
+        
+        // ================= 3. sequencer: aborts =================
+        IF #modeOp = 0 THEN
+            #modeOp := 1;                            // PP until another mode is needed
+        END_IF;
+        #homeEdge := #bHome AND NOT #homeOld;
+        #homeOld := #bHome;
+        #moveEdge := #bMoveAbs AND NOT #moveOld;
+        #moveOld := #bMoveAbs;
+        #ok := #bCommOnline AND #tyLocalStatus.bMtrEnabled AND NOT #tyLocalStatus.bMtrFault AND NOT #bParamErr AND #sw.bRmtBusCtrled;
+        #modeOk := #modeDisp = #modeOp;
+        #settled := #tMin.Q AND #sw.bTargetOpsReached;            // 300 ms in this step and bit 10 set
+        
+        IF NOT #bCommOnline AND NOT #tyMotorParam.bAbsEncoder THEN
+            #bHomed := FALSE;
+        END_IF;
+        
+        // anything wrong, or Halt: back to IDLE (IDLE holds halt)
+        IF #step <> 0 AND (NOT #ok OR #tStep.Q OR #bHalt) THEN
+            IF #bEnable AND NOT #bHalt AND NOT #bQuickStop THEN
+                #bSeqErr := TRUE;                    // aborted while still wanted
+            END_IF;
+            #step := 0;
+        END_IF;
+        
+        // ================= 4. sequencer: transitions =================
+        CASE #step OF
+            0:  // IDLE: accept a command only at standstill
+                IF #ok AND #settled AND NOT #bHalt THEN
+                    IF #homeEdge THEN
+                        #bHomed := FALSE;
+                        #step := 1;
+                    ELSIF #moveEdge THEN
+                        IF #bHomed THEN
+                            #step := 2;
+                        ELSE
+                            #bNotHomedErr := TRUE;
+                           
+                        END_IF;
+                    ELSIF #bFollow THEN
+                        IF NOT #bHomed THEN
+                            #bNotHomedErr := TRUE;
+                           
+                        ELSIF ABS(#diSetPoint - #tyMotorStatus.diActPos_6064)
+                            > LREAL_TO_DINT(#tyMotorParam.lrFollowWindow * #lrPulsePerMM) THEN
+                            #bSeqErr := TRUE;        // set point too far from the axis
+                        ELSE
+                            #step := 5;
+                        END_IF;
+                    ELSIF #bJogUp XOR #bJogDn THEN
+                        #step := 4;
+                    END_IF;
+                END_IF;
+        
+            1:  // HOME
+                IF #tMin.Q AND #sw.bErrPPHM THEN
+                    #bSeqErr := TRUE;                // homing error
+                    #step := 0;
+                ELSIF #settled AND #sw.bAckNewSetPtPPHM THEN
+                    #bHomed := TRUE;                 // homing attained
+                    #step := 0;
+                END_IF;
+        
+            2:  // MOVE: new set point (bit 4) until acknowledged
+                IF #modeOk AND #sw.bAckNewSetPtPPHM THEN
+                    #step := 3;
+                END_IF;
+        
+            3:  // MOVE WAIT
+                IF #sw.bErrPPHM THEN
+                    #bSeqErr := TRUE;                // following error
+                    #step := 0;
+                ELSIF #sw.bTargetOpsReached AND NOT #sw.bAckNewSetPtPPHM THEN
+                    #step := 0;                      // target reached
+                END_IF;
+        
+            4:  // JOG
+                IF NOT (#bJogUp XOR #bJogDn) THEN
+                    #step := 0;
+                END_IF;
+        
+            5:  // FOLLOW
+                IF #sw.bErrPPHM THEN
+                    #bSeqErr := TRUE;                // following error
+                    #step := 0;
+                ELSIF NOT #bFollow THEN
+                    #step := 0;                      // release = halt
+                END_IF;
+        END_CASE;
+        
+        // ================= 5. outputs, decoded from the step =================
+        #run := #step <> 0 AND #modeOk;              // a motion step owns the drive
+        
+        SCATTER(IN := #fb_Cia402StateMgnt.wCmd,
+                OUT => #ctrl);
+        #ctrl.bRTrigNewOpsPPHM := #run AND (#step = 1 OR #step = 2 OR #step = 5);   // start homing / new set point
+        #ctrl.bEnChgSetImmediate := #run AND (#step = 2 OR #step = 5);                 // change immediately
+        #ctrl.bHalt := NOT #run;                                          // halt unless a motion step runs
+        #ctrl.bEnOnlineSetPt := #run AND #step = 5;                               // LD2 online change (16#103F)
+        
+        CASE #step OF
+            1:
+                #modeOp := 6;
+            2, 3, 5:
+                #modeOp := 1;
+            4:
+                #modeOp := 3;
+        END_CASE;                                    // IDLE keeps the last mode
+        
+        IF #step = 2 OR #step = 5 THEN
+            #diTarget := #diSetPoint;
+        END_IF;
+        
+        #diVel := 0;
+        IF #step = 4 THEN
+            #diVel := (-1*BOOL_TO_SINT(#bJogDn)+BOOL_TO_SINT(#bJogUp))*LREAL_TO_DINT(ABS(#tyMotorParam.lrJogVel) * #lrPulsePerMM);
+        END_IF;
+        
+        // ================= 6. timers =================
+        #tMin(IN := #step = #stepOld AND #modeOk,
+              PT := T#300MS);
+        #tStep(IN := #step = #stepOld AND #step <> 0 AND #step <> 4 AND #step <> 5
+               AND #tyMotorParam.tStepTimeout > T#0S,
+               PT := #tyMotorParam.tStepTimeout);
+        #stepOld := #step;
+        
+        // ================= 7. status =================
+        #usiStep := #step;
+        #bBusy := #step <> 0 OR (#tyLocalStatus.bMtrEnabled AND NOT #settled);
+        #bHomeDone := #bHomed;
+        #lrDistToGo := DINT_TO_LREAL(#diTarget - #tyMotorStatus.diActPos_6064) / #lrPulsePerMM;
+        #bInPosition := #tyLocalStatus.bMtrEnabled AND (#step = 0 OR #step = 5) AND #modeDisp = 1 AND #sw.bTargetOpsReached
+                        AND ABS(#lrDistToGo) <= #tyMotorParam.lrInPosWindow;
+        #bError := #tyLocalStatus.bMtrFault OR #bSeqErr OR #bNotHomedErr OR #bParamErr OR #uiErrCode <> 0;
+        
+        // ================= 8. PDO out =================
+        #tyMotorCmd.wCtrlWord_6040 := #ctrl;
+        #tyMotorCmd.siModOps_6060 := #modeOp;
+        #tyMotorCmd.diTargetPosition_607A := #diTarget;
+        #tyMotorCmd.diTargetVelocity_60FF := #diVel;
+        #tyMotorCmd.udiProfileVel_6081 := LREAL_TO_UDINT(ABS(#tyTargetProfile.lrVel) * #lrPulsePerMM);
+        #tyMotorCmd.udiAccel_6083 := LREAL_TO_UDINT(ABS(#tyTargetProfile.lrAcc) * #lrPulsePerMM);
+        #tyMotorCmd.udiDeccel_6084 := LREAL_TO_UDINT(ABS(#tyTargetProfile.lrDec) * #lrPulsePerMM);
+    END_NETWORK
+END_FUNCTION_BLOCK

@@ -1,0 +1,16 @@
+﻿NAMESPACE Kinematics
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_AxisDef : STRUCT
+            {
+                S7_MLC := "MLC_4dy";
+                S7_Setpoint := "True"
+            }
+            JointType : USInt;
+            { S7_Setpoint := "False" }
+            Link_offset : UDT_Vec3;
+            { S7_Setpoint := "False" }
+            JointAxis_RelToParent : UDT_Vec3;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

@@ -1,0 +1,19 @@
+﻿TYPE
+    { S7_UnitAccess := "Published" }
+    UDT_MC_Jog_Status : STRUCT
+        AxisPowered : Bool;
+        AxisHomed : Bool;
+        WaitingForPower : Bool;
+        JogActive : Bool;
+        InVelocity : Bool;
+        Busy : Bool;
+        Done : Bool;
+        CommandAborted : Bool;
+        Error : Bool;
+        ErrorSource : USInt;
+        ErrorId : Word;
+        State : USInt;
+        AxisFaultActive : Bool;
+        AxisFaultId : Word;
+    END_STRUCT;
+END_TYPE

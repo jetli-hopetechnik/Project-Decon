@@ -1,0 +1,96 @@
+﻿NAMESPACE Kinematics
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "1.1"
+    }
+    FUNCTION "ik_differential_prepare" : Void
+        VAR_INPUT
+            Jacobian : Array[0..5] of UDT_Jacobian;
+            jointPosition : Array[0..5] of LReal;
+            axisConfig : Array[0..5] of UDT_IKAxisConfig;
+            solverConfig : UDT_IKSolverConfig;
+            damping : LReal;
+            lockedAxis : Int;
+        END_VAR
+        VAR_OUTPUT
+            success : Bool;
+        END_VAR
+        VAR_IN_OUT
+            workspace : UDT_IKDifferentialWorkspace;
+        END_VAR
+        VAR_TEMP
+            "A" : Array[0..5, 0..5] of LReal;
+            "i" : Int;
+            j : Int;
+            k : Int;
+            scale : LReal;
+            dampingSquared : LReal;
+            columnNorm2 : LReal;
+            maxDiagonal : LReal;
+            limitWeight : LReal;
+        END_VAR
+        VAR CONSTANT
+            DAMPING_FLOOR : LReal := 1.0E-11;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+              #success := FALSE;
+              #workspace.Valid := FALSE;
+              #workspace.LockedAxis := #lockedAxis;
+              IF (#lockedAxis < -1) OR (#lockedAxis > 5) THEN RETURN; END_IF;
+              IF NOT ik_number_valid(value := #damping) THEN RETURN; END_IF;
+              IF #damping < 1.0E-9 THEN RETURN; END_IF;
+              IF NOT ik_number_valid(value := #solverConfig.PositionWeight)
+                 OR NOT ik_number_valid(value := #solverConfig.OrientationWeight)
+                 OR NOT ik_number_valid(value := #solverConfig.LimitWeightGain)
+                 OR NOT ik_number_valid(value := #solverConfig.LimitBuffer) THEN RETURN; END_IF;
+              IF (#solverConfig.PositionWeight <= 0.0) OR (#solverConfig.OrientationWeight <= 0.0) THEN RETURN; END_IF;
+              FOR #i := 0 TO 5 DO
+                 IF #i < 3 THEN #workspace.RowWeight[#i] := #solverConfig.PositionWeight;
+                 ELSE #workspace.RowWeight[#i] := #solverConfig.OrientationWeight; END_IF;
+                 FOR #j := 0 TO 5 DO #A[#i,#j] := 0.0; END_FOR;
+              END_FOR;
+              #maxDiagonal := 0.0;
+              FOR #j := 0 TO 5 DO
+                 IF NOT ik_number_valid(value := #jointPosition[#j])
+                    OR NOT ik_number_valid(value := #axisConfig[#j].Scale) THEN RETURN; END_IF;
+                 IF #axisConfig[#j].Scale <= 1.0E-12 THEN RETURN; END_IF;
+                 #workspace.Jraw[0,#j] := #Jacobian[#j].dxdot;
+                 #workspace.Jraw[1,#j] := #Jacobian[#j].dydot;
+                 #workspace.Jraw[2,#j] := #Jacobian[#j].dzdot;
+                 #workspace.Jraw[3,#j] := #Jacobian[#j].dwx;
+                 #workspace.Jraw[4,#j] := #Jacobian[#j].dwy;
+                 #workspace.Jraw[5,#j] := #Jacobian[#j].dwz;
+                 #scale := #axisConfig[#j].Scale;
+                 IF #j = #lockedAxis THEN #scale := 0.0; END_IF;
+                 #columnNorm2 := 0.0;
+                 FOR #i := 0 TO 5 DO
+                    IF NOT ik_number_valid(value := #workspace.Jraw[#i,#j]) THEN RETURN; END_IF;
+                    #workspace.Jscaled[#i,#j] := #workspace.RowWeight[#i] * #workspace.Jraw[#i,#j] * #scale;
+                    #columnNorm2 := #columnNorm2 + #workspace.Jscaled[#i,#j] * #workspace.Jscaled[#i,#j];
+                 END_FOR;
+                 #maxDiagonal := MAX(IN1 := #maxDiagonal, IN2 := #columnNorm2);
+              END_FOR;
+              // Jt*J is structurally singular for this mechanism (rank 5 at best). A damping
+              // below the rounding error of Jt*J makes the factorisation fail or fills the
+              // redundant direction of the solution with numerical noise, hence the floor.
+              #dampingSquared := MAX(IN1 := #damping * #damping, IN2 := #DAMPING_FLOOR * #maxDiagonal);
+              FOR #i := 0 TO 5 DO
+                 FOR #j := 0 TO #i DO
+                    FOR #k := 0 TO 5 DO
+                       #A[#i,#j] := #A[#i,#j] + #workspace.Jscaled[#k,#i] * #workspace.Jscaled[#k,#j];
+                    END_FOR;
+                 END_FOR;
+                 #limitWeight := ik_limit_weight(value := #jointPosition[#i], axisConfig := #axisConfig[#i],
+                    gain := #solverConfig.LimitWeightGain, buffer := #solverConfig.LimitBuffer);
+                 #A[#i,#i] := #A[#i,#i] + #dampingSquared * #limitWeight;
+                 IF #i = #lockedAxis THEN #A[#i,#i] := 1.0; END_IF;
+              END_FOR;
+              ik_cholesky_factor6(A := #A, L => #workspace.L, success => #success);
+              #workspace.Valid := #success;
+        END_NETWORK
+    END_FUNCTION
+END_NAMESPACE

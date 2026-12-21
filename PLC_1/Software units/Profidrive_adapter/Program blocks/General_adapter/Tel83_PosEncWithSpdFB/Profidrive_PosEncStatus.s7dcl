@@ -1,0 +1,208 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Published";
+    S7_Version := "1.0"
+}
+FUNCTION "Profidrive_PosEncStatus" : Void
+    VAR_INPUT
+        Encoder : Profidrive_adapter.UDT_EncStatus;
+        EncoderInterfaceStatus : PD_ZSW2_ENC;
+        wG1_STW : Word;
+        bControlWordValid : Bool;
+        lrReferenceVelocityCountsPerSec : LReal;
+        usXist1Shift : USInt;
+        { S7_MLC := "MLC_3Pp" }
+        usXist2Shift : USInt;
+        liAbsoluteMeasuringRange : LInt;
+        tMaxSampleAge : Time;
+        bUseVelocity : Bool;
+        bResetLocalState : Bool;
+    END_VAR
+    VAR_OUTPUT
+        bFeedbackUsable : Bool;
+        bPositionUsable : Bool;
+        bVelocityUsable : Bool;
+        { S7_MLC := "MLC_3gU" }
+        udiSourceFaultCode : UDInt;
+        udiMapperDiagnostic : UDInt;
+    END_VAR
+    VAR_IN_OUT
+        State : Profidrive_adapter.UDT_TelegramState;
+        Telegram83 : PD_TEL83_IN;
+    END_VAR
+    VAR_TEMP
+        wCommand : Word;
+        bAck : Bool;
+        bAckPulse : Bool;
+        bAckExecuted : Bool;
+        bAbsoluteRequest : Bool;
+        bConfigOK : Bool;
+        bSourceOK : Bool;
+        bAbsoluteOK : Bool;
+        bSpeedConfigOK : Bool;
+        bSpeedRangeOK : Bool;
+        bCurrentFault : Bool;
+        liFactor1 : LInt;
+        liFactor2 : LInt;
+        liModulo1 : LInt;
+        liAbsoluteCapacity : LInt;
+        liEncoded : LInt;
+        lrNist : LReal;
+    END_VAR
+
+    { S7_Language := "SCL" }
+    NETWORK
+            IF #bResetLocalState THEN
+                #State.bPreviousAck := FALSE;
+                #State.bFaultLatched := FALSE;
+                #State.dwProfileError := DW#16#00000000;
+                #Telegram83.G1_XIST1 := DW#16#00000000;
+            END_IF;
+            #wCommand := W#16#0000;
+            IF #bControlWordValid THEN
+                #wCommand := #wG1_STW;
+            END_IF;
+            #bAck := (#wCommand AND W#16#8000) <> W#16#0000;
+            #bAckPulse := #bAck AND NOT #State.bPreviousAck;
+            #State.bPreviousAck := #bAck;
+            #bAckExecuted := FALSE;
+            #bAbsoluteRequest := (#wCommand AND W#16#2000) <> W#16#0000;
+            
+            #liFactor1 := LINT#1;
+            #liFactor2 := LINT#1;
+            #liModulo1 := LINT#4294967296;
+            #liAbsoluteCapacity := LINT#4294967296;
+            #bConfigOK := (#usXist1Shift <= USINT#31)
+            AND (#usXist2Shift <= USINT#31) AND (#tMaxSampleAge > T#0ms);
+            IF #bConfigOK THEN
+                #liFactor1 := LWORD_TO_LINT(SHL(IN := LW#16#1, N := #usXist1Shift));
+                #liFactor2 := LWORD_TO_LINT(SHL(IN := LW#16#1, N := #usXist2Shift));
+                #liModulo1 := LINT#4294967296 / #liFactor1;
+                #liAbsoluteCapacity := LINT#4294967296 / #liFactor2;
+            END_IF;
+            #bSourceOK := #Encoder.bCommOK AND (#Encoder.tSampleAge >= T#0ms)
+            AND (#Encoder.tSampleAge <= #tMaxSampleAge);
+            #bPositionUsable := #bSourceOK AND #bConfigOK
+            AND NOT #Encoder.bFault AND #Encoder.bPositionValid;
+            #bAbsoluteOK := #bPositionUsable AND #Encoder.bAbsoluteValid
+            AND (#liAbsoluteMeasuringRange > LINT#0)
+            AND (#liAbsoluteMeasuringRange <= #liAbsoluteCapacity)
+            AND (#Encoder.liAbsoluteCounts >= LINT#0)
+            AND (#Encoder.liAbsoluteCounts < #liAbsoluteMeasuringRange);
+            // Practical finite bounds also keep division/multiplication away from
+            // floating-point overflow before the N4 range check.
+            #bSpeedConfigOK := (#lrReferenceVelocityCountsPerSec >= LREAL#1.0E-100)
+            AND (#lrReferenceVelocityCountsPerSec <= LREAL#1.0E100);
+            #bVelocityUsable := #bUseVelocity AND #bSourceOK
+            AND NOT #Encoder.bFault AND #Encoder.bVelocityValid AND #bSpeedConfigOK
+            AND (#Encoder.lrVelocityCountsPerSec >= LREAL#-1.0E100)
+            AND (#Encoder.lrVelocityCountsPerSec <= LREAL#1.0E100);
+            #lrNist := LREAL#0.0;
+            #bSpeedRangeOK := TRUE;
+            IF #bVelocityUsable THEN
+                #lrNist := (#Encoder.lrVelocityCountsPerSec
+                / #lrReferenceVelocityCountsPerSec) * LREAL#1073741824.0;
+                #bSpeedRangeOK := (#lrNist >= LREAL#-2147483648.0)
+                AND (#lrNist <= LREAL#2147483647.0);
+            END_IF;
+            
+            #udiSourceFaultCode := #Encoder.udiFaultCode;
+            #udiMapperDiagnostic := UDINT#0;
+            IF NOT #bConfigOK THEN
+                #udiMapperDiagnostic := UDINT#1;
+            ELSIF NOT #bSourceOK THEN
+                #udiMapperDiagnostic := UDINT#2;
+            ELSIF #Encoder.bFault THEN
+                #udiMapperDiagnostic := UDINT#3;
+            ELSIF (#wCommand AND W#16#50FF) <> W#16#0000 THEN
+                #udiMapperDiagnostic := UDINT#8;
+            ELSIF NOT #bPositionUsable THEN
+                #udiMapperDiagnostic := UDINT#4;
+            ELSIF #bAbsoluteRequest AND NOT #bAbsoluteOK THEN
+                #udiMapperDiagnostic := UDINT#5;
+            ELSIF #bUseVelocity AND NOT #bSpeedConfigOK THEN
+                #udiMapperDiagnostic := UDINT#7;
+            ELSIF #bUseVelocity AND NOT #bVelocityUsable THEN
+                #udiMapperDiagnostic := UDINT#6;
+            ELSIF #bUseVelocity AND NOT #bSpeedRangeOK THEN
+                #udiMapperDiagnostic := UDINT#11;
+            END_IF;
+            #bCurrentFault := #udiMapperDiagnostic <> UDINT#0;
+            IF #bCurrentFault THEN
+                #State.bFaultLatched := TRUE;
+                #State.dwProfileError := DW#16#00000001;
+                IF #udiMapperDiagnostic = UDINT#8 THEN
+                    #State.dwProfileError := DW#16#00000F01;
+                END_IF;
+            ELSIF #bAckPulse AND #State.bFaultLatched THEN
+                #bAckExecuted := TRUE;
+                #State.bFaultLatched := FALSE;
+                #State.dwProfileError := DW#16#00000000;
+            END_IF;
+            IF #State.bFaultLatched AND NOT #bCurrentFault THEN
+                #udiMapperDiagnostic := UDINT#10;
+            END_IF;
+            #bPositionUsable := #bPositionUsable AND NOT #State.bFaultLatched;
+            #bVelocityUsable := #bVelocityUsable AND #bSpeedRangeOK AND NOT #State.bFaultLatched;
+            
+            IF #bPositionUsable THEN
+                // Reduce before shifting: safe even for negative/large LINT positions.
+                #liEncoded := #Encoder.liPosition MOD #liModulo1;
+                IF #liEncoded < LINT#0 THEN
+                    #liEncoded := #liEncoded + #liModulo1;
+                END_IF;
+                #Telegram83.G1_XIST1 := UDINT_TO_DWORD(LINT_TO_UDINT(#liEncoded * #liFactor1));
+            END_IF;
+            #Telegram83.G1_XIST2 := DW#16#00000000;
+            #Telegram83.NIST_B := DINT#0;
+            
+            // Use native member names: do not SCATTER a protocol WORD into PD_Gx_ZSW.
+            // Assign every member each call so no stale command/status flag survives.
+            #Telegram83.G1_ZSW.Probe1Deflected := FALSE;
+            #Telegram83.G1_ZSW.Probe2Deflected := FALSE;
+            #Telegram83.G1_ZSW.Reserved_Bit10 := FALSE;
+            #Telegram83.G1_ZSW.EncoderFaultAcknowledgeActive := #bAckExecuted;
+            #Telegram83.G1_ZSW.HomePositionExecuted := FALSE;
+            #Telegram83.G1_ZSW.AbsoluteValueCyclicallyExecuted := FALSE;
+            #Telegram83.G1_ZSW.ParkingSensorExecuted := FALSE;
+            #Telegram83.G1_ZSW.SensorError := #State.bFaultLatched;
+            #Telegram83.G1_ZSW.Function1Active := FALSE;
+            #Telegram83.G1_ZSW.Function2Active := FALSE;
+            #Telegram83.G1_ZSW.Function3Active := FALSE;
+            #Telegram83.G1_ZSW.Function4Active := FALSE;
+            #Telegram83.G1_ZSW.Value1Available := FALSE;
+            #Telegram83.G1_ZSW.Value2Available := FALSE;
+            #Telegram83.G1_ZSW.Value3Available := FALSE;
+            #Telegram83.G1_ZSW.Value4Available := FALSE;
+            
+            IF #State.bFaultLatched THEN
+                // Error payload has priority over the absolute-position payload.
+                #Telegram83.G1_XIST2 := #State.dwProfileError;
+            ELSIF #bAbsoluteRequest AND #bAbsoluteOK THEN
+                #Telegram83.G1_ZSW.AbsoluteValueCyclicallyExecuted := TRUE;
+                #Telegram83.G1_XIST2 := UDINT_TO_DWORD(
+                                                       LINT_TO_UDINT(#Encoder.liAbsoluteCounts * #liFactor2));
+            END_IF;
+            IF #bVelocityUsable THEN
+                // Native PD_TEL83_IN.NIST_B is DINT, retaining the signed N4 value.
+                #Telegram83.NIST_B := LREAL_TO_DINT(#lrNist);
+            END_IF;
+            
+            // Forward the caller's interface readiness and life bits, then overlay
+            // this adapter's fault and the generic encoder's current warning.
+            
+            #Telegram83.ZSW2_ENC := #EncoderInterfaceStatus;
+            #Telegram83.ZSW2_ENC.FaultPresent :=
+            #EncoderInterfaceStatus.FaultPresent OR #State.bFaultLatched;
+            #Telegram83.ZSW2_ENC.AlarmPresent :=
+            #EncoderInterfaceStatus.AlarmPresent OR (#Encoder.bWarning AND #bSourceOK);
+            #bFeedbackUsable := #Telegram83.ZSW2_ENC.ControlRequested AND #bPositionUsable
+            AND ((NOT #bUseVelocity) OR #bVelocityUsable)
+            AND NOT #Telegram83.ZSW2_ENC.FaultPresent;
+            IF ((NOT #Telegram83.ZSW2_ENC.ControlRequested)
+                OR #Telegram83.ZSW2_ENC.FaultPresent) AND (#udiMapperDiagnostic = UDINT#0) THEN
+                #udiMapperDiagnostic := UDINT#9;
+            END_IF;
+    END_NETWORK
+END_FUNCTION

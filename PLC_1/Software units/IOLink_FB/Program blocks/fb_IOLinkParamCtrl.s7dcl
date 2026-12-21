@@ -1,0 +1,331 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Published";
+    S7_Version := "0.1"
+}
+FUNCTION_BLOCK "fb_IOLinkParamCtrl"
+    VAR_INPUT
+        eActIOLinkParam : eStateIOLinkParamCtrl;
+        iPortNo : Int;
+        hwid : HW_IO;
+        timeout : Time;
+    END_VAR
+    VAR_OUTPUT
+        eStateIOLinkParam : eStateIOLinkParamCtrl := _.eStateIOLinkParamCtrl#eIdle;
+        bCtrlError : Bool;
+        bCtrlDone : Bool;
+        wCtrlStatus : Word;
+        diCtrlFailedPos : DInt;
+        bInitialReadOnce : Bool;
+        tyCtrlDiag : _.LIOLink_typeDiagnostics;
+    END_VAR
+    VAR_IN_OUT
+        IOLink_ReadIdxVal : Array[*] of _.IOL_IndexValue;
+        IOLink_WriteIdxVal : Array[*] of _.IOL_IndexValue;
+        IOLink_RequestParams : Array[*] of _.IOL_typeParamEntry;
+        IOLink_ResultParams : Array[*] of _.IOL_typeParamEntry;
+    END_VAR
+    VAR
+        { S7_Setpoint := "False" }
+        fb_IOLinkReadList : _.IOL_ReadList;
+        { S7_Setpoint := "False" }
+        fb_IOLinkWriteList : _.IOL_WriteList;
+        bConvertErr : Bool;
+        bReadDone : Bool;
+        bReadBusy : Bool;
+        bReadErr : Bool;
+        wReadStatus : Word;
+        bWriteDone : Bool;
+        bWriteBusy : Bool;
+        bWriteErr : Bool;
+        wWriteStatus : Word;
+        iReadFailedCount : Int;
+        diReadFailedPos : DInt;
+        diWriteFailedPos : DInt;
+        iStep : Int;
+        iWriteMismatchCount : Int;
+        { S7_Setpoint := "False" }
+        ReadDiag : _.LIOLink_typeDiagnostics;
+        { S7_Setpoint := "False" }
+        WriteDiag : _.LIOLink_typeDiagnostics;
+        Ton_RetryTimer : TON_TIME;
+    END_VAR
+    VAR_TEMP
+        "i" : Int;
+        bWrite : Bool;
+        bRead : Bool;
+        bRepeat : Bool;
+        bChanged : Bool;
+        bStop : Bool;
+        bOK : Bool;
+        bFbsIdle : Bool;
+        lo : DInt;
+        hi : DInt;
+        count : DInt;
+        bMismatch : Bool;
+    END_VAR
+    VAR CONSTANT
+        ERR_CONVERT : Word := 16#8201;
+        ERR_VALUE_MISMATCH : Word := 16#8202;
+    END_VAR
+
+    { S7_Language := "SCL" }
+    NETWORK
+        // Both list FBs finished AND their done/error outputs are cleared again
+        // (after execute drops, done/error stay on for one more call).
+        #bFbsIdle := NOT (#fb_IOLinkReadList.busy OR #fb_IOLinkReadList.done OR #fb_IOLinkReadList.error
+        OR #fb_IOLinkWriteList.busy OR #fb_IOLinkWriteList.done OR #fb_IOLinkWriteList.error);
+        
+        //------------------------------------------------------------------------------
+        // 0. Take the action - only when no list is running
+        //------------------------------------------------------------------------------
+        IF #bInitialReadOnce = FALSE    THEN
+            
+            
+            IF #iStep = 2 AND #bCtrlError = FALSE THEN
+                IF #eActIOLinkParam <> eStateIOLinkParamCtrl#eReadOnce THEN
+                    #iStep := 0;
+                END_IF;
+                #bInitialReadOnce := TRUE;
+            ELSIF #Ton_RetryTimer.Q THEN
+                #iStep := 0; //retry
+                IF #eActIOLinkParam = eStateIOLinkParamCtrl#eIdle THEN
+                    #eStateIOLinkParam := eStateIOLinkParamCtrl#eIdle;
+                END_IF;
+            ELSIF #iStep = 0  AND #eActIOLinkParam <> eStateIOLinkParamCtrl#eIdle THEN
+                IF #eActIOLinkParam = eStateIOLinkParamCtrl#eWriteOnce
+                    OR #eActIOLinkParam = eStateIOLinkParamCtrl#eKeepWriting THEN
+                    #lo := LOWER_BOUND(ARR := #IOLink_ReadIdxVal, DIM := 1);
+                    #hi := UPPER_BOUND(ARR := #IOLink_ReadIdxVal, DIM := 1);
+                    #Ton_RetryTimer(IN := (#iStep = 2 AND #bCtrlError = true),
+                                    PT := T#2s);
+                    FOR #i := #lo TO #hi DO
+                        #IOLink_ReadIdxVal[#i] := #IOLink_WriteIdxVal[#i];                    // V0.2: read every entry
+                    END_FOR;
+                END_IF;
+                #eStateIOLinkParam := eStateIOLinkParamCtrl#eReadOnce;
+            END_IF;
+            
+        ELSIF #iStep <> 1 AND #eActIOLinkParam <> #eStateIOLinkParam THEN
+            #eStateIOLinkParam := #eActIOLinkParam;
+            #iStep := 0;
+            IF #eStateIOLinkParam <> eStateIOLinkParamCtrl#eIdle THEN   // new job or eReset
+                #bCtrlError := FALSE;
+                #wCtrlStatus := 16#0000;
+                #diCtrlFailedPos := -1;
+            END_IF;
+        END_IF;
+        
+        //------------------------------------------------------------------------------
+        // 1. Decode state
+        //------------------------------------------------------------------------------
+        #bRead := FALSE;
+        #bWrite := FALSE;
+        #bRepeat := FALSE;
+        #bStop := FALSE;
+        
+        CASE #eStateIOLinkParam OF
+            eStateIOLinkParamCtrl#eIdle:
+                #iStep := 0;
+                
+            eStateIOLinkParamCtrl#eReadOnce:
+                #bRead := TRUE;
+                
+            eStateIOLinkParamCtrl#ePolling:
+                #bRead := TRUE;
+                #bRepeat := TRUE;
+                
+            eStateIOLinkParamCtrl#eWriteOnce:            // writes ALL entries
+                #bWrite := TRUE;
+                
+            eStateIOLinkParamCtrl#eKeepWriting:          // writes only the entries that changed
+                #bWrite := TRUE;
+                #bRepeat := TRUE;
+                
+            ELSE                                         // eReset / invalid action value
+                #bStop := TRUE;
+        END_CASE;
+        
+        //------------------------------------------------------------------------------
+        // 2. Read sequence (eReadOnce / ePolling)
+        //------------------------------------------------------------------------------
+        IF #bRead THEN
+            #lo := LOWER_BOUND(ARR := #IOLink_ReadIdxVal, DIM := 1);
+            #hi := UPPER_BOUND(ARR := #IOLink_ReadIdxVal, DIM := 1);
+            
+            IF #iStep = 0 THEN
+                IF #bFbsIdle THEN
+                    // must be filled BEFORE the rising edge: IOL_ReadList copies
+                    // index/subindex into results[] at the edge
+                    FOR #i := #lo TO #hi DO
+                        #IOLink_RequestParams[#i].index := #IOLink_ReadIdxVal[#i].iIdx;
+                        #IOLink_RequestParams[#i].subindex := #IOLink_ReadIdxVal[#i].iSubIdx;
+                        #IOLink_RequestParams[#i].skip := FALSE;                      // V0.2: read every entry
+                    END_FOR;
+                    #iStep := 1;                             // bRead rises in this cycle
+                END_IF;
+                
+            ELSIF #iStep = 1 AND (#fb_IOLinkReadList.done OR #fb_IOLinkReadList.error) THEN
+                // take every entry that was read; failed entries keep their old value
+                FOR #i := #lo TO #hi DO
+                    IF #IOLink_ResultParams[#i].done THEN
+                        #IOLink_ReadIdxVal[#i].diValue := "fParsetypeParamEntry"(signed := #IOLink_ReadIdxVal[#i].bSigned,
+                                                                                 entry := #IOLink_ResultParams[#i]);
+                    END_IF;
+                END_FOR;
+                
+                IF #fb_IOLinkReadList.error THEN
+                    #bCtrlError := TRUE;
+                    #wCtrlStatus := #fb_IOLinkReadList.status;
+                    #diCtrlFailedPos := #fb_IOLinkReadList.failedPos;
+                    #tyCtrlDiag := #fb_IOLinkReadList.diagnostics;
+                    #bStop := TRUE;                          // -> stop, see section 4
+                ELSIF #bRepeat THEN
+                    #iStep := 0;                             // ePolling: next run once FB is idle again
+                ELSE
+                    #iStep := 2;                             // eReadOnce: hold, wait for a new action
+                END_IF;
+            END_IF;                                          // iStep 2: nothing to do
+        END_IF;
+        
+        //------------------------------------------------------------------------------
+        // 3. Write sequence (eWriteOnce / eKeepWriting)
+        //------------------------------------------------------------------------------
+        IF #bWrite THEN
+            #lo := LOWER_BOUND(ARR := #IOLink_WriteIdxVal, DIM := 1);
+            #hi := UPPER_BOUND(ARR := #IOLink_WriteIdxVal, DIM := 1);
+            
+            IF #iStep = 0 THEN
+                // eWriteOnce : always write (all entries)
+                // eKeepWriting: only when a setpoint differs from the last value the
+                //               device confirmed
+                #bChanged := NOT #bRepeat;
+                FOR #i := #lo TO #hi DO
+                    IF #IOLink_WriteIdxVal[#i].diValue <> #IOLink_ReadIdxVal[#i].diValue THEN
+                        #bChanged := TRUE;
+                    END_IF;
+                END_FOR;
+                
+                IF #bChanged AND #bFbsIdle THEN
+                    // must be complete BEFORE the rising edge: IOL_WriteList checks
+                    // every len at the edge. fConverttypeParamEntry sets index,
+                    // subindex, len and data[].
+                    #bConvertErr := FALSE;
+                    FOR #i := #lo TO #hi DO
+                        #bOK := "fConverttypeParamEntry"(src := #IOLink_WriteIdxVal[#i],
+                                                         entry := #IOLink_RequestParams[#i]);
+                        IF NOT #bOK AND NOT #bConvertErr THEN
+                            #bConvertErr := TRUE;
+                            #diCtrlFailedPos := #i;
+                        END_IF;
+                        // V0.2: eKeepWriting -> skip the entries that did not change
+                        //       eWriteOnce   -> write all entries (bRepeat = FALSE)
+                        #IOLink_RequestParams[#i].skip := #bRepeat
+                        AND (#IOLink_WriteIdxVal[#i].diValue = #IOLink_ReadIdxVal[#i].diValue);
+                    END_FOR;
+                    
+                    IF #bConvertErr THEN
+                        #bCtrlError := TRUE;
+                        #wCtrlStatus := #ERR_CONVERT;
+                        #bStop := TRUE;                      // -> stop, see section 4
+                    ELSE
+                        #iStep := 1;                         // bWrite rises in this cycle
+                    END_IF;
+                END_IF;
+                
+            ELSIF #iStep = 1 AND (#fb_IOLinkWriteList.done OR #fb_IOLinkWriteList.error) THEN
+                IF #fb_IOLinkWriteList.done THEN
+                    // IOLink_ResultParams = readBack = what the device returned after the write
+                    #bMismatch := FALSE;
+                    FOR #i := #lo TO #hi DO
+                        IF NOT #IOLink_RequestParams[#i].skip THEN                    // V0.2: written entries only
+                            #IOLink_ReadIdxVal[#i] := #IOLink_WriteIdxVal[#i];
+                            #IOLink_ReadIdxVal[#i].diValue := "fParsetypeParamEntry"(signed := #IOLink_WriteIdxVal[#i].bSigned,
+                                                                                     entry := #IOLink_ResultParams[#i]);
+                            IF (#IOLink_ReadIdxVal[#i].diValue <> #IOLink_WriteIdxVal[#i].diValue) AND NOT #bMismatch THEN
+                                #bMismatch := TRUE;
+                                #diCtrlFailedPos := #i;
+                            END_IF;
+                        END_IF;
+                    END_FOR;
+                    // bytes verified OK but value differs -> wrong bSigned, or value does
+                    // not fit into usiLen bytes. Stop, otherwise eKeepWriting loops forever.
+                    IF #bMismatch THEN
+                        #bCtrlError := TRUE;
+                        #wCtrlStatus := #ERR_VALUE_MISMATCH;
+                        #bStop := TRUE;
+                    END_IF;
+                ELSE
+                    #bCtrlError := TRUE;
+                    #wCtrlStatus := #fb_IOLinkWriteList.status;
+                    #diCtrlFailedPos := #fb_IOLinkWriteList.failedPos;
+                    #tyCtrlDiag := #fb_IOLinkWriteList.diagnostics;
+                    #bStop := TRUE;                          // no automatic retry
+                END_IF;
+                
+                IF NOT #bStop THEN
+                    IF #bRepeat THEN
+                        #iStep := 0;                         // eKeepWriting: back to change detection
+                    ELSE
+                        #iStep := 2;                         // eWriteOnce: hold, wait for a new action
+                    END_IF;
+                END_IF;
+            END_IF;                                          // iStep 2: nothing to do
+        END_IF;
+        
+        //------------------------------------------------------------------------------
+        // 4. Error / reset: stop the job. V0.2: iStep 2 (hold) instead of 0 - with 0
+        //    the same job started again by itself, e.g. eKeepWriting rewrote the list
+        //    after every 16#8112 forever. A new action is needed to continue.
+        //------------------------------------------------------------------------------
+        IF #bStop THEN
+            #iStep := 2;
+        END_IF;
+        
+        //------------------------------------------------------------------------------
+        // 5. Execute bits: TRUE only in step 1 -> clean rising edge for every run
+        //------------------------------------------------------------------------------
+        #bRead := #bRead AND (#iStep = 1);
+        #bWrite := #bWrite AND (#iStep = 1);
+        #bCtrlDone := (#iStep = 2) AND NOT #bCtrlError;  // V0.2: not done when stopped by an error
+        
+        //------------------------------------------------------------------------------
+        // 6. Both FBs are called every cycle (they need the calls to progress).
+        //------------------------------------------------------------------------------
+        #fb_IOLinkReadList(execute := #bRead,
+                           hwID := #hwid,
+                           "port" := #iPortNo,
+                           timeout := #timeout,
+                           pollingPeriod := T#20MS,          // V0.2: default 100 ms - measure, raise if errors appear
+                           done => #bReadDone,
+                           busy => #bReadBusy,
+                           error => #bReadErr,
+                           status => #wReadStatus,
+                           failedCount => #iReadFailedCount,
+                           failedPos => #diReadFailedPos,
+                           diagnostics => #ReadDiag,
+                           requests := #IOLink_RequestParams,
+                           results := #IOLink_ResultParams);
+        
+        #fb_IOLinkWriteList(execute := #bWrite,
+                            hwID := #hwid,
+                            "port" := #iPortNo,
+                            timeout := #timeout,
+                            pollingPeriod := T#20MS,         // V0.2: default 100 ms - measure, raise if errors appear
+                            verify := TRUE,
+                            // TRUE if the master port uses Data Storage, otherwise a
+                            // restore / device swap brings back the old parameters
+                            // (LIOLink manual 3.1.3 "Confirming parameter changes")
+                            storeToMaster := FALSE,
+                            done => #bWriteDone,
+                            busy => #bWriteBusy,
+                            error => #bWriteErr,
+                            status => #wWriteStatus,
+                            failedPos => #diWriteFailedPos,
+                            mismatchCount => #iWriteMismatchCount,
+                            diagnostics => #WriteDiag,
+                            writeList := #IOLink_RequestParams,
+                            readBack := #IOLink_ResultParams);
+    END_NETWORK
+END_FUNCTION_BLOCK

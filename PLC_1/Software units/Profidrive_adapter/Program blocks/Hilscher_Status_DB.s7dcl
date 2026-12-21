@@ -1,0 +1,10 @@
+﻿NAMESPACE Profidrive_adapter
+    {
+        S7_Optimized := "TRUE";
+        S7_StandardRetain := "FALSE";
+        S7_UnitAccess := "Unpublished";
+        S7_Version := "0.1"
+    }
+    DATA_BLOCK Hilscher_Status_DB : Hilscher_Status
+    END_DATA_BLOCK
+END_NAMESPACE

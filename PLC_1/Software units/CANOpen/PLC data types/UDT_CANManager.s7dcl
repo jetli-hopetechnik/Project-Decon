@@ -1,0 +1,9 @@
+﻿TYPE
+    { S7_UnitAccess := "Unpublished" }
+    UDT_CANManager : STRUCT
+        { S7_Setpoint := "False" }
+        tyInput : _.UDT_CANManagerInput;
+        { S7_Setpoint := "False" }
+        tyOutput : _.UDT_CANManagerOutput;
+    END_STRUCT;
+END_TYPE

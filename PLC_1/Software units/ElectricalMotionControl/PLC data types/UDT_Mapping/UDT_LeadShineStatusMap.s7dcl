@@ -1,0 +1,17 @@
+﻿TYPE
+    { S7_UnitAccess := "Unpublished" }
+    UDT_LeadShineStatusMap : STRUCT
+        { S7_Setpoint := "False" }
+        mapStatusWord_6041 : _.UDT_LeadShineMappingParam;
+        { S7_Setpoint := "False" }
+        mapErrorCode_603F : _.UDT_LeadShineMappingParam;
+        { S7_Setpoint := "False" }
+        mapActPos_6064 : _.UDT_LeadShineMappingParam;
+        { S7_Setpoint := "False" }
+        mapModeOps_6061 : _.UDT_LeadShineMappingParam;
+        { S7_Setpoint := "False" }
+        mapActVel_606C : _.UDT_LeadShineMappingParam;
+        { S7_Setpoint := "False" }
+        mapDigitalInput_60FD : _.UDT_LeadShineMappingParam;
+    END_STRUCT;
+END_TYPE

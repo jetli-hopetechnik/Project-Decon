@@ -1,0 +1,16 @@
+﻿NAMESPACE Profidrive_adapter
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_XV4_CAN_Frame : STRUCT
+            { S7_MLC := "MLC_4Hk" }
+            NewData : Bool;
+            { S7_MLC := "MLC_ap" }
+            CAN_ID : UInt;
+            { S7_MLC := "MLC_4TP" }
+            DLC : USInt;
+            Payload : Array[0..7] of Byte;
+            { S7_MLC := "MLC_3SD" }
+            "Sequence" : UDInt;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

@@ -1,0 +1,5 @@
+﻿MultiLingualTexts:
+  - id: MLC_u8
+    en-US: 0=None, 1=Power, 2=Reset, 3=Stop, 4=Sequence.
+  - id: MLC_4zW
+    en-US: 0=Idle, 10=Validate, 20=Reset, 30=Check, 40=Stop, 70=Done, 80=Error, 90=Aborted.

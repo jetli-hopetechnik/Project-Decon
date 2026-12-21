@@ -1,0 +1,98 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Published";
+    S7_Version := "0.2"
+}
+FUNCTION "Quat_to_Tait-Bryan" : Void
+    VAR_INPUT
+        self : Kinematics.UDT_Quaternion;
+    END_VAR
+    VAR_OUTPUT
+        gimbalLock : Bool;
+        res : _."UDT_Tait-Bryan";
+    END_VAR
+    VAR_TEMP
+        norm : LReal;
+        temp_q : Kinematics.UDT_Quaternion;
+        sin_b : LReal;
+        cos_b : LReal;
+        r00 : LReal;
+        r10 : LReal;
+    END_VAR
+    VAR CONSTANT
+        minQuatlimit : LReal := 1.0E-15;
+        minGimberlimit : LReal := 1.0E-08;
+    END_VAR
+
+    { S7_Language := "SCL" }
+    NETWORK
+        
+        #norm := SQRT(#self.w * #self.w + #self.x * #self.x + #self.y * #self.y + #self.z * #self.z);
+        
+        IF #norm < #minQuatlimit THEN
+            //Error with zero q
+            //
+            #res.A := 0.0;
+            #res.B := 0.0;
+            #res.C := 0.0;
+            #gimbalLock := FALSE;
+            RETURN;
+        END_IF;
+        
+        #temp_q.w := #self.w/#norm;
+        #temp_q.x := #self.x/#norm;
+        #temp_q.y := #self.y/#norm;
+        #temp_q.z := #self.z/#norm;
+        
+        // First column of R = Rz(A) * Ry(B) * Rx(C):
+        //    r00 = cos(A)*cos(B), r10 = sin(A)*cos(B), r20 = -sin(B)
+        // cos(B) is taken from r00/r10. SQRT(1 - sin(B)^2) cannot resolve values
+        // below about 1.5E-8, which let poses at B = +/-90 deg slip past the
+        // gimbal-lock test and return arbitrary A and C.
+        #r00 := 1.0 - 2.0 * (#temp_q.y * #temp_q.y + #temp_q.z * #temp_q.z);
+        #r10 := 2.0 * (#temp_q.w * #temp_q.z + #temp_q.x * #temp_q.y);
+        #sin_b := 2.0 * (#temp_q.w*#temp_q.y - #temp_q.z*#temp_q.x);
+        #cos_b := SQRT(#r00 * #r00 + #r10 * #r10);
+        
+        // B in [-90 deg, +90 deg]; accurate near +/-90 deg as well, unlike ASIN.
+        #res.B := Kinematics.ATAN2(y := #sin_b, x := #cos_b);
+        
+        IF #cos_b > #minGimberlimit THEN
+            // Statement section IF
+            #res.A := Kinematics.ATAN2(y := #r10, x := #r00);
+        
+            // C: rotation about rotated X''
+            #res.C := Kinematics.ATAN2(
+                                    y := 2.0 * (
+                                    #temp_q.w * #temp_q.x
+                                    + #temp_q.y * #temp_q.z
+                                    ),
+                                    x := 1.0 - 2.0 * (
+                                    #temp_q.x * #temp_q.x
+                                    + #temp_q.y * #temp_q.y
+                                    )
+            );
+        
+            #gimbalLock := FALSE;
+        ELSE
+            // Gimbal lock: B is approximately +90° or -90°
+            // A and C are not independently identifiable.
+            // Select the canonical representation C = 0.
+            #res.A := Kinematics.ATAN2(
+                                    y := 2.0 * (
+                                    #temp_q.w * #temp_q.z
+                                    - #temp_q.x * #temp_q.y
+                                    ),
+                                    x := 1.0 - 2.0 * (
+                                    #temp_q.x * #temp_q.x
+                                    + #temp_q.z * #temp_q.z
+                                    )
+            );
+        
+            #res.C := 0.0;
+            #gimbalLock := TRUE;
+        END_IF;
+        
+    END_NETWORK
+END_FUNCTION

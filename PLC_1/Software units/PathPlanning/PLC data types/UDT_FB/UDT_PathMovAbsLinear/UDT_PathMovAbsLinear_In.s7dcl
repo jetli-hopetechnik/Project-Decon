@@ -1,0 +1,14 @@
+﻿NAMESPACE PathPlanning
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_PathMovAbsLinear_In : STRUCT
+            { S7_MLC := "MLC_38F" }
+            bCyclicRelease : Bool;
+            tyProfileDefinition : UDT_ProfileDefinition;
+            tyJointCartesianLimit : UDT_JointPositionLimit_FullFB;
+            uiPreplanSampleSize : UInt;
+            a_lrJointStartPosition : Array[0..5] of LReal;
+            a_lrCatersianPosition : Array[0..5] of LReal;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

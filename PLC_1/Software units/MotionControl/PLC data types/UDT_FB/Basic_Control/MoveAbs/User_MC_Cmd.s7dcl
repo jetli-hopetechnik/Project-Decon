@@ -1,0 +1,20 @@
+﻿TYPE
+    { S7_UnitAccess := "Published" }
+    User_MC_Cmd : STRUCT
+        Execute : Bool;
+        EnablePermission : Bool;
+        Position : LReal;
+        Velocity : LReal;
+        Acceleration : LReal;
+        Deceleration : LReal;
+        Jerk : LReal;
+        Direction : Int;
+        StartMode : DInt := 1;
+        StopMode : DInt;
+        AutoReset : Bool := true;
+        AutoHome : Bool;
+        HomePosition : LReal;
+        HomeMode : Int := 7;
+        AllowCoordinateRebase : Bool;
+    END_STRUCT;
+END_TYPE

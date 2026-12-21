@@ -1,0 +1,9 @@
+﻿TYPE
+    { S7_UnitAccess := "Unpublished" }
+    UDT_LeadShine_MotionProfile : STRUCT
+        lrAcc : LReal;
+        lrDec : LReal;
+        lrVel : LReal;
+        lrPos : LReal;
+    END_STRUCT;
+END_TYPE

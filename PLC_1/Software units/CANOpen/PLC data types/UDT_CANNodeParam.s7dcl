@@ -1,0 +1,9 @@
+﻿TYPE
+    { S7_UnitAccess := "Unpublished" }
+    UDT_CANNodeParam : STRUCT
+        usiNodeId : USInt;
+        HwIO : HW_IO;
+        tSettleTime : Time := T#500ms;
+        tBootTimeout : Time := T#10s;
+    END_STRUCT;
+END_TYPE

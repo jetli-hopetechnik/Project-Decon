@@ -1,0 +1,9 @@
+﻿TYPE
+    { S7_UnitAccess := "Unpublished" }
+    UDT_IOMap : STRUCT
+        { S7_Setpoint := "False" }
+        Input : _.UDT_Map_Input;
+        { S7_Setpoint := "False" }
+        Output : _.UDT_Map_Output;
+    END_STRUCT;
+END_TYPE

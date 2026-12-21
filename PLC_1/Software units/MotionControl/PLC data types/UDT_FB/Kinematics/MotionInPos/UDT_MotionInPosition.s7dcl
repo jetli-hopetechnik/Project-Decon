@@ -1,0 +1,9 @@
+﻿TYPE
+    { S7_UnitAccess := "Published" }
+    UDT_MotionInPosition : STRUCT
+        { S7_Setpoint := "False" }
+        Status : _.UDT_MotionInPosition_Status;
+        { S7_Setpoint := "False" }
+        Command : _.UDT_MotionInPosition_Cmd;
+    END_STRUCT;
+END_TYPE

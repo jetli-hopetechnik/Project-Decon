@@ -1,0 +1,66 @@
+﻿NAMESPACE Kinematics
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "1.0"
+    }
+    FUNCTION "ik_crane_model_compatible" : Bool
+        VAR_INPUT
+            robotDef : Array[0..5] of UDT_AxisDef;
+            structuralTolerance : LReal;
+        END_VAR
+        VAR_TEMP
+            tolerance : LReal;
+            "i" : Int;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+              #ik_crane_model_compatible := FALSE;
+              #tolerance := MAX(
+                 IN1 := ABS(#structuralTolerance),
+                 IN2 := 1.0E-9);
+            
+              // Closed-form seed is valid only for Rz-Ry-Ry-Px-Ry-Rz with a planar
+              // offset chain after the base joint. Any other geometry uses generic LM.
+              IF (#robotDef[0].JointType <> 1)
+                 OR (#robotDef[1].JointType <> 1)
+                    OR (#robotDef[2].JointType <> 1)
+                    OR (#robotDef[3].JointType <> 2)
+                    OR (#robotDef[4].JointType <> 1)
+                    OR (#robotDef[5].JointType <> 1) THEN
+                 RETURN;
+              END_IF;
+            
+              IF (ABS(#robotDef[0].JointAxis_RelToParent.x) > #tolerance)
+                 OR (ABS(#robotDef[0].JointAxis_RelToParent.y) > #tolerance)
+                    OR (ABS(ABS(#robotDef[0].JointAxis_RelToParent.z) - 1.0) > #tolerance)
+                    OR (ABS(#robotDef[1].JointAxis_RelToParent.x) > #tolerance)
+                    OR (ABS(#robotDef[1].JointAxis_RelToParent.z) > #tolerance)
+                    OR (ABS(ABS(#robotDef[1].JointAxis_RelToParent.y) - 1.0) > #tolerance)
+                    OR (ABS(#robotDef[2].JointAxis_RelToParent.x) > #tolerance)
+                    OR (ABS(#robotDef[2].JointAxis_RelToParent.z) > #tolerance)
+                    OR (ABS(ABS(#robotDef[2].JointAxis_RelToParent.y) - 1.0) > #tolerance)
+                    OR (ABS(#robotDef[3].JointAxis_RelToParent.y) > #tolerance)
+                    OR (ABS(#robotDef[3].JointAxis_RelToParent.z) > #tolerance)
+                    OR (ABS(ABS(#robotDef[3].JointAxis_RelToParent.x) - 1.0) > #tolerance)
+                    OR (ABS(#robotDef[4].JointAxis_RelToParent.x) > #tolerance)
+                    OR (ABS(#robotDef[4].JointAxis_RelToParent.z) > #tolerance)
+                    OR (ABS(ABS(#robotDef[4].JointAxis_RelToParent.y) - 1.0) > #tolerance)
+                    OR (ABS(#robotDef[5].JointAxis_RelToParent.x) > #tolerance)
+                    OR (ABS(#robotDef[5].JointAxis_RelToParent.y) > #tolerance)
+                    OR (ABS(ABS(#robotDef[5].JointAxis_RelToParent.z) - 1.0) > #tolerance) THEN
+                 RETURN;
+              END_IF;
+            
+              FOR #i := 1 TO 5 DO
+                 IF ABS(#robotDef[#i].Link_offset.y) > #tolerance THEN
+                    RETURN;
+                 END_IF;
+              END_FOR;
+            
+              #ik_crane_model_compatible := TRUE;
+        END_NETWORK
+    END_FUNCTION
+END_NAMESPACE

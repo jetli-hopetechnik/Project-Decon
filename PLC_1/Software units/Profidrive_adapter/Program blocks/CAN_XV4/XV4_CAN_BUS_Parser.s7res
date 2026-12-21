@@ -1,0 +1,11 @@
+﻿MultiLingualTexts:
+  - id: MLC_3Hk
+    en-US: 'Valid X-V4 ID: 1..32'
+  - id: MLC_dW
+    en-US: Actual call period of MC_PreServo
+  - id: MLC_xZ
+    en-US: 'Suggested: 30..50 ms'
+  - id: MLC_3P2
+    en-US: 'Suggested: 30..50 ms'
+  - id: MLC_mg
+    en-US: 'Suggested: 300..500 ms'

@@ -1,0 +1,29 @@
+﻿MultiLingualTexts:
+  - id: MLC_nv
+    en-US: Positive edge captures a new exact-stop command
+  - id: MLC_4WF
+    en-US: Call interval during execution, seconds Start position of all six joints.  The value is captured at Execute. Revolute joints use rad; J4 uses m and is the additional extension.
+  - id: MLC_3PV
+    en-US: Absolute FCS/flange target expressed directly in KCS. [0..5] = X,Y,Z,A,B,C; m and rad; R = Rz(A)*Ry(B)*Rx(C).
+  - id: MLC_3ub
+    en-US: m/s; ignored for zero translation
+  - id: MLC_3Gs
+    en-US: m/s^2
+  - id: MLC_m7
+    en-US: m/s^2, positive magnitude
+  - id: MLC_38g
+    en-US: rad/s; ignored for zero rotation
+  - id: MLC_53c
+    en-US: rad/s^2
+  - id: MLC_37A
+    en-US: rad/s^2, positive magnitude Number of equal-time intervals checked before execution. The block clamps this value to 4..200, inserts the two trapezoid phase boundaries, and evaluates one chronologically ordered sample per PLC call.
+  - id: MLC_3tD
+    en-US: 'Optional branch-jump guards.  A value <= 0.0 disables that joint''s guard.  Internal units: rad for revolute joints and m for J4.'
+  - id: MLC_3ae
+    en-US: Optional absolute clearance from each enabled hard position limit. A value of 0.0 allows the full configured range. Internal joint units.
+  - id: MLC_4Pm
+    en-US: Joint and Cartesian outputs may be consumed
+  - id: MLC_58d
+    en-US: 0 none, 1 command, 2 preplan, 3 execution
+  - id: MLC_4BP
+    en-US: 0 idle, 10 capture, 20 preplan, 30 execute, 40 done, 900 error

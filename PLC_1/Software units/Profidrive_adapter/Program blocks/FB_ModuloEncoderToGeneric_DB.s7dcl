@@ -1,0 +1,10 @@
+﻿NAMESPACE Profidrive_adapter
+    {
+        S7_Optimized := "TRUE";
+        S7_StandardRetain := "FALSE";
+        S7_UnitAccess := "Unpublished";
+        S7_Version := "1.0"
+    }
+    DATA_BLOCK FB_ModuloEncoderToGeneric_DB : FB_ModuloEncoderToGeneric
+    END_DATA_BLOCK
+END_NAMESPACE

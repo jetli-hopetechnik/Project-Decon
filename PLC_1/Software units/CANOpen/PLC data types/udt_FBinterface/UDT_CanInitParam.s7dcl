@@ -1,0 +1,12 @@
+﻿TYPE
+    { S7_UnitAccess := "Unpublished" }
+    UDT_CanInitParam : STRUCT
+        { S7_MLC := "MLC_3fC" }
+        Index : Word;
+        SubIndex : USInt;
+        { S7_MLC := "MLC_4Ef" }
+        Size : USInt;
+        { S7_MLC := "MLC_3jY" }
+        Value : DInt;
+    END_STRUCT;
+END_TYPE

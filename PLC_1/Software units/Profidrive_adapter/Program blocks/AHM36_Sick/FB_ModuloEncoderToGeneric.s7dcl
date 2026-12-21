@@ -1,0 +1,150 @@
+﻿NAMESPACE Profidrive_adapter
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "1.0"
+    }
+    FUNCTION_BLOCK "FB_ModuloEncoderToGeneric"
+        VAR_INPUT
+            liRawAbsoluteCounts : LInt;
+            lrRawVelocity : LReal;
+            lrVelocityScale : LReal := LREAL#1.0;
+            udiAlarms : UDInt;
+            udiWarnings : UDInt;
+            bCommOK : Bool;
+            bAcceptPositionSample : Bool := TRUE;
+            bVelocityProvided : Bool := FALSE;
+            liMeasuringRange : LInt;
+            liMaxDeltaCounts : LInt;
+            tSampleAge : Time;
+            bRebaseTracking : Bool := FALSE;
+        END_VAR
+        VAR_OUTPUT
+            { S7_MLC := "MLC_R5" }
+            Enc_Status : UDT_EncStatus;
+            udiTrackingDiagnostic : UDInt;
+        END_VAR
+        VAR
+            bInitialized : Bool;
+            bPreviousRebase : Bool;
+            liPreviousAbsolute : LInt;
+            liTrackedRange : LInt;
+        END_VAR
+        VAR_TEMP
+            bTrackingConfigOK : Bool;
+            bAddOK : Bool;
+            liDelta : LInt;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+                // 1. Copy source status and validate the absolute count.
+                #Enc_Status.bCommOK := #bCommOK;
+                #Enc_Status.bFault := NOT #bCommOK OR (#udiAlarms <> UDINT#0);
+                #Enc_Status.bWarning := #bCommOK AND (#udiWarnings <> UDINT#0);
+                #Enc_Status.liAbsoluteCounts := #liRawAbsoluteCounts;
+                #Enc_Status.tSampleAge := #tSampleAge;
+                #Enc_Status.bAbsoluteValid := #bCommOK AND NOT #Enc_Status.bFault
+                AND (#tSampleAge >= T#0ms) AND (#liMeasuringRange > LINT#0)
+                AND (#liRawAbsoluteCounts >= LINT#0)
+                AND (#liRawAbsoluteCounts < #liMeasuringRange);
+                
+                IF NOT #bCommOK THEN
+                    #Enc_Status.udiFaultCode := UDINT#16#F0010001;
+                ELSIF #udiAlarms <> UDINT#0 THEN
+                    #Enc_Status.udiFaultCode := #udiAlarms;
+                ELSIF #udiWarnings <> UDINT#0 THEN
+                    #Enc_Status.udiFaultCode := #udiWarnings;
+                ELSE
+                    #Enc_Status.udiFaultCode := UDINT#0;
+                END_IF;
+                
+                // 2. Convert velocity. Keep the existing conservative warning policy.
+                #Enc_Status.lrVelocityCountsPerSec := LREAL#0.0;
+                #Enc_Status.bVelocityValid := #bCommOK AND NOT #Enc_Status.bFault
+                AND NOT #Enc_Status.bWarning AND (#tSampleAge >= T#0ms)
+                AND #bVelocityProvided AND (#lrVelocityScale > LREAL#0.0)
+                AND (#lrVelocityScale <= LREAL#1.0E100)
+                AND (#lrRawVelocity >= LREAL#-1.0E100)
+                AND (#lrRawVelocity <= LREAL#1.0E100);
+                IF #Enc_Status.bVelocityValid THEN
+                    #Enc_Status.lrVelocityCountsPerSec := #lrRawVelocity * #lrVelocityScale;
+                    #Enc_Status.bVelocityValid :=
+                    (#Enc_Status.lrVelocityCountsPerSec >= LREAL#-1.0E100)
+                    AND (#Enc_Status.lrVelocityCountsPerSec <= LREAL#1.0E100);
+                    IF NOT #Enc_Status.bVelocityValid THEN
+                        #Enc_Status.lrVelocityCountsPerSec := LREAL#0.0;
+                    END_IF;
+                END_IF;
+                
+                // 3. The FB outputs hold the accepted position and its latched validity.
+                // A reset waits for the next accepted valid sample without a pending flag.
+                IF #bRebaseTracking AND NOT #bPreviousRebase THEN
+                    #bInitialized := FALSE;
+                    #Enc_Status.bPositionValid := FALSE;
+                END_IF;
+                #bPreviousRebase := #bRebaseTracking;
+                #bTrackingConfigOK := (#liMeasuringRange > LINT#1)
+                AND (#liMaxDeltaCounts > LINT#0);
+                IF #bTrackingConfigOK THEN
+                    #bTrackingConfigOK := #liMaxDeltaCounts
+                    <= ((#liMeasuringRange - LINT#1) / LINT#2);
+                END_IF;
+                
+                IF NOT #bTrackingConfigOK THEN
+                    #Enc_Status.bPositionValid := FALSE;
+                    #udiTrackingDiagnostic := UDINT#1;
+                ELSIF NOT #Enc_Status.bAbsoluteValid THEN
+                    #Enc_Status.bPositionValid := FALSE;
+                    #udiTrackingDiagnostic := UDINT#2;
+                ELSIF NOT #bInitialized THEN
+                    #udiTrackingDiagnostic := UDINT#3;
+                    #Enc_Status.bPositionValid := FALSE;
+                    IF #bAcceptPositionSample THEN
+                        #Enc_Status.liPosition := #liRawAbsoluteCounts;
+                        #liPreviousAbsolute := #liRawAbsoluteCounts;
+                        #liTrackedRange := #liMeasuringRange;
+                        #bInitialized := TRUE;
+                        #Enc_Status.bPositionValid := TRUE;
+                        #udiTrackingDiagnostic := UDINT#0;
+                    END_IF;
+                ELSIF #liMeasuringRange <> #liTrackedRange THEN
+                    #Enc_Status.bPositionValid := FALSE;
+                    #udiTrackingDiagnostic := UDINT#7;
+                ELSIF NOT #Enc_Status.bPositionValid THEN
+                    // After a gap or rejected delta, acknowledgement alone cannot restore tracking.
+                    IF (#udiTrackingDiagnostic <> UDINT#5)
+                        AND (#udiTrackingDiagnostic <> UDINT#6) THEN
+                        #udiTrackingDiagnostic := UDINT#4;
+                    END_IF;
+                ELSIF #bAcceptPositionSample THEN
+                    #liDelta := #liRawAbsoluteCounts - #liPreviousAbsolute;
+                    IF #liDelta > (#liMeasuringRange / LINT#2) THEN
+                        #liDelta := #liDelta - #liMeasuringRange;
+                    ELSIF #liDelta < - (#liMeasuringRange / LINT#2) THEN
+                        #liDelta := #liDelta + #liMeasuringRange;
+                    END_IF;
+                    
+                    #bAddOK := TRUE;
+                    IF #liDelta > LINT#0 THEN
+                        #bAddOK := #Enc_Status.liPosition <= (LINT#9223372036854775807 - #liDelta);
+                    ELSIF #liDelta < LINT#0 THEN
+                        #bAddOK := #Enc_Status.liPosition >= (LINT#-9223372036854775808 - #liDelta);
+                    END_IF;
+                    IF (#liDelta < - #liMaxDeltaCounts) OR (#liDelta > #liMaxDeltaCounts) THEN
+                        #Enc_Status.bPositionValid := FALSE;
+                        #udiTrackingDiagnostic := UDINT#5;
+                    ELSIF NOT #bAddOK THEN
+                        #Enc_Status.bPositionValid := FALSE;
+                        #udiTrackingDiagnostic := UDINT#6;
+                    ELSE
+                        #Enc_Status.liPosition := #Enc_Status.liPosition + #liDelta;
+                        #liPreviousAbsolute := #liRawAbsoluteCounts;
+                        #udiTrackingDiagnostic := UDINT#0;
+                    END_IF;
+                END_IF;
+                
+        END_NETWORK
+    END_FUNCTION_BLOCK
+END_NAMESPACE

@@ -1,0 +1,290 @@
+﻿NAMESPACE Kinematics
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "1.1"
+    }
+    FUNCTION "ik_solve_position" : Void
+        VAR_INPUT
+            targetPosition : UDT_Vec3;
+            targetRotation : UDT_Quaternion;
+            initialJointPosition : Array[0..5] of LReal;
+            robotDef : Array[0..5] of UDT_AxisDef;
+            axisConfig : Array[0..5] of UDT_IKAxisConfig;
+            solverConfig : UDT_IKSolverConfig;
+            { S7_MLC := "MLC_4JC" }
+            lockedAxis : Int;
+        END_VAR
+        VAR_OUTPUT
+            jointPosition : Array[0..5] of LReal;
+            result : UDT_IKResult;
+            acceptedSeries : Array[0..5] of UDT_Transform;
+            acceptedAxisKCS : Array[0..5] of UDT_Vec3;
+            acceptedJacobian : Array[0..5] of UDT_Jacobian;
+        END_VAR
+        VAR_TEMP
+            currentQ : Array[0..5] of LReal;
+            referenceQ : Array[0..5] of LReal;
+            candidateQ : Array[0..5] of LReal;
+            analyticQ : Array[0..5] of LReal;
+            series : Array[0..5] of UDT_Transform;
+            candidateSeries : Array[0..5] of UDT_Transform;
+            axisKCS : Array[0..5] of UDT_Vec3;
+            candidateAxisKCS : Array[0..5] of UDT_Vec3;
+            jacColumns : Array[0..5] of UDT_Jacobian;
+            Jscaled : Array[0..5, 0..5] of LReal;
+            "A" : Array[0..5, 0..5] of LReal;
+            "b" : Array[0..5] of LReal;
+            deltaU : Array[0..5] of LReal;
+            deltaQ : Array[0..5] of LReal;
+            error : Array[0..5] of LReal;
+            candidateError : Array[0..5] of LReal;
+            qTarget : UDT_Quaternion;
+            positionError : LReal;
+            orientationError : LReal;
+            cost : LReal;
+            candidatePositionError : LReal;
+            candidateOrientationError : LReal;
+            candidateCost : LReal;
+            lambda : LReal;
+            dampingTerm : LReal;
+            columnNorm2 : LReal;
+            maxDiagonal : LReal;
+            limitWeight : LReal;
+            scale : LReal;
+            referenceGain : LReal;
+            stepNorm : LReal;
+            lineScale : LReal;
+            n2 : LReal;
+            valid : Bool;
+            hit : Bool;
+            candidateHit : Bool;
+            limitBlocked : Bool;
+            solveOK : Bool;
+            accepted : Bool;
+            analyticFound : Bool;
+            analyticCompatible : Bool;
+            allowAnalytic : Bool;
+            stagnated : Bool;
+            maxIterations : Int;
+            maxBacktracks : Int;
+            attemptBudget : Int;
+            usedIterations : Int;
+            attempt : Int;
+            maxAttempt : Int;
+            iteration : Int;
+            backtrack : Int;
+            "i" : Int;
+            j : Int;
+            k : Int;
+        END_VAR
+        VAR CONSTANT
+            DAMPING_FLOOR : LReal := 1.0E-11;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+              ik_result_reset(lambda := #solverConfig.LambdaInitial, result => #result);
+              // All outputs are defined even on early failure.
+              FOR #i := 0 TO 5 DO
+                 #jointPosition[#i] := 0.0;
+                 #acceptedSeries[#i].trans.x := 0.0; #acceptedSeries[#i].trans.y := 0.0; #acceptedSeries[#i].trans.z := 0.0;
+                 #acceptedSeries[#i].rot.w := 1.0; #acceptedSeries[#i].rot.x := 0.0;
+                 #acceptedSeries[#i].rot.y := 0.0; #acceptedSeries[#i].rot.z := 0.0;
+                 #acceptedAxisKCS[#i] := #acceptedSeries[#i].trans;
+                 #acceptedJacobian[#i].dxdot := 0.0; #acceptedJacobian[#i].dydot := 0.0; #acceptedJacobian[#i].dzdot := 0.0;
+                 #acceptedJacobian[#i].dwx := 0.0; #acceptedJacobian[#i].dwy := 0.0; #acceptedJacobian[#i].dwz := 0.0;
+              END_FOR;
+              IF (#lockedAxis < -1) OR (#lockedAxis > 5) THEN RETURN; END_IF;
+              ik_configuration_valid(robotDef := #robotDef, axisConfig := #axisConfig, solverConfig := #solverConfig, valid => #valid);
+              IF NOT #valid THEN RETURN; END_IF;
+              IF NOT ik_number_valid(value := #targetPosition.x) OR NOT ik_number_valid(value := #targetPosition.y)
+                 OR NOT ik_number_valid(value := #targetPosition.z) OR NOT ik_number_valid(value := #targetRotation.w)
+                 OR NOT ik_number_valid(value := #targetRotation.x) OR NOT ik_number_valid(value := #targetRotation.y)
+                 OR NOT ik_number_valid(value := #targetRotation.z) THEN RETURN; END_IF;
+              #n2 := #targetRotation.w * #targetRotation.w + #targetRotation.x * #targetRotation.x
+                 + #targetRotation.y * #targetRotation.y + #targetRotation.z * #targetRotation.z;
+              IF (#n2 < 1.0E-30) OR NOT ik_number_valid(value := #n2) THEN RETURN; END_IF;
+              q_normalize(self := #targetRotation, res => #qTarget);
+              FOR #i := 0 TO 5 DO
+                 // Bound also keeps the existing DINT angle reduction inside its domain.
+                 IF NOT ik_number_valid(value := #initialJointPosition[#i]) THEN RETURN; END_IF;
+                 IF ABS(#initialJointPosition[#i]) > 1.0E9 THEN RETURN; END_IF;
+                 ik_project_axis(value := #initialJointPosition[#i], jointType := #robotDef[#i].JointType,
+                    axisConfig := #axisConfig[#i], projected => #currentQ[#i], hitLimit => #hit, valid => #valid);
+                 IF NOT #valid THEN RETURN; END_IF;
+                 IF (#i = #lockedAxis) AND #hit THEN #result.Status := 2; RETURN; END_IF;
+                 #referenceQ[#i] := #currentQ[#i];
+                 #result.HitPositionLimit := #result.HitPositionLimit OR #hit;
+              END_FOR;
+              #maxIterations := UINT_TO_INT(MIN(IN1 := #solverConfig.MaxIterations, IN2 := UINT#100));
+              #maxBacktracks := USINT_TO_INT(MIN(IN1 := #solverConfig.MaxBacktracks, IN2 := USINT#8));
+              #lambda := MAX(IN1 := #solverConfig.LambdaMinimum, IN2 := MIN(IN1 := #solverConfig.LambdaMaximum, IN2 := #solverConfig.LambdaInitial));
+              #referenceGain := MAX(IN1 := #solverConfig.ReferenceWeight, IN2 := 0.0);
+              #analyticCompatible := ik_crane_model_compatible(robotDef := #robotDef, structuralTolerance := #solverConfig.StructuralTolerance);
+              #result.AnalyticModelCompatible := #analyticCompatible;
+              #allowAnalytic := #solverConfig.UseAnalyticSeed AND #analyticCompatible AND (#lockedAxis < 0) AND (#maxIterations > 4);
+              #maxAttempt := 0;
+              IF #allowAnalytic THEN #maxAttempt := 1; END_IF;
+              #usedIterations := 0; #stagnated := FALSE; #limitBlocked := FALSE;
+              tf_fowardtransform_pos(JointPos := #currentQ, robot_def := #robotDef, tf_Series => #series, joint_axisdirKCS => #axisKCS);
+              ik_pose_error(targetPosition := #targetPosition, targetRotation := #qTarget, currentTransform := #series[5],
+                 positionWeight := #solverConfig.PositionWeight, orientationWeight := #solverConfig.OrientationWeight,
+                 scaledError => #error, positionNorm => #positionError, orientationNorm => #orientationError, weightedCost => #cost);
+              IF NOT ik_number_valid(value := #cost) THEN #result.Status := 4; RETURN; END_IF;
+            
+              #jointPosition := #currentQ;
+              #acceptedSeries := #series;
+              #acceptedAxisKCS := #axisKCS;
+              #result.PositionError := #positionError;
+              #result.OrientationError := #orientationError;
+              #result.WeightedCost := #cost;
+            
+              #result.Status := 3;
+              FOR #attempt := 0 TO #maxAttempt DO
+                 IF (#positionError <= #solverConfig.PositionTolerance) AND (#orientationError <= #solverConfig.OrientationTolerance) THEN EXIT; END_IF;
+                 IF #attempt = 1 THEN
+                    // A cold-start/recovery fallback, after a bounded local attempt.
+                    ik_analytic_seed(targetPosition := #targetPosition, targetRotation := #qTarget,
+                       referenceJointPosition := #referenceQ, robotDef := #robotDef, axisConfig := #axisConfig,
+                       solverConfig := #solverConfig, compatible => #analyticCompatible, found => #analyticFound, seedJointPosition => #analyticQ);
+                    IF #analyticFound THEN
+                       tf_fowardtransform_pos(JointPos := #analyticQ, robot_def := #robotDef, tf_Series => #candidateSeries, joint_axisdirKCS => #candidateAxisKCS);
+                       ik_pose_error(targetPosition := #targetPosition, targetRotation := #qTarget, currentTransform := #candidateSeries[5],
+                          positionWeight := #solverConfig.PositionWeight, orientationWeight := #solverConfig.OrientationWeight,
+                          scaledError => #candidateError, positionNorm => #candidatePositionError,
+                          orientationNorm => #candidateOrientationError, weightedCost => #candidateCost);
+                       IF ik_number_valid(value := #candidateCost) AND (#candidateCost < #cost) THEN
+                          #currentQ := #analyticQ; #series := #candidateSeries; #axisKCS := #candidateAxisKCS;
+                          #error := #candidateError; #positionError := #candidatePositionError;
+                          #orientationError := #candidateOrientationError; #cost := #candidateCost;
+                          #result.UsedAnalyticSeed := TRUE;
+            
+                          #jointPosition := #currentQ;
+                          #acceptedSeries := #series;
+                          #acceptedAxisKCS := #axisKCS;
+                          #result.PositionError := #positionError;
+                          #result.OrientationError := #orientationError;
+                          #result.WeightedCost := #cost;
+            
+                       END_IF;
+                    END_IF;
+                    #lambda := MAX(IN1 := #solverConfig.LambdaMinimum, IN2 := MIN(IN1 := #solverConfig.LambdaMaximum, IN2 := #solverConfig.LambdaInitial));
+                    #stagnated := FALSE; #limitBlocked := FALSE;
+                 END_IF;
+                 #attemptBudget := #maxIterations - #usedIterations;
+                 IF (#attempt = 0) AND #allowAnalytic THEN #attemptBudget := 4; END_IF;
+                 FOR #iteration := 1 TO #attemptBudget DO
+                    IF (#positionError <= #solverConfig.PositionTolerance) AND (#orientationError <= #solverConfig.OrientationTolerance) THEN EXIT; END_IF;
+                    #usedIterations := #usedIterations + 1;
+                    #result.Iterations := INT_TO_UINT(#usedIterations);
+                    #limitBlocked := FALSE;
+                    jacobian(p_FcsKCS := #series[5].trans, tf_Series := #series, joint_axisdirToKCS := #axisKCS,
+                       JointAxisDef := #robotDef, jacobian => #jacColumns);
+                    #maxDiagonal := 0.0;
+                    FOR #j := 0 TO 5 DO
+                       #scale := #axisConfig[#j].Scale;
+                       IF (#j = #lockedAxis) OR (#robotDef[#j].JointType = 0) THEN #scale := 0.0; END_IF;
+                       #Jscaled[0,#j] := #solverConfig.PositionWeight * #jacColumns[#j].dxdot * #scale;
+                       #Jscaled[1,#j] := #solverConfig.PositionWeight * #jacColumns[#j].dydot * #scale;
+                       #Jscaled[2,#j] := #solverConfig.PositionWeight * #jacColumns[#j].dzdot * #scale;
+                       #Jscaled[3,#j] := #solverConfig.OrientationWeight * #jacColumns[#j].dwx * #scale;
+                       #Jscaled[4,#j] := #solverConfig.OrientationWeight * #jacColumns[#j].dwy * #scale;
+                       #Jscaled[5,#j] := #solverConfig.OrientationWeight * #jacColumns[#j].dwz * #scale;
+                       #columnNorm2 := 0.0;
+                       FOR #k := 0 TO 5 DO #columnNorm2 := #columnNorm2 + #Jscaled[#k,#j] * #Jscaled[#k,#j]; END_FOR;
+                       #maxDiagonal := MAX(IN1 := #maxDiagonal, IN2 := #columnNorm2);
+                    END_FOR;
+                    // This mechanism has rank 5 at best (the flange yaw is tied to its position),
+                    // so Jt*J is always singular and only the damping keeps the Cholesky pivots
+                    // positive. The relative floor stops a very small lambda from disappearing
+                    // in the rounding error of Jt*J.
+                    #dampingTerm := #lambda * #lambda + MAX(IN1 := #solverConfig.ResidualDampingGain, IN2 := 0.0) * #cost;
+                    #dampingTerm := MAX(IN1 := #dampingTerm, IN2 := #DAMPING_FLOOR * #maxDiagonal);
+                    FOR #i := 0 TO 5 DO
+                       #b[#i] := 0.0;
+                       // Explicitly clear the upper triangle, but only accumulate 21 entries.
+                       FOR #j := 0 TO 5 DO #A[#i,#j] := 0.0; END_FOR;
+                       FOR #j := 0 TO #i DO
+                          FOR #k := 0 TO 5 DO #A[#i,#j] := #A[#i,#j] + #Jscaled[#k,#i] * #Jscaled[#k,#j]; END_FOR;
+                       END_FOR;
+                       FOR #k := 0 TO 5 DO #b[#i] := #b[#i] + #Jscaled[#k,#i] * #error[#k]; END_FOR;
+                       #limitWeight := ik_limit_weight(value := #currentQ[#i], axisConfig := #axisConfig[#i],
+                          gain := #solverConfig.LimitWeightGain, buffer := #solverConfig.LimitBuffer);
+                       #A[#i,#i] := #A[#i,#i] + #dampingTerm * (#limitWeight + #referenceGain);
+                       #b[#i] := #b[#i] + #dampingTerm * #referenceGain * (#referenceQ[#i] - #currentQ[#i]) / #axisConfig[#i].Scale;
+                       IF (#i = #lockedAxis) OR (#robotDef[#i].JointType = 0) THEN #A[#i,#i] := 1.0; #b[#i] := 0.0; END_IF;
+                    END_FOR;
+                    ik_cholesky6(A := #A, b := #b, x => #deltaU, success => #solveOK);
+                    IF NOT #solveOK THEN #result.Status := 4; #result.FinalLambda := #lambda; RETURN; END_IF;
+                    #stepNorm := 0.0;
+                    FOR #i := 0 TO 5 DO
+                       #deltaQ[#i] := MAX(IN1 := -#axisConfig[#i].MaxStep,
+                          IN2 := MIN(IN1 := #axisConfig[#i].MaxStep, IN2 := #axisConfig[#i].Scale * #deltaU[#i]));
+                       IF (#i = #lockedAxis) OR (#robotDef[#i].JointType = 0) THEN #deltaQ[#i] := 0.0; END_IF;
+                       #stepNorm := #stepNorm + (#deltaQ[#i] / #axisConfig[#i].Scale) * (#deltaQ[#i] / #axisConfig[#i].Scale);
+                    END_FOR;
+                    IF SQRT(#stepNorm) <= #solverConfig.StepTolerance THEN #stagnated := TRUE; EXIT; END_IF;
+                    #lineScale := 1.0; #accepted := FALSE;
+                    FOR #backtrack := 0 TO #maxBacktracks DO
+                       #candidateHit := FALSE;
+                       FOR #i := 0 TO 5 DO
+                          ik_project_axis(value := #currentQ[#i] + #lineScale * #deltaQ[#i], jointType := #robotDef[#i].JointType,
+                             axisConfig := #axisConfig[#i], projected => #candidateQ[#i], hitLimit => #hit, valid => #valid);
+                          IF NOT #valid THEN #result.Status := 5; RETURN; END_IF;
+                          #candidateHit := #candidateHit OR #hit;
+                       END_FOR;
+                       // Remembers that this iteration's step was clipped by a position limit.
+                       #limitBlocked := #limitBlocked OR #candidateHit;
+                       tf_fowardtransform_pos(JointPos := #candidateQ, robot_def := #robotDef,
+                          tf_Series => #candidateSeries, joint_axisdirKCS => #candidateAxisKCS);
+                       ik_pose_error(targetPosition := #targetPosition, targetRotation := #qTarget, currentTransform := #candidateSeries[5],
+                          positionWeight := #solverConfig.PositionWeight, orientationWeight := #solverConfig.OrientationWeight,
+                          scaledError => #candidateError, positionNorm => #candidatePositionError,
+                          orientationNorm => #candidateOrientationError, weightedCost => #candidateCost);
+                       IF ik_number_valid(value := #candidateCost) AND (#candidateCost < #cost) THEN
+                          #currentQ := #candidateQ; #series := #candidateSeries; #axisKCS := #candidateAxisKCS;
+                          #error := #candidateError; #positionError := #candidatePositionError;
+                          #orientationError := #candidateOrientationError; #cost := #candidateCost;
+            
+                          #jointPosition := #currentQ;
+                          #acceptedSeries := #series;
+                          #acceptedAxisKCS := #axisKCS;
+                          #result.PositionError := #positionError;
+                          #result.OrientationError := #orientationError;
+                          #result.WeightedCost := #cost;
+                          // Only a candidate that was actually accepted counts as a limit contact.
+                          #result.HitPositionLimit := #result.HitPositionLimit OR #candidateHit;
+            
+                          #accepted := TRUE;
+                          #lambda := MAX(IN1 := #solverConfig.LambdaMinimum, IN2 := #lambda * 0.3);
+                          EXIT;
+                       END_IF;
+                       #lineScale := #lineScale * 0.5;
+                    END_FOR;
+                    IF NOT #accepted THEN
+                       #lambda := MIN(IN1 := #solverConfig.LambdaMaximum, IN2 := #lambda * 10.0);
+                       IF #lambda >= #solverConfig.LambdaMaximum THEN #stagnated := TRUE; EXIT; END_IF;
+                    END_IF;
+                 END_FOR;
+              END_FOR;
+              #result.FinalLambda := #lambda;
+              #result.Converged := (#positionError <= #solverConfig.PositionTolerance) AND (#orientationError <= #solverConfig.OrientationTolerance);
+              IF #result.Converged THEN
+                 #result.Status := 0;
+                 jacobian(p_FcsKCS := #acceptedSeries[5].trans, tf_Series := #acceptedSeries,
+                    joint_axisdirToKCS := #acceptedAxisKCS, JointAxisDef := #robotDef, jacobian => #acceptedJacobian);
+              ELSIF #limitBlocked THEN
+                 // The last step was clipped by a position limit: report the joint limit
+                 // (not the iteration limit) as the cause of the missing convergence.
+                 #result.Status := 2;
+                 #result.HitPositionLimit := TRUE;
+              ELSIF #stagnated THEN
+                 #result.Status := 8; // Local stagnation; not a proof of global unreachability.
+              ELSE
+                 #result.Status := 3;
+              END_IF;
+        END_NETWORK
+    END_FUNCTION
+END_NAMESPACE

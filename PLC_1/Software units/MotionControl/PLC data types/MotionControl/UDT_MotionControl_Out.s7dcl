@@ -1,0 +1,7 @@
+﻿TYPE
+    { S7_UnitAccess := "Unpublished" }
+    UDT_MotionControl_Out : STRUCT
+        eStatus : _.eStatus;
+        eStat : eActionMotionControl;
+    END_STRUCT;
+END_TYPE

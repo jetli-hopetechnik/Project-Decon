@@ -1,0 +1,7 @@
+﻿TYPE
+    { S7_UnitAccess := "Published" }
+    UDT_MC_MvAbs : STRUCT
+        Status : _.UDT_MC_Status;
+        Command : _.User_MC_Cmd;
+    END_STRUCT;
+END_TYPE

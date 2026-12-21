@@ -1,0 +1,10 @@
+﻿NAMESPACE PathPlanning
+    {
+        S7_Optimized := "TRUE";
+        S7_StandardRetain := "FALSE";
+        S7_UnitAccess := "Unpublished";
+        S7_Version := "0.2"
+    }
+    DATA_BLOCK FB_CranePathLinearPreplan_DB : FB_CranePathLinearPreplan
+    END_DATA_BLOCK
+END_NAMESPACE

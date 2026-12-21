@@ -1,0 +1,45 @@
+﻿MultiLingualTexts:
+  - id: MLC_WU
+    en-US: 'Rising edge: write the whole list'
+  - id: MLC_3jG
+    en-US: HW identifier of the IO-Link master / first submodule
+  - id: MLC_3nF
+    en-US: IO-Link port of the device
+  - id: MLC_3nA
+    en-US: Timeout per single access
+  - id: MLC_4u9
+    en-US: 'LIOLink_Device: wait time before the answer is fetched'
+  - id: MLC_4ZM
+    en-US: Read back and compare after writing
+  - id: MLC_3Cx
+    en-US: Send ParamDownloadStore after successful write/verify
+  - id: MLC_4Qw
+    en-US: 'TRUE: all written (and verified / stored if selected)'
+  - id: MLC_k2
+    en-US: '16#0000 ok, 16#70xx running, 16#81xx see constants'
+  - id: MLC_4Uc
+    en-US: Array position (in writeList) of first failed / mismatching entry, -1 = none
+  - id: MLC_5Ar
+    en-US: Number of entries whose read-back differs (or could not be read)
+  - id: MLC_4Zr
+    en-US: LIOLink diagnostics of the failed access
+  - id: MLC_3bW
+    en-US: 'IN: index, subindex, len, data, skip / OUT: status, done, verified'
+  - id: MLC_5AL
+    en-US: 'OUT: data read back (same size as writeList; any size if verify = FALSE)'
+  - id: MLC_4hq
+    en-US: readBack position = writeList position + offset
+  - id: MLC_Ra
+    en-US: number of entries to write
+  - id: MLC_3MK
+    en-US: readBack has fewer elements than writeList
+  - id: MLC_3C6
+    en-US: writeList[failedPos].len not 1..232 (nothing written)
+  - id: MLC_4mx
+    en-US: write of writeList[failedPos] failed, see diagnostics
+  - id: MLC_5AK
+    en-US: one or more entries could not be read back
+  - id: MLC_3M2
+    en-US: read-back data differs from written data
+  - id: MLC_4Kh
+    en-US: ParamDownloadStore command failed

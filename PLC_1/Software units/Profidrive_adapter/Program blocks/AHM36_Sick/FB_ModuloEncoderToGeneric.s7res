@@ -1,0 +1,3 @@
+﻿MultiLingualTexts:
+  - id: MLC_R5
+    en-US: 0 OK; 1 tracking configuration; 2 invalid source/absolute; 3 no initial sample; 4 rebase required/pending; 5 excessive delta; 6 LINT overflow; 7 tracking parameters changed.

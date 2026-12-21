@@ -1,0 +1,21 @@
+﻿NAMESPACE Profidrive_adapter
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_AHM36I_TPDOState : STRUCT
+            Position : UDInt;
+            PositionRaw : UDInt;
+            ErrorRegister : USInt;
+            Alarms : UInt;
+            Warning : UInt;
+            TimeCounter_SEC : UInt;
+            SpeedValue32 : DInt;
+            SpeedValue : Int;
+            Temperature : Int;
+            CAM_State1 : USInt;
+            Cam_State2 : USInt;
+            StateA_Sensor : UInt;
+            StateB : UInt;
+            StateC : UInt;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

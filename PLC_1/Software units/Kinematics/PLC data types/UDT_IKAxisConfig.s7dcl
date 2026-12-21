@@ -1,0 +1,26 @@
+﻿NAMESPACE Kinematics
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_IKAxisConfig : STRUCT
+            { S7_MLC := "MLC_3aR" }
+            LimitsEnabled : Bool;
+            { S7_MLC := "MLC_3pp" }
+            Continuous : Bool;
+            { S7_MLC := "MLC_3M9" }
+            MinPosition : LReal;
+            MaxPosition : LReal;
+            { S7_MLC := "MLC_4DE" }
+            PreferredPosition : LReal;
+            { S7_MLC := "MLC_4uv" }
+            Scale : LReal := 1.0;
+            { S7_MLC := "MLC_RT" }
+            MaxStep : LReal := 0.25;
+            VelocityLimitEnabled : Bool;
+            { S7_MLC := "MLC_4tJ" }
+            MaxAbsVelocity : LReal;
+            AccelerationLimitEnabled : Bool;
+            { S7_MLC := "MLC_wu" }
+            MaxAbsAcceleration : LReal;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

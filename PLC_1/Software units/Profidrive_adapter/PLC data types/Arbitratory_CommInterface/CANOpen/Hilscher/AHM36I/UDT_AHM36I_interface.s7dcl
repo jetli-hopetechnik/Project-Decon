@@ -1,0 +1,19 @@
+﻿NAMESPACE Profidrive_adapter
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_AHM36I_interface : STRUCT
+            { S7_Setpoint := "False" }
+            PN_HWIO : UDT_AHM36I_PN_IO;
+            RPDO : UDT_AHM36I_RPDOState;
+            TPDO : UDT_AHM36I_TPDOState;
+            { S7_Setpoint := "False" }
+            Cmd : UDT_EncCommand;
+            { S7_Setpoint := "False" }
+            Status : UDT_EncStatus;
+            Config : UDT_AHM36I_Config;
+            RuntimeInput : UDT_AHM36I_RT_input;
+            TelegramState : UDT_TelegramState;
+            RuntimeOutput : UDT_AHM36I_RT_output;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

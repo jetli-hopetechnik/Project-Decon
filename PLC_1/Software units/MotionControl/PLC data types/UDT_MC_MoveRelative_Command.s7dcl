@@ -1,0 +1,15 @@
+﻿TYPE
+    { S7_UnitAccess := "Published" }
+    UDT_MC_MoveRelative_Command : STRUCT
+        Execute : Bool := FALSE;
+        EnablePermission : Bool := FALSE;
+        Distance : LReal := LREAL#0.0;
+        Velocity : LReal := LREAL#0.0;
+        Acceleration : LReal := -1.0;
+        Deceleration : LReal := -1.0;
+        Jerk : LReal := -1.0;
+        StartMode : DInt := DINT#1;
+        StopMode : DInt := DINT#0;
+        AutoReset : Bool := TRUE;
+    END_STRUCT;
+END_TYPE

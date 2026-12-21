@@ -1,0 +1,19 @@
+﻿{
+    S7_Optimized := "TRUE";
+    S7_StandardRetain := "FALSE";
+    S7_UnitAccess := "Published";
+    S7_Version := "1.0"
+}
+DATA_BLOCK DB_AxesController6V2_Data
+    VAR
+        Control : _.UDT_AxesController6V2;
+    END_VAR
+
+        Control.Axis[0].Command.eAct := USINT#0;
+        Control.Axis[1].Command.eAct := USINT#0;
+        Control.Axis[2].Command.eAct := USINT#0;
+        Control.Axis[3].Command.eAct := USINT#0;
+        Control.Axis[4].Command.eAct := USINT#0;
+        Control.Axis[5].Command.eAct := USINT#0;
+
+END_DATA_BLOCK

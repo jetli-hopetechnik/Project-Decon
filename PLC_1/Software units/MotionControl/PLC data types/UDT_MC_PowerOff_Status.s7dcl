@@ -1,0 +1,16 @@
+﻿TYPE
+    { S7_UnitAccess := "Published" }
+    UDT_MC_PowerOff_Status : STRUCT
+        AxisPowered : Bool;
+        Busy : Bool;
+        Done : Bool;
+        CommandAborted : Bool;
+        Error : Bool;
+        ErrorSource : USInt;
+        ErrorId : Word;
+        State : USInt;
+        ResetActive : Bool;
+        AxisFaultActive : Bool;
+        AxisFaultId : Word;
+    END_STRUCT;
+END_TYPE

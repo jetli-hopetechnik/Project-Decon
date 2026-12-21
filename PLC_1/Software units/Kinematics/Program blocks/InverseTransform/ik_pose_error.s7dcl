@@ -1,0 +1,72 @@
+﻿NAMESPACE Kinematics
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "0.1"
+    }
+    FUNCTION "ik_pose_error" : Void
+        VAR_INPUT
+            targetPosition : UDT_Vec3;
+            targetRotation : UDT_Quaternion;
+            currentTransform : UDT_Transform;
+            positionWeight : LReal;
+            orientationWeight : LReal;
+        END_VAR
+        VAR_OUTPUT
+            scaledError : Array[0..5] of LReal;
+            positionNorm : LReal;
+            orientationNorm : LReal;
+            weightedCost : LReal;
+        END_VAR
+        VAR_TEMP
+            currentConjugate : UDT_Quaternion;
+            rotationErrorQuaternion : UDT_Quaternion;
+            rotationErrorVector : UDT_Vec3;
+            ex : LReal;
+            ey : LReal;
+            ez : LReal;
+            "i" : Int;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+            
+              #ex := #targetPosition.x - #currentTransform.trans.x;
+              #ey := #targetPosition.y - #currentTransform.trans.y;
+              #ez := #targetPosition.z - #currentTransform.trans.z;
+            
+              q_conjugate(
+                 self := #currentTransform.rot,
+                 res => #currentConjugate);
+              // Spatial rotation error: target * inverse(current).
+              q_multiply(
+                 self := #targetRotation,
+                 others := #currentConjugate,
+                 res => #rotationErrorQuaternion);
+              q_toRotVec(
+                 self := #rotationErrorQuaternion,
+                 res => #rotationErrorVector);
+            
+              #positionNorm := SQRT(#ex * #ex + #ey * #ey + #ez * #ez);
+              #orientationNorm := SQRT(
+                 #rotationErrorVector.x * #rotationErrorVector.x
+                 + #rotationErrorVector.y * #rotationErrorVector.y
+                 + #rotationErrorVector.z * #rotationErrorVector.z);
+            
+              #scaledError[0] := #positionWeight * #ex;
+              #scaledError[1] := #positionWeight * #ey;
+              #scaledError[2] := #positionWeight * #ez;
+              #scaledError[3] := #orientationWeight * #rotationErrorVector.x;
+              #scaledError[4] := #orientationWeight * #rotationErrorVector.y;
+              #scaledError[5] := #orientationWeight * #rotationErrorVector.z;
+            
+              #weightedCost := 0.0;
+              FOR #i := 0 TO 5 DO
+                 #weightedCost :=
+                    #weightedCost + 0.5 * #scaledError[#i] * #scaledError[#i];
+              END_FOR;
+            
+        END_NETWORK
+    END_FUNCTION
+END_NAMESPACE

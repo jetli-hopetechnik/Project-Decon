@@ -1,0 +1,13 @@
+﻿MultiLingualTexts:
+  - id: MLC_NV
+    en-US: Keep TRUE during execution; a positive edge captures the validated plan
+  - id: MLC_4CE
+    en-US: Seconds
+  - id: MLC_3Dh
+    en-US: <= 0.0 disables the guard
+  - id: MLC_3tW
+    en-US: 0 none, 3 cyclic execution
+  - id: MLC_pq
+    en-US: 0 idle, 30 execute, 40 done, 900 error
+  - id: MLC_XC
+    en-US: Captured once on Execute so FB1 may return to idle without changing the plan currently being executed by this block.

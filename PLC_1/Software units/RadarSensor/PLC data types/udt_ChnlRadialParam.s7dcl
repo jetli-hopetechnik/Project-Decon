@@ -1,0 +1,47 @@
+﻿TYPE
+    { S7_UnitAccess := "Unpublished" }
+    udt_ChnlRadialParam : STRUCT
+        {
+            S7_MLC := "MLC_mh";
+            S7_Setpoint := "False"
+        }
+        siBeamSetpoint_SP1 : _.IOL_IndexValue := (
+            usiLen := 1
+        );
+        {
+            S7_MLC := "MLC_3aN";
+            S7_Setpoint := "False"
+        }
+        siBeamSetpoint_SP2 : _.IOL_IndexValue := (
+            usiLen := 1
+        );
+        {
+            S7_MLC := "MLC_XT";
+            S7_Setpoint := "False"
+        }
+        usiBeamHysteresis : _.IOL_IndexValue := (
+            usiLen := 1
+        );
+        {
+            S7_MLC := "MLC_4Ws";
+            S7_Setpoint := "False"
+        }
+        iDistSetpoint_SP1 : _.IOL_IndexValue := (
+            usiLen := 2
+        );
+        {
+            S7_MLC := "MLC_35D";
+            S7_Setpoint := "False"
+        }
+        iDistSetpoint_SP2 : _.IOL_IndexValue := (
+            usiLen := 2
+        );
+        {
+            S7_MLC := "MLC_3ya";
+            S7_Setpoint := "False"
+        }
+        uiDistHysteresis : _.IOL_IndexValue := (
+            usiLen := 2
+        );
+    END_STRUCT;
+END_TYPE

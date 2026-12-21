@@ -1,0 +1,24 @@
+﻿NAMESPACE Kinematics
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Unpublished";
+        S7_Version := "0.1"
+    }
+    FUNCTION "v3_cross" : Void
+        VAR_INPUT
+            self : UDT_Vec3;
+            others : UDT_Vec3;
+        END_VAR
+        VAR_OUTPUT
+            res : UDT_Vec3;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+              #res.x := #self.y * #others.z - #self.z * #others.y;
+              #res.y := #self.z * #others.x - #self.x * #others.z;
+              #res.z := #self.x * #others.y - #self.y * #others.x;
+        END_NETWORK
+    END_FUNCTION
+END_NAMESPACE

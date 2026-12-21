@@ -1,0 +1,9 @@
+﻿MultiLingualTexts:
+  - id: MLC_cc
+    en-US: Configured TO position units
+  - id: MLC_55S
+    en-US: Configured TO velocity units
+  - id: MLC_Ui
+    en-US: Configured TO position units/s^2
+  - id: MLC_3Ns
+    en-US: Diagnostic snapshot only; warm starts live in TransformationRuntime.

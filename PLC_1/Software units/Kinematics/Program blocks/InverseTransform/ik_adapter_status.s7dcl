@@ -1,0 +1,30 @@
+﻿NAMESPACE Kinematics
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "1.0"
+    }
+    FUNCTION "ik_adapter_status" : Void
+        VAR_INPUT
+            objectIndex : Int;
+            contextIndex : Int;
+            status : DInt;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+              IF (#objectIndex >= 0) AND (#objectIndex <= 1) THEN
+                 IF (#contextIndex >= 0) AND (#contextIndex <= 1) THEN
+                    TransformationRuntime.LastStatus[#objectIndex,#contextIndex] := #status;
+                 END_IF;
+                 IF (#status <> 0) AND (TransformationRuntime.ErrorLatched[#objectIndex] = 0) THEN
+                    TransformationRuntime.ErrorLatched[#objectIndex] := #status;
+                 END_IF;
+              END_IF;
+              IF (#status <> 0) AND (RobotState_param.di_McTransformationErrorLatched = 0) THEN
+                 RobotState_param.di_McTransformationErrorLatched := #status;
+              END_IF;
+        END_NETWORK
+    END_FUNCTION
+END_NAMESPACE

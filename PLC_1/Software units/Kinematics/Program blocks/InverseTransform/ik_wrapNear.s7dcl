@@ -1,0 +1,22 @@
+﻿NAMESPACE Kinematics
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "0.1"
+    }
+    FUNCTION "ik_wrapNear" : LReal
+        VAR_INPUT
+            value : LReal;
+            "reference" : LReal;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+            
+              #ik_wrapNear :=
+                 #reference + ik_wrapPi(angle := #value - #reference);
+            
+        END_NETWORK
+    END_FUNCTION
+END_NAMESPACE

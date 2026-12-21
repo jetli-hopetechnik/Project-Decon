@@ -1,0 +1,11 @@
+﻿MultiLingualTexts:
+  - id: MLC_3NW
+    en-US: 'NOTE: manual mode not implemented yet'
+  - id: MLC_4tp
+    en-US: '[NEW] hold > 3 s, only accepted while nothing is moving'
+  - id: MLC_ZT
+    en-US: 'NOTE: no AI allocated - must be supplied from elsewhere'
+  - id: MLC_4RM
+    en-US: degrees (CAN raw * 0.01)
+  - id: MLC_3aa
+    en-US: degrees (CAN raw * 0.01)

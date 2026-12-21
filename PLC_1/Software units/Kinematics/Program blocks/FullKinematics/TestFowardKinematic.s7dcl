@@ -1,0 +1,28 @@
+﻿NAMESPACE Kinematics
+    {
+        S7_Optimized := "TRUE";
+        S7_StandardRetain := "FALSE";
+        S7_UnitAccess := "Unpublished";
+        S7_Version := "0.1"
+    }
+    DATA_BLOCK TestFowardKinematic
+        VAR
+            Statuscode : UDInt;
+            Enable : Bool;
+            CartesianPosition : Array[1..6] of LReal;
+            CartesianVelocity : Array[1..6] of LReal;
+            CartesianAcceleration : Array[1..6] of LReal;
+            Valid : Bool;
+            Busy : Bool;
+            Error : Bool;
+            ErrorId : Word;
+            AxesPosition : Array[1..6] of LReal;
+            AxesVelocity : Array[1..6] of LReal;
+            AxesAcceleration : Array[1..6] of LReal;
+            CordinateSystem : DInt;
+            LinkConstellation : DInt;
+            AxesCoordinateSystem : DInt;
+            TurnJoint : Array[1..6] of DInt;
+        END_VAR
+    END_DATA_BLOCK
+END_NAMESPACE

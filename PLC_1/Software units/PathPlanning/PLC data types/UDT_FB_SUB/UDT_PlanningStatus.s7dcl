@@ -1,0 +1,13 @@
+﻿NAMESPACE PathPlanning
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_PlanningStatus : STRUCT
+            bPreplanning : Bool;
+            bPlanValid : Bool;
+            bZeroMotion : Bool;
+            bCommandCaptured : Bool;
+            lrDuration : LReal;
+            lrPreplanProgress : LReal;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

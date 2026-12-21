@@ -1,0 +1,79 @@
+﻿NAMESPACE Kinematics
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "1.0"
+    }
+    FUNCTION "jacobian_dot" : Void
+        VAR_INPUT
+            p_FcsKCS : UDT_Vec3;
+            v_FcsKCS : UDT_Vec3;
+            tf_Series : Array[0..5] of UDT_Transform;
+            joint_axisdirKCS : Array[0..5] of UDT_Vec3;
+            JointAxisDef : Array[0..5] of UDT_AxisDef;
+            JointVel : Array[0..5] of LReal;
+        END_VAR
+        VAR_OUTPUT
+            JacobianDot : Array[0..5] of UDT_Jacobian;
+        END_VAR
+        VAR_TEMP
+            "i" : Int;
+            previousOrigin : UDT_Vec3;
+            previousVelocity : UDT_Vec3;
+            omegaParent : UDT_Vec3;
+            originVelocity : UDT_Vec3;
+            segment : UDT_Vec3;
+            crossResult : UDT_Vec3;
+            axisDot : UDT_Vec3;
+            distance : UDT_Vec3;
+            relativeVelocity : UDT_Vec3;
+            firstTerm : UDT_Vec3;
+            secondTerm : UDT_Vec3;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+              #previousOrigin.x := 0.0; #previousOrigin.y := 0.0; #previousOrigin.z := 0.0;
+              #previousVelocity := #previousOrigin;
+              #omegaParent := #previousOrigin;
+              FOR #i := 0 TO 5 DO
+                 // One recursion replaces the repeated upstream summation.
+                 v3_sub(self := #tf_Series[#i].trans, others := #previousOrigin, res => #segment);
+                 v3_cross(self := #omegaParent, others := #segment, res => #crossResult);
+                 #originVelocity.x := #previousVelocity.x + #crossResult.x;
+                 #originVelocity.y := #previousVelocity.y + #crossResult.y;
+                 #originVelocity.z := #previousVelocity.z + #crossResult.z;
+                 IF #JointAxisDef[#i].JointType = 2 THEN
+                    #originVelocity.x := #originVelocity.x + #joint_axisdirKCS[#i].x * #JointVel[#i];
+                    #originVelocity.y := #originVelocity.y + #joint_axisdirKCS[#i].y * #JointVel[#i];
+                    #originVelocity.z := #originVelocity.z + #joint_axisdirKCS[#i].z * #JointVel[#i];
+                 END_IF;
+                 v3_cross(self := #omegaParent, others := #joint_axisdirKCS[#i], res => #axisDot);
+                 #JacobianDot[#i].dxdot := 0.0; #JacobianDot[#i].dydot := 0.0; #JacobianDot[#i].dzdot := 0.0;
+                 #JacobianDot[#i].dwx := 0.0; #JacobianDot[#i].dwy := 0.0; #JacobianDot[#i].dwz := 0.0;
+                 IF #JointAxisDef[#i].JointType = 1 THEN
+                    v3_sub(self := #p_FcsKCS, others := #tf_Series[#i].trans, res => #distance);
+                    v3_sub(self := #v_FcsKCS, others := #originVelocity, res => #relativeVelocity);
+                    v3_cross(self := #axisDot, others := #distance, res => #firstTerm);
+                    v3_cross(self := #joint_axisdirKCS[#i], others := #relativeVelocity, res => #secondTerm);
+                    #JacobianDot[#i].dxdot := #firstTerm.x + #secondTerm.x;
+                    #JacobianDot[#i].dydot := #firstTerm.y + #secondTerm.y;
+                    #JacobianDot[#i].dzdot := #firstTerm.z + #secondTerm.z;
+                    #JacobianDot[#i].dwx := #axisDot.x;
+                    #JacobianDot[#i].dwy := #axisDot.y;
+                    #JacobianDot[#i].dwz := #axisDot.z;
+                    #omegaParent.x := #omegaParent.x + #joint_axisdirKCS[#i].x * #JointVel[#i];
+                    #omegaParent.y := #omegaParent.y + #joint_axisdirKCS[#i].y * #JointVel[#i];
+                    #omegaParent.z := #omegaParent.z + #joint_axisdirKCS[#i].z * #JointVel[#i];
+                 ELSIF #JointAxisDef[#i].JointType = 2 THEN
+                    #JacobianDot[#i].dxdot := #axisDot.x;
+                    #JacobianDot[#i].dydot := #axisDot.y;
+                    #JacobianDot[#i].dzdot := #axisDot.z;
+                 END_IF;
+                 #previousOrigin := #tf_Series[#i].trans;
+                 #previousVelocity := #originVelocity;
+              END_FOR;
+        END_NETWORK
+    END_FUNCTION
+END_NAMESPACE

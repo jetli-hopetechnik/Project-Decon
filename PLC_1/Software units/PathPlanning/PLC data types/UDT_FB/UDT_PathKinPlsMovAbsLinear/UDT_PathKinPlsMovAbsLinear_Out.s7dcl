@@ -1,0 +1,14 @@
+﻿NAMESPACE PathPlanning
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_PathKinPlsMovAbsLinear_Out : STRUCT
+            Done : Bool;
+            Busy : Bool;
+            Active : Bool;
+            CommandAborted : Bool;
+            Error : Bool;
+            ErrorId : Word;
+            RemainingDistance : LReal;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

@@ -1,0 +1,16 @@
+﻿TYPE
+    { S7_UnitAccess := "Published" }
+    UDT_AxesController6V2_Status : STRUCT
+        AllPowered : Bool;
+        AllReferenced : Bool;
+        AllReady : Bool;
+        AnyBusy : Bool;
+        AnyError : Bool;
+        AnyAborted : Bool;
+        AnyStopActive : Bool;
+        { S7_MLC := "MLC_3aH" }
+        FirstErrorAxis : USInt;
+        FirstErrorSource : USInt;
+        FirstErrorId : Word;
+    END_STRUCT;
+END_TYPE

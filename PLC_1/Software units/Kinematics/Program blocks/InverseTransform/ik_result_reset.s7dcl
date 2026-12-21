@@ -1,0 +1,33 @@
+﻿NAMESPACE Kinematics
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "1.0"
+    }
+    FUNCTION "ik_result_reset" : Void
+        VAR_INPUT
+            lambda : LReal;
+        END_VAR
+        VAR_OUTPUT
+            result : UDT_IKResult;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+              #result.Status := 5;
+              #result.Converged := FALSE;
+              #result.UsedAnalyticSeed := FALSE;
+              #result.AnalyticModelCompatible := FALSE;
+              #result.HitPositionLimit := FALSE;
+              #result.DifferentialSaturated := FALSE;
+              #result.Iterations := 0;
+              #result.PositionError := 1.0E100;
+              #result.OrientationError := 1.0E100;
+              #result.WeightedCost := 1.0E100;
+              #result.VelocityResidual := 0.0;
+              #result.AccelerationResidual := 0.0;
+              #result.FinalLambda := #lambda;
+        END_NETWORK
+    END_FUNCTION
+END_NAMESPACE

@@ -1,0 +1,21 @@
+﻿TYPE
+    { S7_UnitAccess := "Unpublished" }
+    UDT_LeadShine_CmdWord : STRUCT
+        bSwitchOn : Bool;
+        bEnableVoltage : Bool;
+        bQuickStop : Bool;
+        bEnableOperation : Bool;
+        bRTrigNewOpsPPHM : Bool;
+        bEnChgSetImmediate : Bool;
+        bEnRelativePos : Bool;
+        bFaultReset : Bool;
+        bHalt : Bool;
+        bOpsModeSpec9 : Bool;
+        bReserved10 : Bool;
+        bManuSpecf11 : Bool;
+        bEnOnlineSetPt : Bool;
+        bManuSpecf13 : Bool;
+        bManuSpecf14 : Bool;
+        bManuSpecf15 : Bool;
+    END_STRUCT;
+END_TYPE

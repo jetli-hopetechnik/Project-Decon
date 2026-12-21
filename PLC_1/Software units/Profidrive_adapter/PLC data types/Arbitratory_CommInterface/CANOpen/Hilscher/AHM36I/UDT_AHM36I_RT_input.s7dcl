@@ -1,0 +1,17 @@
+﻿NAMESPACE Profidrive_adapter
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_AHM36I_RT_input : STRUCT
+            bControlWordValid : Bool;
+            wG1_STW : Word;
+            bEncoderCommOK : Bool;
+            liMaxDeltaCounts : LInt;
+            bRebaseEncoder : Bool;
+            bRequiredPDOsFresh : Bool;
+            { S7_Setpoint := "False" }
+            zswEncoderInterfaceStatus : PD_ZSW2_ENC;
+            bResetTelegramState : Bool;
+            tSampleAge : Time;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

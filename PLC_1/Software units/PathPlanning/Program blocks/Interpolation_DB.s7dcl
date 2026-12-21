@@ -1,0 +1,46 @@
+﻿NAMESPACE PathPlanning
+    {
+        S7_Optimized := "TRUE";
+        S7_StandardRetain := "FALSE";
+        S7_UnitAccess := "Unpublished";
+        S7_Version := "0.1"
+    }
+    DATA_BLOCK Interpolation_DB
+        VAR
+            bResetFBExecute : Bool;
+            bResetFBRestart : Bool;
+            localInterpolation : UDT_Interpolation;
+        END_VAR
+
+            localInterpolation.tyMovAbsLinear.Input.tyProfileDefinition.PathVelocity := 0.2;
+            localInterpolation.tyMovAbsLinear.Input.tyProfileDefinition.PathAcceleration := 0.1;
+            localInterpolation.tyMovAbsLinear.Input.tyProfileDefinition.PathDeceleration := 0.1;
+            localInterpolation.tyMovAbsLinear.Input.tyProfileDefinition.OrientationVelocity := 0.40433;
+            localInterpolation.tyMovAbsLinear.Input.tyProfileDefinition.OrientationAcceleration := 0.20216;
+            localInterpolation.tyMovAbsLinear.Input.tyProfileDefinition.OrientationDeceleration := 0.20216;
+            localInterpolation.tyMovAbsLinear.Input.uiPreplanSampleSize := 32;
+            localInterpolation.tyMovAbsLinear.Input.a_lrJointStartPosition[0] := -0.909753;
+            localInterpolation.tyMovAbsLinear.Input.a_lrJointStartPosition[1] := -0.89447;
+            localInterpolation.tyMovAbsLinear.Input.a_lrJointStartPosition[2] := 0.59476;
+            localInterpolation.tyMovAbsLinear.Input.a_lrJointStartPosition[3] := 2.08991;
+            localInterpolation.tyMovAbsLinear.Input.a_lrJointStartPosition[4] := 0.29971;
+            localInterpolation.tyMovAbsLinear.Input.a_lrJointStartPosition[5] := -0.909753;
+            localInterpolation.tyMovAbsLinear.Input.a_lrCatersianPosition[0] := 3.5;
+            localInterpolation.tyMovAbsLinear.Input.a_lrCatersianPosition[1] := -4.5;
+            localInterpolation.tyMovAbsLinear.Input.a_lrCatersianPosition[2] := 3.38;
+            localInterpolation.tyKinPlsMovAbsLinear.Input.a_lrGoalPosition[1] := 3.5;
+            localInterpolation.tyKinPlsMovAbsLinear.Input.a_lrGoalPosition[2] := 2.75;
+            localInterpolation.tyKinPlsMovAbsLinear.Input.a_lrGoalPosition[3] := 3.45;
+            localInterpolation.tyKinPlsMovAbsLinear.Input.a_lrGoalPosition[4] := 0.0;
+            localInterpolation.tyKinPlsMovAbsLinear.Input.a_lrGoalPosition[5] := 0.0;
+            localInterpolation.tyKinPlsMovAbsLinear.Input.lrVelocity := -1.0;
+            localInterpolation.tyKinPlsMovAbsLinear.Input.lrAcceleration := -1.0;
+            localInterpolation.tyKinPlsMovAbsLinear.Input.lrDecceleration := -1.0;
+            localInterpolation.tyKinPlsMovAbsLinear.Input.lrJerk := -1.0;
+            localInterpolation.tyKinPlsMovAbsLinear.Input.diDirectionA := 3;
+            localInterpolation.tyKinPlsMovAbsLinear.Input.diCoordSystem := 0;
+            localInterpolation.tyKinPlsMovAbsLinear.Input.diBufferMode := 1;
+            localInterpolation.tyKinPlsMovAbsLinear.Input.diDynamicAdaption := 0;
+
+    END_DATA_BLOCK
+END_NAMESPACE

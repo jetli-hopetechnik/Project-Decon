@@ -1,0 +1,494 @@
+ORGANIZATION_BLOCK "MC_Transformation"
+{ S7_Optimized_Access := 'TRUE' ; Published := 'FALSE' }
+VERSION : 0.2
+   VAR_TEMP
+      P {InstructionName := 'TO_Struct_TransformationParameter_V2'; LibVersion := '1.0'} : REF_TO TO_Struct_TransformationParameter_V2;
+      objectIndex : Int;
+      contextIndex : Int;
+      i : Int;
+      c : Int;
+      units : Array[0..3] of UDInt;
+      unitsValid : Bool;
+      resetRequired : Bool;
+      haveExecutionSeed : Bool;
+      lengthPosToMeter : LReal;
+      lengthVelToMeterPerSec : LReal;
+      lengthVelToPosPerSec : LReal;
+      anglePosToRad : LReal;
+      angleVelToRadPerSec : LReal;
+      positionFactor : Array[0..5] of LReal;
+      velocityFactor : Array[0..5] of LReal;
+      rawPosition : Array[0..5] of LReal;
+      rawVelocity : Array[0..5] of LReal;
+      rawAcceleration : Array[0..5] of LReal;
+      jointPosition : Array[0..5] of LReal;
+      jointVelocity : Array[0..5] of LReal;
+      jointAcceleration : Array[0..5] of LReal;
+      initialJointPosition : Array[0..5] of LReal;
+      cartesianPosition : Array[0..5] of LReal;
+      cartesianVelocity : Array[0..5] of LReal;
+      cartesianAcceleration : Array[0..5] of LReal;
+      settings : Kinematics.UDT_TransformationSettings;
+      solverConfig : Kinematics.UDT_IKSolverConfig;
+      result : Kinematics.UDT_IKResult;
+      lockedAxis : Int;
+      linkConstellation : DWord;
+      transformStatus : DInt;
+      residuals : Array[0..3] of LReal;
+   END_VAR
+
+
+BEGIN
+	#FunctionResult := 0;
+	#objectIndex := -1;
+	#contextIndex := -1;
+	#P ?= #TransformationParameters;
+	IF #P = NULL THEN
+	    #FunctionResult := -1001;
+	    Kinematics.ik_adapter_status(objectIndex := #objectIndex,
+	                                 contextIndex := #contextIndex,
+	                                 status := #FunctionResult);
+	    RETURN;
+	END_IF;
+	(* IF #KinematicsObject = "Robot_Kinematics" THEN
+	    #objectIndex := 0;
+	    #units[0] := "Robot_Kinematics".Units.LengthUnit;
+	    #units[1] := "Robot_Kinematics".Units.LengthVelocityUnit;
+	    #units[2] := "Robot_Kinematics".Units.AngleUnit;
+	    #units[3] := "Robot_Kinematics".Units.AngleVelocityUnit;
+	    ELS *)
+	 IF #KinematicsObject = "Kinematics_testmotor" THEN
+	    #objectIndex := 1;
+	    #units[0] := "Kinematics_testmotor".Units.LengthUnit;
+	    #units[1] := "Kinematics_testmotor".Units.LengthVelocityUnit;
+	    #units[2] := "Kinematics_testmotor".Units.AngleUnit;
+	    #units[3] := "Kinematics_testmotor".Units.AngleVelocityUnit;
+	ELSE
+	    #FunctionResult := -1002;
+	    Kinematics.ik_adapter_status(objectIndex := #objectIndex,
+	                                 contextIndex := #contextIndex,
+	                                 status := #FunctionResult);
+	    RETURN;
+	END_IF;
+	IF (#ExecutionContext <> 0) AND (#ExecutionContext <> 1) THEN
+	    #FunctionResult := -1010;
+	    Kinematics.ik_adapter_status(objectIndex := #objectIndex,
+	                                 contextIndex := #contextIndex,
+	                                 status := #FunctionResult);
+	    RETURN;
+	END_IF;
+	#contextIndex := DINT_TO_INT(#ExecutionContext);
+	IF (#TransformationType <> 0) AND (#TransformationType <> 1) THEN
+	    #FunctionResult := -1003;
+	    Kinematics.ik_adapter_status(objectIndex := #objectIndex,
+	                                 contextIndex := #contextIndex,
+	                                 status := #FunctionResult);
+	    RETURN;
+	END_IF;
+	IF Kinematics.TransformationRuntime.ResetErrors THEN
+	    Kinematics.RobotState_param.di_McTransformationErrorLatched := 0;
+	    Kinematics.TransformationRuntime.ErrorLatched[0] := 0;
+	    Kinematics.TransformationRuntime.ErrorLatched[1] := 0;
+	    Kinematics.TransformationRuntime.ResetErrors := FALSE;
+	END_IF;
+	#settings := Kinematics.TransformationRuntime.Settings[#objectIndex];
+	IF NOT Kinematics.ik_number_valid(value := #settings.AngularAxisScale)
+	    OR NOT Kinematics.ik_number_valid(value := #settings.LinearAxisScale)
+	    OR NOT Kinematics.ik_number_valid(value := #settings.MaxLinearVelocityResidual)
+	    OR NOT Kinematics.ik_number_valid(value := #settings.MaxAngularVelocityResidual)
+	    OR NOT Kinematics.ik_number_valid(value := #settings.MaxLinearAccelerationResidual)
+	    OR NOT Kinematics.ik_number_valid(value := #settings.MaxAngularAccelerationResidual) THEN
+	    #FunctionResult := -1105;
+	    Kinematics.ik_adapter_status(objectIndex := #objectIndex,
+	                                 contextIndex := #contextIndex,
+	                                 status := #FunctionResult);
+	    RETURN;
+	END_IF;
+	IF (#settings.AngularAxisScale <= 1.0E-12) OR (#settings.LinearAxisScale <= 1.0E-12)
+	    OR (#settings.OnlineMaxIterations = 0)
+	    OR (#settings.MaxLinearVelocityResidual < 0.0) OR (#settings.MaxAngularVelocityResidual < 0.0)
+	    OR (#settings.MaxLinearAccelerationResidual < 0.0) OR (#settings.MaxAngularAccelerationResidual < 0.0) THEN
+	    #FunctionResult := -1105;
+	    Kinematics.ik_adapter_status(objectIndex := #objectIndex,
+	                                 contextIndex := #contextIndex,
+	                                 status := #FunctionResult);
+	    RETURN;
+	END_IF;
+	
+	// Every output has its own variable. linearVelToPosPerSec and lengthVelToMeterPerSec
+	// were both bound to #lengthVelToMeterPerSec before, so the velocity factor depended
+	// on the order in which the outputs were copied back (wrong by 1000 for mm, mm/s).
+	Kinematics.KinematicUnitFactors(lengthUnit:=#units[0],
+	                                lengthVelocityUnit:=#units[1],
+	                                angleUnit:=#units[2],
+	                                angleVelocityUnit:=#units[3],
+	                                valid=>#unitsValid,
+	                                linearVelToPosPerSec=>#lengthVelToPosPerSec,
+	                                anglePosToRad=>#anglePosToRad,
+	                                angleVelToRadPerSec=>#angleVelToRadPerSec,
+	                                lengthToMeter=>#lengthPosToMeter,
+	                                lengthVelToMeterPerSec=>#lengthVelToMeterPerSec);
+	
+	
+	IF NOT #unitsValid THEN
+	    #FunctionResult := -1006;
+	    Kinematics.ik_adapter_status(objectIndex := #objectIndex,
+	                                 contextIndex := #contextIndex,
+	                                 status := #FunctionResult);
+	    RETURN;
+	END_IF;
+	FOR #i := 0 TO 5 DO
+	    IF (Kinematics.RobotState_param.Robot_Def[#i].JointType <> 0) AND (Kinematics.RobotState_param.Robot_Def[#i].JointType <> 1) AND (Kinematics.RobotState_param.Robot_Def[#i].JointType <> 2) THEN
+	        #FunctionResult := -1007;
+	        Kinematics.ik_adapter_status(objectIndex := #objectIndex,
+	                                     contextIndex := #contextIndex,
+	                                     status := #FunctionResult);
+	        RETURN;
+	    END_IF;
+	END_FOR;
+	IF NOT Kinematics.ik_model_valid(robotDef := Kinematics.RobotState_param.Robot_Def) THEN
+	    #FunctionResult := -1008;
+	    Kinematics.ik_adapter_status(objectIndex := #objectIndex,
+	                                 contextIndex := #contextIndex,
+	                                 status := #FunctionResult);
+	    RETURN;
+	END_IF;
+	
+	#resetRequired := Kinematics.TransformationRuntime.ResetState[#objectIndex]
+	OR (Kinematics.TransformationRuntime.AppliedRevision[#objectIndex] <> Kinematics.TransformationRuntime.ConfigurationRevision)
+	OR (Kinematics.TransformationRuntime.AppliedSettings[#objectIndex].AngularAxisScale <> #settings.AngularAxisScale)
+	OR (Kinematics.TransformationRuntime.AppliedSettings[#objectIndex].LinearAxisScale <> #settings.LinearAxisScale)
+	OR (Kinematics.TransformationRuntime.AppliedSettings[#objectIndex].HoldJ2 <> #settings.HoldJ2);
+	FOR #i := 0 TO 3 DO
+	    #resetRequired := #resetRequired OR (Kinematics.TransformationRuntime.UnitCode[#objectIndex, #i] <> #units[#i]);
+	END_FOR;
+	IF #resetRequired THEN
+	    FOR #c := 0 TO 1 DO
+	        Kinematics.TransformationRuntime.State[#objectIndex, #c].Initialized := FALSE;
+	    END_FOR;
+	    Kinematics.TransformationRuntime.ResetState[#objectIndex] := FALSE;
+	    Kinematics.TransformationRuntime.AppliedRevision[#objectIndex] := Kinematics.TransformationRuntime.ConfigurationRevision;
+	    Kinematics.TransformationRuntime.AppliedSettings[#objectIndex] := #settings;
+	    FOR #i := 0 TO 3 DO
+	        Kinematics.TransformationRuntime.UnitCode[#objectIndex, #i] := #units[#i];
+	    END_FOR;
+	END_IF;
+	Kinematics.TransformationRuntime.LastObjectIndex := #objectIndex;
+	Kinematics.TransformationRuntime.LastExecutionContext := #contextIndex;
+	FOR #i := 0 TO 5 DO
+	    CASE Kinematics.RobotState_param.Robot_Def[#i].JointType OF
+	        0:
+	            #positionFactor[#i] := 1.0;
+	            #velocityFactor[#i] := 1.0;
+	        1:
+	            #positionFactor[#i] := #anglePosToRad / #settings.AngularAxisScale;
+	            #velocityFactor[#i] := #angleVelToRadPerSec / #settings.AngularAxisScale;
+	        2:
+	            #positionFactor[#i] := #lengthPosToMeter / #settings.LinearAxisScale;
+	            #velocityFactor[#i] := #lengthVelToMeterPerSec / #settings.LinearAxisScale;
+	    END_CASE;
+	END_FOR;
+	
+	
+	IF #TransformationType = 0 THEN
+	    #rawPosition[0] := #P^.AxisData.a1Position;
+	    #rawVelocity[0] := #P^.AxisData.a1Velocity;
+	    #rawAcceleration[0] := #P^.AxisData.a1Acceleration;
+	    #rawPosition[1] := #P^.AxisData.a2Position;
+	    #rawVelocity[1] := #P^.AxisData.a2Velocity;
+	    #rawAcceleration[1] := #P^.AxisData.a2Acceleration;
+	    #rawPosition[2] := #P^.AxisData.a3Position;
+	    #rawVelocity[2] := #P^.AxisData.a3Velocity;
+	    #rawAcceleration[2] := #P^.AxisData.a3Acceleration;
+	    #rawPosition[3] := #P^.AxisData.a4Position;
+	    #rawVelocity[3] := #P^.AxisData.a4Velocity;
+	    #rawAcceleration[3] := #P^.AxisData.a4Acceleration;
+	    #rawPosition[4] := #P^.AxisData.a5Position;
+	    #rawVelocity[4] := #P^.AxisData.a5Velocity;
+	    #rawAcceleration[4] := #P^.AxisData.a5Acceleration;
+	    #rawPosition[5] := #P^.AxisData.a6Position;
+	    #rawVelocity[5] := #P^.AxisData.a6Velocity;
+	    #rawAcceleration[5] := #P^.AxisData.a6Acceleration;
+	    FOR #i := 0 TO 5 DO
+	        IF Kinematics.RobotState_param.Robot_Def[#i].JointType = 0 THEN
+	            #jointPosition[#i] := 0.0;
+	            #jointVelocity[#i] := 0.0;
+	            #jointAcceleration[#i] := 0.0;
+	        ELSE
+	            #jointPosition[#i] := #rawPosition[#i] * #positionFactor[#i];
+	            #jointVelocity[#i] := #rawVelocity[#i] * #velocityFactor[#i];
+	            #jointAcceleration[#i] := #rawAcceleration[#i] * #positionFactor[#i];
+	        END_IF;
+	    END_FOR;
+	    // TEMPORARY WORKAROUND for the issue on linear axis J4 [3] - behaviour unchanged.
+	    // To be removed once AxisData.a4* is trusted. While it is active, note that:
+	    //  - the TO values are used as they are, without #positionFactor/#velocityFactor,
+	    //    so they are only correct if the TO already delivers m, m/s and m/s^2;
+	    //  - they are the live TO values, also for planning queries (ExecutionContext = 1)
+	    //    that ask for a pose other than the current one.
+	    #jointPosition[3] := "Kinematics_testmotor".AxesData.A[4].Position;
+	    #jointVelocity[3] := "Kinematics_testmotor".AxesData.A[4].Velocity;
+	    #jointAcceleration[3] := "Kinematics_testmotor".AxesData.A[4].Acceleration;
+	
+	
+	    Kinematics.CraneTransformForwardStandalone(JointPosition := #jointPosition,
+	                                               JointVelocity := #jointVelocity,
+	                                               JointAcceleration := #jointAcceleration,
+	                                               RobotDef := Kinematics.RobotState_param.Robot_Def,
+	                                               CartesianPosition => #cartesianPosition,
+	                                               CartesianVelocity => #cartesianVelocity,
+	                                               CartesianAcceleration => #cartesianAcceleration,
+	                                               LinkConstellation => #linkConstellation,
+	                                               StatusCode => #transformStatus);
+	    IF #transformStatus <> 0 THEN
+	        #FunctionResult := #transformStatus;
+	        Kinematics.ik_adapter_status(objectIndex := #objectIndex,
+	                                     contextIndex := #contextIndex,
+	                                     status := #FunctionResult);
+	        RETURN;
+	    END_IF;
+	    // Validate all converted values before publishing any field.
+	    FOR #i := 0 TO 5 DO
+	        IF #i < 3 THEN
+	            #cartesianPosition[#i] := #cartesianPosition[#i] / #lengthPosToMeter;
+	            #cartesianVelocity[#i] := #cartesianVelocity[#i] / #lengthVelToMeterPerSec;
+	            #cartesianAcceleration[#i] := #cartesianAcceleration[#i] / #lengthPosToMeter;
+	        ELSE
+	            #cartesianPosition[#i] := #cartesianPosition[#i] / #anglePosToRad;
+	            #cartesianVelocity[#i] := #cartesianVelocity[#i] / #angleVelToRadPerSec;
+	            #cartesianAcceleration[#i] := #cartesianAcceleration[#i] / #anglePosToRad;
+	        END_IF;
+	        IF NOT Kinematics.ik_number_valid(value := #cartesianPosition[#i])
+	            OR NOT Kinematics.ik_number_valid(value := #cartesianVelocity[#i])
+	            OR NOT Kinematics.ik_number_valid(value := #cartesianAcceleration[#i]) THEN
+	            #FunctionResult := -1009;
+	            Kinematics.ik_adapter_status(objectIndex := #objectIndex,
+	                                         contextIndex := #contextIndex,
+	                                         status := #FunctionResult);
+	            RETURN;
+	        END_IF;
+	    END_FOR;
+	    #P^.CartesianData.xPosition := #cartesianPosition[0];
+	    #P^.CartesianData.xVelocity := #cartesianVelocity[0];
+	    #P^.CartesianData.xAcceleration := #cartesianAcceleration[0];
+	    #P^.CartesianData.yPosition := #cartesianPosition[1];
+	    #P^.CartesianData.yVelocity := #cartesianVelocity[1];
+	    #P^.CartesianData.yAcceleration := #cartesianAcceleration[1];
+	    #P^.CartesianData.zPosition := #cartesianPosition[2];
+	    #P^.CartesianData.zVelocity := #cartesianVelocity[2];
+	    #P^.CartesianData.zAcceleration := #cartesianAcceleration[2];
+	    #P^.CartesianData.aPosition := #cartesianPosition[3];
+	    #P^.CartesianData.aVelocity := #cartesianVelocity[3];
+	    #P^.CartesianData.aAcceleration := #cartesianAcceleration[3];
+	    #P^.CartesianData.bPosition := #cartesianPosition[4];
+	    #P^.CartesianData.bVelocity := #cartesianVelocity[4];
+	    #P^.CartesianData.bAcceleration := #cartesianAcceleration[4];
+	    #P^.CartesianData.cPosition := #cartesianPosition[5];
+	    #P^.CartesianData.cVelocity := #cartesianVelocity[5];
+	    #P^.CartesianData.cAcceleration := #cartesianAcceleration[5];
+	    #P^.CartesianData.LinkConstellation := #linkConstellation;
+	    Kinematics.ik_result_reset(lambda := 0.0,
+	                               result => #result);
+	    #result.Status := 0;
+	    #result.Converged := TRUE;
+	    #result.PositionError := 0.0;
+	    #result.OrientationError := 0.0;
+	    #result.WeightedCost := 0.0;
+	    // The first valid execution FK may initialize a stream. Later FK queries
+	    // cannot overwrite its last accepted inverse setpoint.
+	    IF (#contextIndex = 0) AND NOT Kinematics.TransformationRuntime.State[#objectIndex, 0].Initialized THEN
+	        Kinematics.TransformationRuntime.State[#objectIndex, 0].Initialized := TRUE;
+	        Kinematics.TransformationRuntime.State[#objectIndex, 0].LastPosition := #jointPosition;
+	        Kinematics.TransformationRuntime.State[#objectIndex, 0].LastVelocity := #jointVelocity;
+	        Kinematics.TransformationRuntime.State[#objectIndex, 0].LastAcceleration := #jointAcceleration;
+	        Kinematics.TransformationRuntime.State[#objectIndex, 0].LastResult := #result;
+	    END_IF;
+	    FOR #i := 0 TO 3 DO
+	        Kinematics.TransformationRuntime.LastPhysicalResidual[#objectIndex, #contextIndex, #i] := 0.0;
+	    END_FOR;
+	ELSE
+	    // This implementation defines constellation zero only.
+	    IF #P^.CartesianData.LinkConstellation <> DWORD#0 THEN
+	        #FunctionResult := -1011;
+	        Kinematics.ik_adapter_status(objectIndex := #objectIndex,
+	                                     contextIndex := #contextIndex,
+	                                     status := #FunctionResult);
+	        RETURN;
+	    END_IF;
+	    #cartesianPosition[0] := #P^.CartesianData.xPosition;
+	    #cartesianVelocity[0] := #P^.CartesianData.xVelocity;
+	    #cartesianAcceleration[0] := #P^.CartesianData.xAcceleration;
+	    #cartesianPosition[1] := #P^.CartesianData.yPosition;
+	    #cartesianVelocity[1] := #P^.CartesianData.yVelocity;
+	    #cartesianAcceleration[1] := #P^.CartesianData.yAcceleration;
+	    #cartesianPosition[2] := #P^.CartesianData.zPosition;
+	    #cartesianVelocity[2] := #P^.CartesianData.zVelocity;
+	    #cartesianAcceleration[2] := #P^.CartesianData.zAcceleration;
+	    #cartesianPosition[3] := #P^.CartesianData.aPosition;
+	    #cartesianVelocity[3] := #P^.CartesianData.aVelocity;
+	    #cartesianAcceleration[3] := #P^.CartesianData.aAcceleration;
+	    #cartesianPosition[4] := #P^.CartesianData.bPosition;
+	    #cartesianVelocity[4] := #P^.CartesianData.bVelocity;
+	    #cartesianAcceleration[4] := #P^.CartesianData.bAcceleration;
+	    #cartesianPosition[5] := #P^.CartesianData.cPosition;
+	    #cartesianVelocity[5] := #P^.CartesianData.cVelocity;
+	    #cartesianAcceleration[5] := #P^.CartesianData.cAcceleration;
+	    FOR #i := 0 TO 5 DO
+	        IF #i < 3 THEN
+	            #cartesianPosition[#i] := #cartesianPosition[#i] * #lengthPosToMeter;
+	            #cartesianVelocity[#i] := #cartesianVelocity[#i] * #lengthVelToMeterPerSec;
+	            #cartesianAcceleration[#i] := #cartesianAcceleration[#i] * #lengthPosToMeter;
+	        ELSE
+	            #cartesianPosition[#i] := #cartesianPosition[#i] * #anglePosToRad;
+	            #cartesianVelocity[#i] := #cartesianVelocity[#i] * #angleVelToRadPerSec;
+	            #cartesianAcceleration[#i] := #cartesianAcceleration[#i] * #anglePosToRad;
+	        END_IF;
+	    END_FOR;
+	    // Planning always starts from the execution anchor, never the previous
+	    // planning query. Planning results cannot alter the execution cache.
+	    #haveExecutionSeed := Kinematics.TransformationRuntime.State[#objectIndex, 0].Initialized;
+	    FOR #i := 0 TO 5 DO
+	        IF #haveExecutionSeed THEN
+	            #initialJointPosition[#i] := Kinematics.TransformationRuntime.State[#objectIndex, 0].LastPosition[#i];
+	            IF Kinematics.RobotState_param.IK_Axis[#i].LimitsEnabled AND NOT Kinematics.RobotState_param.IK_Axis[#i].Continuous THEN
+	                IF (#initialJointPosition[#i] < Kinematics.RobotState_param.IK_Axis[#i].MinPosition - 1.0E-10)
+	                    OR (#initialJointPosition[#i] > Kinematics.RobotState_param.IK_Axis[#i].MaxPosition + 1.0E-10) THEN
+	                    #FunctionResult := -1102;
+	                    Kinematics.ik_adapter_status(objectIndex := #objectIndex,
+	                                                 contextIndex := #contextIndex,
+	                                                 status := #FunctionResult);
+	                    RETURN;
+	                END_IF;
+	            END_IF;
+	        ELSE
+	            #initialJointPosition[#i] := Kinematics.RobotState_param.IK_Axis[#i].PreferredPosition;
+	        END_IF;
+	    END_FOR;
+	    #lockedAxis := -1;
+	    IF #settings.HoldJ2 THEN
+	        IF NOT Kinematics.ik_crane_model_compatible(robotDef := Kinematics.RobotState_param.Robot_Def,
+	                                                        structuralTolerance := Kinematics.RobotState_param.IK_Config.StructuralTolerance) THEN
+	            #FunctionResult := -1105;
+	            Kinematics.ik_adapter_status(objectIndex := #objectIndex,
+	                                         contextIndex := #contextIndex,
+	                                         status := #FunctionResult);
+	            RETURN;
+	        END_IF;
+	        #lockedAxis := 1;
+	    END_IF;
+	    #solverConfig := Kinematics.RobotState_param.IK_Config;
+	    #solverConfig.MaxIterations := MIN(IN1 := #solverConfig.MaxIterations, IN2 := #settings.OnlineMaxIterations);
+	    #solverConfig.MaxBacktracks := MIN(IN1 := #solverConfig.MaxBacktracks, IN2 := #settings.OnlineMaxBacktracks);
+	    // No sampled posture re-selection within an initialized stream.
+	    IF #haveExecutionSeed THEN
+	        #solverConfig.UseAnalyticSeed := FALSE;
+	    END_IF;
+	    Kinematics.CraneTransformInverseOptimized(CartesianPosition := #cartesianPosition,
+	                                              CartesianVelocity := #cartesianVelocity,
+	                                              CartesianAcceleration := #cartesianAcceleration,
+	                                              InitialJointPosition := #initialJointPosition,
+	                                              RobotDef := Kinematics.RobotState_param.Robot_Def,
+	                                              AxisConfig := Kinematics.RobotState_param.IK_Axis,
+	                                              SolverConfig := #solverConfig,
+	                                              LockedAxis := #lockedAxis,
+	                                              JointPosition => #jointPosition,
+	                                              JointVelocity => #jointVelocity,
+	                                              JointAcceleration => #jointAcceleration,
+	                                              IKResult => #result,
+	                                              StatusCode => #transformStatus,
+	                                              PhysicalResidual => #residuals);
+	    Kinematics.RobotState_param.IK_State.LastResult := #result;
+	    FOR #i := 0 TO 3 DO
+	        Kinematics.TransformationRuntime.LastPhysicalResidual[#objectIndex, #contextIndex, #i] := #residuals[#i];
+	    END_FOR;
+	    IF #transformStatus <> 0 THEN
+	        #FunctionResult := #transformStatus;
+	        Kinematics.ik_adapter_status(objectIndex := #objectIndex,
+	                                     contextIndex := #contextIndex,
+	                                     status := #FunctionResult);
+	        RETURN;
+	    END_IF;
+	    IF (#residuals[0] > #settings.MaxLinearVelocityResidual) OR (#residuals[1] > #settings.MaxAngularVelocityResidual) THEN
+	        #result.Status := 6;
+	        #result.Converged := FALSE;
+	        Kinematics.RobotState_param.IK_State.LastResult := #result;
+	        #FunctionResult := -1106;
+	        Kinematics.ik_adapter_status(objectIndex := #objectIndex,
+	                                     contextIndex := #contextIndex,
+	                                     status := #FunctionResult);
+	        RETURN;
+	    END_IF;
+	    IF (#residuals[2] > #settings.MaxLinearAccelerationResidual) OR (#residuals[3] > #settings.MaxAngularAccelerationResidual) THEN
+	        #result.Status := 7;
+	        #result.Converged := FALSE;
+	        Kinematics.RobotState_param.IK_State.LastResult := #result;
+	        #FunctionResult := -1107;
+	        Kinematics.ik_adapter_status(objectIndex := #objectIndex,
+	                                     contextIndex := #contextIndex,
+	                                     status := #FunctionResult);
+	        RETURN;
+	    END_IF;
+	    FOR #i := 0 TO 5 DO
+	        #rawPosition[#i] := #jointPosition[#i] / #positionFactor[#i];
+	        #rawVelocity[#i] := #jointVelocity[#i] / #velocityFactor[#i];
+	        #rawAcceleration[#i] := #jointAcceleration[#i] / #positionFactor[#i];
+	        IF NOT Kinematics.ik_number_valid(value := #rawPosition[#i])
+	            OR NOT Kinematics.ik_number_valid(value := #rawVelocity[#i])
+	            OR NOT Kinematics.ik_number_valid(value := #rawAcceleration[#i]) THEN
+	            #FunctionResult := -1009;
+	            Kinematics.ik_adapter_status(objectIndex := #objectIndex,
+	                                         contextIndex := #contextIndex,
+	                                         status := #FunctionResult);
+	            RETURN;
+	        END_IF;
+	    END_FOR;
+	    #P^.AxisData.a1Position := #rawPosition[0];
+	    #P^.AxisData.a1Velocity := #rawVelocity[0];
+	    #P^.AxisData.a1Acceleration := #rawAcceleration[0];
+	    #P^.AxisData.a2Position := #rawPosition[1];
+	    #P^.AxisData.a2Velocity := #rawVelocity[1];
+	    #P^.AxisData.a2Acceleration := #rawAcceleration[1];
+	    #P^.AxisData.a3Position := #rawPosition[2];
+	    #P^.AxisData.a3Velocity := #rawVelocity[2];
+	    #P^.AxisData.a3Acceleration := #rawAcceleration[2];
+	    #P^.AxisData.a4Position := #rawPosition[3];
+	    #P^.AxisData.a4Velocity := #rawVelocity[3];
+	    #P^.AxisData.a4Acceleration := #rawAcceleration[3];
+	    #P^.AxisData.a5Position := #rawPosition[4];
+	    #P^.AxisData.a5Velocity := #rawVelocity[4];
+	    #P^.AxisData.a5Acceleration := #rawAcceleration[4];
+	    #P^.AxisData.a6Position := #rawPosition[5];
+	    #P^.AxisData.a6Velocity := #rawVelocity[5];
+	    #P^.AxisData.a6Acceleration := #rawAcceleration[5];
+	
+	
+	
+	    // Commit the context's accepted result only after every check passed.
+	    Kinematics.TransformationRuntime.State[#objectIndex, #contextIndex].Initialized := TRUE;
+	    Kinematics.TransformationRuntime.State[#objectIndex, #contextIndex].LastPosition := #jointPosition;
+	    Kinematics.TransformationRuntime.State[#objectIndex, #contextIndex].LastVelocity := #jointVelocity;
+	    Kinematics.TransformationRuntime.State[#objectIndex, #contextIndex].LastAcceleration := #jointAcceleration;
+	    Kinematics.TransformationRuntime.State[#objectIndex, #contextIndex].LastResult := #result;
+	END_IF;
+	// Legacy fields are explicitly diagnostic snapshots, not the warm-start source.
+	Kinematics.RobotState_param.IK_State.Initialized := TRUE;
+	Kinematics.RobotState_param.IK_State.LastPosition := #jointPosition;
+	Kinematics.RobotState_param.IK_State.LastVelocity := #jointVelocity;
+	Kinematics.RobotState_param.IK_State.LastAcceleration := #jointAcceleration;
+	Kinematics.RobotState_param.IK_State.LastResult := #result;
+	FOR #i := 0 TO 5 DO
+	    IF Kinematics.RobotState_param.Robot_Def[#i].JointType = 1 THEN
+	        Kinematics.RobotState_param.jointsPos[#i] := #jointPosition[#i] / #anglePosToRad;
+	        Kinematics.RobotState_param.jointsVel[#i] := #jointVelocity[#i] / #angleVelToRadPerSec;
+	        Kinematics.RobotState_param.jointsAcc[#i] := #jointAcceleration[#i] / #anglePosToRad;
+	    ELSE
+	        Kinematics.RobotState_param.jointsPos[#i] := #jointPosition[#i] / #lengthPosToMeter;
+	        Kinematics.RobotState_param.jointsVel[#i] := #jointVelocity[#i] / #lengthVelToMeterPerSec;
+	        Kinematics.RobotState_param.jointsAcc[#i] := #jointAcceleration[#i] / #lengthPosToMeter;
+	    END_IF;
+	END_FOR;
+	Kinematics.ik_adapter_status(objectIndex := #objectIndex,
+	                             contextIndex := #contextIndex,
+	                             status := 0);
+END_ORGANIZATION_BLOCK
+

@@ -1,0 +1,274 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_Version := "0.1"
+}
+ORGANIZATION_BLOCK "Main"
+    VAR CONSTANT
+        "pi" : LReal := 3.14159265359;
+    END_VAR
+
+    { S7_Language := "SCL" }
+    NETWORK
+        (* "FB_TestMotorAbsolute_DB"(PositioningAxis := "testmotor3",
+                                  EnableAxis := "Test_motor".testmotor_movabs.Command.EnableAxis,
+                                  ResetCommand := "Test_motor".testmotor_movabs.Command.ResetCommand,
+                                  Reset2 := "Test_motor".testmotor_movabs.Command.Restart2,
+                                  HomeCommand := "Test_motor".testmotor_movabs.Command.Executehome,
+                                  HomePosition := "Test_motor".testmotor_movabs.Command.HomePosition,
+                                  MoveAbsoluteCommand := "Test_motor".testmotor_movabs.Command.MoveAbsoluteCommand,
+                                  Position := "Test_motor".testmotor_movabs.Command.Position,
+                                  Velocity := "Test_motor".testmotor_movabs.Command.Velocity,
+                                  Acceleration := "Test_motor".testmotor_movabs.Command.Acceleration,
+                                  Deceleration := "Test_motor".testmotor_movabs.Command.Deceleration,
+                                  Jerk := "Test_motor".testmotor_movabs.Command.Jerk,
+                                  Direction := "Test_motor".testmotor_movabs.Command.Direction,
+                                  StartMode := "Test_motor".testmotor_movabs.Command.StartMode,
+                                  StopMode := "Test_motor".testmotor_movabs.Command.StopMode,
+                                  AxisPowered => "Test_motor".testmotor_movabs.Status.AxisPowered,
+                                  AxisHomed => "Test_motor".testmotor_movabs.Status.AxisHomed,
+                                  ReadyForMove => "Test_motor".testmotor_movabs.Status.ReadyForMove,
+                                  Busy => "Test_motor".testmotor_movabs.Status.Busy,
+                                  ResetDone => "Test_motor".testmotor_movabs.Status.ResetDone,
+                                  MoveWaiting => "Test_motor".testmotor_movabs.Status.MoveWaiting,
+                                  MoveDone => "Test_motor".testmotor_movabs.Status.MoveDone,
+                                  MoveBusy => "Test_motor".testmotor_movabs.Status.Busy,
+                                  CommandAborted => "Test_motor".testmotor_movabs.Status.CommandAborted,
+                                  Error => "Test_motor".testmotor_movabs.Status.Error,
+                                  ErrorSource => "Test_motor".testmotor_movabs.Status.ErrorSource,
+                                  ErrorId => "Test_motor".testmotor_movabs.Status.ErrorId
+        ); *)
+        
+        (* "FB_TestMotorAbsolute_DB_S200_1"(PositioningAxis := "testmotor1",
+                                         EnableAxis := "Testmotor_S200".motor1.Command.EnableAxis,
+                                         ResetCommand := "Testmotor_S200".motor1.Command.ResetCommand,
+                                         Reset2 := "Testmotor_S200".motor1.Command.Restart2,
+                                         HomeCommand := "Testmotor_S200".motor1.Command.Executehome,
+                                         HomePosition := "Testmotor_S200".motor1.Command.HomePosition,
+                                         MoveAbsoluteCommand := "Testmotor_S200".motor1.MoveAbsoluteCommand,
+                                         Position := "Testmotor_S200".motor1.Command.Position,
+                                         Velocity := "Testmotor_S200".motor1.Command.Velocity,
+                                         Acceleration := "Testmotor_S200".motor1.Command.Acceleration,
+                                         Deceleration := "Testmotor_S200".motor1.Command.Deceleration,
+                                         Jerk := "Testmotor_S200".motor1.Command.Jerk,
+                                         Direction := "Testmotor_S200".motor1.Command.Direction,
+                                         StartMode := "Testmotor_S200".motor1.Command.StartMode,
+                                         StopMode := "Testmotor_S200".motor1.Command.StopMode,
+                                         AxisPowered => "Testmotor_S200".motor1.Status.AxisPowered,
+                                         AxisHomed => "Testmotor_S200".motor1.Status.AxisHomed,
+                                         ReadyForMove => "Testmotor_S200".motor1.Status.ReadyForMove,
+                                         Busy => "Testmotor_S200".motor1.Status.Busy,
+                                         ResetDone => "Testmotor_S200".motor1.Status.ResetDone,
+                                         MoveWaiting => "Testmotor_S200".motor1.Status.MoveWaiting,
+                                         MoveDone => "Testmotor_S200".motor1.Status.MoveDone,
+                                         MoveBusy => "Testmotor_S200".motor1.Status.Busy,
+                                         CommandAborted => "Testmotor_S200".motor1.Status.CommandAborted,
+                                         Error => "Testmotor_S200".motor1.Status.Error,
+                                         ErrorSource => "Testmotor_S200".motor1.Status.ErrorSource,
+                                         ErrorId => "Testmotor_S200".motor1.Status.ErrorId);
+        *)
+        
+        
+        (* "FB_S200MoveAbsoluteSingleExecute_DB"(Execute := "SINAMICS".motor1.MoveAbsolute.Command.MoveAbsoluteCommand,
+                                              EnablePermission := "SINAMICS".motor1.MoveAbsolute.Command.EnableAxis,
+                                              Position := "SINAMICS".motor1.MoveAbsolute.Command.Position,
+                                              Velocity := "SINAMICS".motor1.MoveAbsolute.Command.Velocity,
+                                              Acceleration := "SINAMICS".motor1.MoveAbsolute.Command.Acceleration,
+                                              Deceleration := "SINAMICS".motor1.MoveAbsolute.Command.Deceleration,
+                                              Jerk := "SINAMICS".motor1.MoveAbsolute.Command.Jerk,
+                                              Direction := "SINAMICS".motor1.MoveAbsolute.Command.Direction,
+                                              StartMode := "SINAMICS".motor1.MoveAbsolute.Command.StartMode,
+                                              StopMode := "SINAMICS".motor1.MoveAbsolute.Command.StopMode,
+                                              AutoReset := "SINAMICS".motor1.MoveAbsolute.Command.ResetCommand,
+                                              AutoHome := "SINAMICS".motor1.MoveAbsolute.Command.Executehome,
+                                              HomePosition := "SINAMICS".motor1.MoveAbsolute.Command.HomePosition,
+                                              HomeMode := 7,
+                                              AllowCoordinateRebase := FALSE,
+                                              AxisPowered => "SINAMICS".motor1.MoveAbsolute.Status.AxisPowered,
+                                              AxisHomed =>  "SINAMICS".motor1.MoveAbsolute.Status.AxisHomed,
+                                              ReadyForMove =>  "SINAMICS".motor1.MoveAbsolute.Status.ReadyForMove,
+                                              //ReferenceRequired => Home"Testmotor_S200".motor1.Status.,
+                                              Busy => "SINAMICS".motor1.MoveAbsolute.Status.ReadyForMove,
+                                              MoveWaiting => "SINAMICS".motor1.MoveAbsolute.Status.MoveWaiting,
+                                              MoveBusy => "SINAMICS".motor1.MoveAbsolute.Status.Busy,
+                                              Done => "SINAMICS".motor1.MoveAbsolute.Status.MoveDone,
+                                              CommandAborted => "SINAMICS".motor1.MoveAbsolute.Status.CommandAborted,
+                                              Error => "SINAMICS".motor1.MoveAbsolute.Status.Error,
+                                              ErrorSource => "SINAMICS".motor1.MoveAbsolute.Status.ErrorSource,
+                                              ErrorId => "SINAMICS".motor1.MoveAbsolute.Status.ErrorId,
+                                              //State => Home"Testmotor_S200".motor1.Status.,
+                                              //AxisFaultActive => _bool_out_,
+                                              //AxisFaultId => Word,
+                                              PositioningAxis := "testmotor1"
+        ); *)
+        
+        (* "SINAMICS".motor1.MotionInPosition.Command.Position := "TestInterpolation".JointPosition[0];
+        "SINAMICS".motor1.MotionInPosition.Command.Velocity := "TestInterpolation".JointVelocity[0];
+        "SINAMICS".motor1.MotionInPosition.Command.Acceleration := "TestInterpolation".JointAcceleration[0];
+        
+        "FB_S200MotionInPositionSingleExecute_DB"(Cmd:="SINAMICS".motor1.MotionInPosition.Command,
+                                                      Status=>"SINAMICS".motor1.MotionInPosition.Status,
+                                                      PositioningAxis:="testmotor1");
+        
+        *)
+         
+        
+        (* "FB_TestMotorAbsolute_DB_S200_2"(PositioningAxis := "testmotor2",
+                                         EnableAxis := "Testmotor_S200".motor2.Command.EnableAxis,
+                                         ResetCommand := "Testmotor_S200".motor2.Command.ResetCommand,
+                                         Reset2 := "Testmotor_S200".motor2.Command.Restart2,
+                                         HomeCommand := "Testmotor_S200".motor2.Command.Executehome,
+                                         HomePosition := "Testmotor_S200".motor2.Command.HomePosition,
+                                         MoveAbsoluteCommand := "Testmotor_S200".motor2.MoveAbsoluteCommand,
+                                         Position := "Testmotor_S200".motor2.Command.Position,
+                                         Velocity := "Testmotor_S200".motor2.Command.Velocity,
+                                         Acceleration := "Testmotor_S200".motor2.Command.Acceleration,
+                                         Deceleration := "Testmotor_S200".motor2.Command.Deceleration,
+                                         Jerk := "Testmotor_S200".motor2.Command.Jerk,
+                                         Direction := "Testmotor_S200".motor2.Command.Direction,
+                                         StartMode := "Testmotor_S200".motor2.Command.StartMode,
+                                         StopMode := "Testmotor_S200".motor2.Command.StopMode,
+                                         AxisPowered => "Testmotor_S200".motor2.Status.AxisPowered,
+                                         AxisHomed => "Testmotor_S200".motor2.Status.AxisHomed,
+                                         ReadyForMove => "Testmotor_S200".motor2.Status.ReadyForMove,
+                                         Busy => "Testmotor_S200".motor2.Status.Busy,
+                                         ResetDone => "Testmotor_S200".motor2.Status.ResetDone,
+                                         MoveWaiting => "Testmotor_S200".motor2.Status.MoveWaiting,
+                                         MoveDone => "Testmotor_S200".motor2.Status.MoveDone,
+                                         MoveBusy => "Testmotor_S200".motor2.Status.Busy,
+                                         CommandAborted => "Testmotor_S200".motor2.Status.CommandAborted,
+                                         Error => "Testmotor_S200".motor2.Status.Error,
+                                         ErrorSource => "Testmotor_S200".motor2.Status.ErrorSource,
+                                         ErrorId => "Testmotor_S200".motor2.Status.ErrorId); *)
+        
+        (* IF "TestIK".#bTestIK THEN
+        (*    "ik_solve_position"(targetPosition := "TestIK".targetPos,
+                                targetRotation := "TestIK".targetOrient,
+                                initialJointPosition := "RobotState_param".jointsPos,
+                                robotDef := "RobotState_param".Robot_Def,
+                                axisConfig := "RobotState_param".IK_Axis,
+                                solverConfig := "RobotState_param".IK_Config,
+                                jointPosition => "TestIK".jointoutput,
+                                result => "TestIK".IKResult);
+            
+            "tf_fowardtransform_pos"(JointPos:="TestIK".jointoutput,
+                                     robot_def:="RobotState_param".Robot_Def,
+                                     tf_Series=>"TestIK".tf_Series,
+                                     joint_axisdirKCS=>#dummyKCSAxis); *)
+            ;
+            
+            "MC_INVERSEKINEMATICSTRANSFORMATION_DB"(AxesGroup := "Robot_Kinematics",
+                                                    Enable := "TestInverseKinematic".Enable,
+                                                    Position := "TestInverseKinematic".CartesianPosition,
+                                                    Velocity := "TestInverseKinematic".CartesianVelocity,
+                                                    Acceleration := "TestInverseKinematic".CartesianAcceleration,
+                                                    CoordSystem := "TestInverseKinematic".CordinateSystem,
+                                                    LinkConstellation := "TestInverseKinematic".LinkConstellation,
+                                                    AxesCoordSystem := "TestInverseKinematic".AxesCoordinateSystem,
+                                                    TurnJoint := "TestInverseKinematic".TurnJoint,
+                                                    Valid => "TestInverseKinematic".Valid,
+                                                    Busy => "TestInverseKinematic".Busy,
+                                                    Error => "TestInverseKinematic".Error,
+                                                    ErrorId => "TestInverseKinematic".ErrorId,
+                                                    AxesPosition => "TestInverseKinematic".AxesPosition,
+                                                    AxesVelocity => "TestInverseKinematic".AxesVelocity,
+                                                    AxesAcceleration => "TestInverseKinematic".AxesAcceleration);
+            
+            "MC_KINEMATICSTRANSFORMATION_DB"(AxesGroup := "Robot_Kinematics",
+                                             Enable := "TestFowardKinematic".Enable,
+                                             AxesPosition := "TestInverseKinematic".AxesPosition,
+                                             AxesVelocity := "TestInverseKinematic".AxesVelocity,
+                                             AxesAcceleration := "TestInverseKinematic".AxesAcceleration,
+                                             CoordSystem := "TestFowardKinematic".CordinateSystem,
+                                             AxesCoordSystem := "TestFowardKinematic".AxesCoordinateSystem,
+                                             Valid => "TestFowardKinematic".Valid,
+                                             Busy => "TestFowardKinematic".Busy,
+                                             Error => "TestFowardKinematic".Error,
+                                             ErrorId => "TestFowardKinematic".ErrorId,
+                                             Position => "TestFowardKinematic".AxesPosition,
+                                             Velocity => "TestFowardKinematic".AxesVelocity,
+                                             Acceleration => "TestFowardKinematic".AxesAcceleration,
+                                             LinkConstellation => "TestFowardKinematic".LinkConstellation
+                                             
+            );
+            IF "TestInverseKinematic".Valid OR
+                "TestInverseKinematic".Error OR
+                "TestFowardKinematic".Valid OR
+                "TestFowardKinematic".Error THEN
+                "TestIK".#bTestIK := FALSE;
+            END_IF;
+            
+        END_IF; *)
+        (*
+        IF "TestKinematic".#bTestIK THEN
+            "CraneTransformInverseStandalone"(CartesianPosition:="TestInverseKinematic".CartesianPosition,
+                                              CartesianVelocity:="TestInverseKinematic".CartesianVelocity,
+                                              CartesianAcceleration:="TestInverseKinematic".CartesianAcceleration,
+                                          InitialJointPosition:= "TestInverseKinematic".InitialJointPosition,
+                                                    RobotDef := "RobotState_param".Robot_Def,
+                                                    AxisConfig := "RobotState_param".IK_Axis,
+                                                    SolverConfig := "RobotState_param".IK_Config,
+                                                    JointPosition=>"TestInverseKinematic".AxesPosition,
+                                                    JointVelocity=>"TestInverseKinematic".AxesVelocity,
+                                                    JointAcceleration=>"TestInverseKinematic".AxesAcceleration,
+                                                    IKResult=>"TestKinematic".IKResult,
+                                                    StatusCode=>"TestInverseKinematic".Statuscode);
+                  //"TestKinematic".#bTestIK := FALSE;
+                  
+        END_IF;
+          IF "TestKinematic".bTestKInematic THEN
+              "CraneTransformForwardStandalone"(JointPosition := "TestInverseKinematic".AxesPosition,
+                                                JointVelocity := "TestInverseKinematic".AxesVelocity,
+                                                JointAcceleration := "TestInverseKinematic".AxesAcceleration,
+                                                RobotDef := "RobotState_param".Robot_Def,
+                                                CartesianPosition => "TestFowardKinematic".CartesianPosition,
+                                                CartesianVelocity => "TestFowardKinematic".CartesianVelocity,
+                                                CartesianAcceleration => "TestFowardKinematic".CartesianAcceleration,
+                                                LinkConstellation => "TestFowardKinematic".LinkConstellation,
+                                                StatusCode => "TestFowardKinematic".Statuscode);
+              
+              
+              "TestKinematic".bTestKInematic := FALSE;
+          END_IF; *)
+        
+        
+        
+        "MC_POWER_DB_1"(Axis := _.testmotor3,
+                        Enable := "testEnablemotor".EnableDummyAxis,
+                      StartMode := 1,
+                      StopMode := 2
+        );
+        "MC_POWER_DB_2"(Axis := _.testmotor4,
+                        Enable := "testEnablemotor".EnableDummyAxis,
+                      StartMode := 1,
+                      StopMode := 2
+        );
+        "MC_POWER_DB_3"(Axis := _.testmotor5,
+                        Enable := "testEnablemotor".EnableDummyAxis,
+                      StartMode := 1,
+                      StopMode := 2
+        );
+        "MC_POWER_DB_4"(Axis := _.testmotor6,
+                        Enable := "testEnablemotor".EnableDummyAxis,
+                      StartMode := 1,
+                      StopMode := 2
+        );
+        
+        "MC_POWER_DB_5"(Axis := _.testmotor1,
+                        Enable := "testEnablemotor".EnableDummyAxis,
+                        StartMode := 1,
+                        StopMode := 2
+        );
+        
+        "MC_POWER_DB_6"(Axis := _.testmotor2,
+                        Enable := "testEnablemotor".EnableDummyAxis,
+                        StartMode := 1,
+                        StopMode := 2
+        );
+        
+        
+        
+          
+        
+    END_NETWORK
+END_ORGANIZATION_BLOCK

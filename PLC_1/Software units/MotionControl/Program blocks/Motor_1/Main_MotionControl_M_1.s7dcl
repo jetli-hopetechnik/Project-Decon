@@ -1,0 +1,706 @@
+﻿NAMESPACE MotionControl
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Unpublished";
+        S7_Version := "0.1"
+    }
+    ORGANIZATION_BLOCK "Main_MotionControl_M_1"
+        { S7_Language := "SCL" }
+        NETWORK
+            REGION Input
+                // Statement section REGION
+                _.MotionControl.DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.SetpointValid := 
+                "_".Linker.DB_Interface.MtCtrl_PathPlanner.PP_To_MC.bCyclicPlannerOutputValid;
+                
+                _.MotionControl.DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.StreamRelease :=
+                _.Linker.DB_Interface.MtCtrl_PathPlanner.PP_To_MC.bCyclicPlannerStartStreaming;
+                
+                
+                _.MotionControl.DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.ProfileDone :=
+                _.Linker.DB_Interface.MtCtrl_PathPlanner.PP_To_MC.bCylicPlannerProfileDone;
+                
+                _.MotionControl.DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.ProfileError :=
+                _.Linker.DB_Interface.MtCtrl_PathPlanner.PP_To_MC.bCylicPlannerProfileError;
+                
+                _.MotionControl.DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.ProfileErrorId :=
+                DINT_TO_WORD(_.Linker.DB_Interface.MtCtrl_PathPlanner.PP_To_MC.diCylicPlannerProfileErrorId);
+                //input realtime setting
+                _.MotionControl.DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.Position :=
+                _.Linker.DB_Interface.MtCtrl_PathPlanner.PP_To_MC.a_lrPosition[0];
+                _.MotionControl.DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.Velocity :=
+                _.Linker.DB_Interface.MtCtrl_PathPlanner.PP_To_MC.a_lrVelocity[0];
+                _.MotionControl.DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.Acceleration :=
+                _.Linker.DB_Interface.MtCtrl_PathPlanner.PP_To_MC.a_lrAcceleration[0];
+                
+            END_REGION
+            
+            
+            REGION Main
+                // Statement section REGION
+                
+                IF DB_M_1.localMotionControl.Output.eStat <> DB_M_1.localMotionControl.Input.eAct
+                    AND (DB_M_1.localMotionControl.Output.eStatus <> _.eStatus#Busy
+                    OR DB_M_1.localMotionControl.Input.eAct = _.eActionMotionControl#eActionMotionControlIdle)
+                THEN
+                    // Statement section IF
+                    DB_M_1.localMotionControl.Output.eStat := DB_M_1.localMotionControl.Input.eAct;
+                END_IF;
+                
+                
+                CASE DB_M_1.localMotionControl.Output.eStat OF
+                    _.eActionMotionControl#eActionMotionControlIdle:  // Statement section case 1
+                        
+                        FB_MoveAbsoluteSingleExecute_DB_1(
+                                                          Execute :=
+                                                          FALSE,
+                                                          EnablePermission :=
+                                                          FALSE,
+                                                          Position :=
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Command.Position,
+                                                          Velocity :=
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Command.Velocity,
+                                                          Acceleration :=
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Command.Acceleration,
+                                                          Deceleration :=
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Command.Deceleration,
+                                                          Jerk :=
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Command.Jerk,
+                                                          Direction :=
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Command.Direction,
+                                                          StartMode :=
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Command.StartMode,
+                                                          StopMode :=
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Command.StopMode,
+                                                          AutoReset :=
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Command.AutoReset,
+                                                          AutoHome :=
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Command.AutoHome,
+                                                          HomePosition :=
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Command.HomePosition,
+                                                          HomeMode :=
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Command.HomeMode,
+                                                          AllowCoordinateRebase :=
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Command.AllowCoordinateRebase,
+                                                          
+                                                          AxisPowered =>
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Status.AxisPowered,
+                                                          AxisHomed =>
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Status.AxisHomed,
+                                                          ReadyForMove =>
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Status.ReadyForMove,
+                                                          ReferenceRequired =>
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Status.ReferenceRequired,
+                                                          Busy =>
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Status.Busy,
+                                                          MoveWaiting =>
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Status.MoveWaiting,
+                                                          MoveBusy =>
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Status.MoveBusy,
+                                                          Done =>
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Status.Done,
+                                                          CommandAborted =>
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Status.CommandAborted,
+                                                          Error =>
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Status.Error,
+                                                          ErrorSource =>
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Status.ErrorSource,
+                                                          ErrorId =>
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Status.ErrorId,
+                                                          State =>
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Status.State,
+                                                          AxisFaultActive =>
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Status.AxisFaultActive,
+                                                          AxisFaultId =>
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Status.AxisFaultId,
+                                                          PositioningAxis := _.testmotor1
+                        );
+                        
+                        FB_MotionInPositionSingleExecute_DB_1(
+                                                              Execute :=
+                                                              false,
+                                                              EnablePermission :=
+                                                              FALSE,
+                                                              StreamRelease :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.StreamRelease,
+                                                              
+                                                              Position :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.Position,
+                                                              Velocity :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.Velocity,
+                                                              Acceleration :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.Acceleration,
+                                                              
+                                                              SetpointValid :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.SetpointValid,
+                                                              ProfileDone :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.ProfileDone,
+                                                              ProfileError :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.ProfileError,
+                                                              ProfileErrorId :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.ProfileErrorId,
+                                                              
+                                                              StartMode :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.StartMode,
+                                                              StopMode :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.StopMode,
+                                                              
+                                                              AutoReset :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.AutoReset,
+                                                              AutoHome :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.AutoHome,
+                                                              HomePosition :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.HomePosition,
+                                                              HomeMode :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.HomeMode,
+                                                              AllowCoordinateRebase :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.AllowCoordinateRebase,
+                                                              
+                                                              CheckStartAlignment :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.CheckStartAlignment,
+                                                              StartPositionTolerance :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.StartPositionTolerance,
+                                                              StartVelocityTolerance :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.StartVelocityTolerance,
+                                                              StartAccelerationTolerance :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.StartAccelerationTolerance,
+                                                              
+                                                              RequireStationaryFinish :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.RequireStationaryFinish,
+                                                              FinishVelocityTolerance :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.FinishVelocityTolerance,
+                                                              FinishAccelerationTolerance :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.FinishAccelerationTolerance,
+                                                              
+                                                              AxisPowered =>
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.AxisPowered,
+                                                              AxisHomed =>
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.AxisHomed,
+                                                              ReferenceRequired =>
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.ReferenceRequired,
+                                                              
+                                                              ProfileResetRequest =>
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.ProfileResetRequest,
+                                                              ProfileStartRequest =>
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.ProfileStartRequest,
+                                                              
+                                                              ReadyForStream =>
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.ReadyForStream,
+                                                              WaitingForSetpoint =>
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.WaitingForSetpoint,
+                                                              StreamActive =>
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.StreamActive,
+                                                              MotionInBusy =>
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.MotionInBusy,
+                                                              
+                                                              Busy =>
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.Busy,
+                                                              Done =>
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.Done,
+                                                              CommandAborted =>
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.CommandAborted,
+                                                              
+                                                              Error =>
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.Error,
+                                                              ErrorSource =>
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.ErrorSource,
+                                                              ErrorId =>
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.ErrorId,
+                                                              State =>
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.State,
+                                                              
+                                                              AppliedPosition =>
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.AppliedPosition,
+                                                              AppliedVelocity =>
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.AppliedVelocity,
+                                                              AppliedAcceleration =>
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.AppliedAcceleration,
+                                                              
+                                                              AxisFaultActive =>
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.AxisFaultActive,
+                                                              AxisFaultId =>
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.AxisFaultId,
+                                                              
+                                                              PositioningAxis := _.testmotor1
+                        );
+                        
+                        
+                        DB_M_1.localMotionControl.Output.eStatus := _.eStatus#Idle;
+                        
+                        ;
+                        
+                    _.eActionMotionControl#eActionMotionControlMoveAbosolute:
+                        
+                        ;
+                        
+                        FB_MoveAbsoluteSingleExecute_DB_1(
+                                                          Execute :=
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Command.Execute,
+                                                          EnablePermission :=
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Command.EnablePermission,
+                                                          Position :=
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Command.Position,
+                                                          Velocity :=
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Command.Velocity,
+                                                          Acceleration :=
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Command.Acceleration,
+                                                          Deceleration :=
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Command.Deceleration,
+                                                          Jerk :=
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Command.Jerk,
+                                                          Direction :=
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Command.Direction,
+                                                          StartMode :=
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Command.StartMode,
+                                                          StopMode :=
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Command.StopMode,
+                                                          AutoReset :=
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Command.AutoReset,
+                                                          AutoHome :=
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Command.AutoHome,
+                                                          HomePosition :=
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Command.HomePosition,
+                                                          HomeMode :=
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Command.HomeMode,
+                                                          AllowCoordinateRebase :=
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Command.AllowCoordinateRebase,
+                                                          
+                                                          AxisPowered =>
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Status.AxisPowered,
+                                                          AxisHomed =>
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Status.AxisHomed,
+                                                          ReadyForMove =>
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Status.ReadyForMove,
+                                                          ReferenceRequired =>
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Status.ReferenceRequired,
+                                                          Busy =>
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Status.Busy,
+                                                          MoveWaiting =>
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Status.MoveWaiting,
+                                                          MoveBusy =>
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Status.MoveBusy,
+                                                          Done =>
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Status.Done,
+                                                          CommandAborted =>
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Status.CommandAborted,
+                                                          Error =>
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Status.Error,
+                                                          ErrorSource =>
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Status.ErrorSource,
+                                                          ErrorId =>
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Status.ErrorId,
+                                                          State =>
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Status.State,
+                                                          AxisFaultActive =>
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Status.AxisFaultActive,
+                                                          AxisFaultId =>
+                                                          DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Status.AxisFaultId,
+                                                          PositioningAxis := _.testmotor1
+                        );
+                        
+                        
+                        
+                        
+                        IF DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Status.Error THEN
+                            // Statement section IF
+                            DB_M_1.localMotionControl.Output.eStatus := _.eStatus#Error;
+                        ELSIF DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Status.Done THEN
+                            DB_M_1.localMotionControl.Output.eStatus := _.eStatus#Done;
+                        ELSIF DB_M_1.localMotionControl.tyMc_PowerHomeMovAbs.Status.Busy THEN
+                            DB_M_1.localMotionControl.Output.eStatus := _.eStatus#Busy;
+                        END_IF;
+                        
+                    _.eActionMotionControl#eActionMotionControlPowerOn:
+                        
+                        FB_PowerOnSingleExecute_DB_1(
+                                                     Execute := DB_M_1.localMotionControl.tyMc_PowerOn.Command.Execute,
+                                                     EnablePermission := DB_M_1.localMotionControl.tyMc_PowerOn.Command.EnablePermission,
+                                                     StartMode := DB_M_1.localMotionControl.tyMc_PowerOn.Command.StartMode,
+                                                     StopMode := DB_M_1.localMotionControl.tyMc_PowerOn.Command.StopMode,
+                                                     AutoReset := DB_M_1.localMotionControl.tyMc_PowerOn.Command.AutoReset,
+                                                     AxisPowered => DB_M_1.localMotionControl.tyMc_PowerOn.Status.AxisPowered,
+                                                     Busy => DB_M_1.localMotionControl.tyMc_PowerOn.Status.Busy,
+                                                     Done => DB_M_1.localMotionControl.tyMc_PowerOn.Status.Done,
+                                                     CommandAborted => DB_M_1.localMotionControl.tyMc_PowerOn.Status.CommandAborted,
+                                                     Error => DB_M_1.localMotionControl.tyMc_PowerOn.Status.Error,
+                                                     ErrorSource => DB_M_1.localMotionControl.tyMc_PowerOn.Status.ErrorSource,
+                                                     ErrorId => DB_M_1.localMotionControl.tyMc_PowerOn.Status.ErrorId,
+                                                     State => DB_M_1.localMotionControl.tyMc_PowerOn.Status.State,
+                                                     ResetActive => DB_M_1.localMotionControl.tyMc_PowerOn.Status.ResetActive,
+                                                     AxisFaultActive => DB_M_1.localMotionControl.tyMc_PowerOn.Status.AxisFaultActive,
+                                                     AxisFaultId => DB_M_1.localMotionControl.tyMc_PowerOn.Status.AxisFaultId,
+                                                     PositioningAxis := _.testmotor1
+                        );
+                        
+                        IF DB_M_1.localMotionControl.tyMc_PowerOn.Status.Error
+                            OR DB_M_1.localMotionControl.tyMc_PowerOn.Status.CommandAborted THEN
+                            DB_M_1.localMotionControl.Output.eStatus := _.eStatus#Error;
+                        ELSIF DB_M_1.localMotionControl.tyMc_PowerOn.Status.Done THEN
+                            DB_M_1.localMotionControl.Output.eStatus := _.eStatus#Done;
+                        ELSIF DB_M_1.localMotionControl.tyMc_PowerOn.Status.Busy THEN
+                            DB_M_1.localMotionControl.Output.eStatus := _.eStatus#Busy;
+                        ELSE
+                            DB_M_1.localMotionControl.Output.eStatus := _.eStatus#Idle;
+                        END_IF;
+                        
+                        
+                    _.eActionMotionControl#eActionMotionControlPowerOff:
+                        
+                        FB_PowerOffSingleExecute_DB_1(
+                                                      Execute := DB_M_1.localMotionControl.tyMc_PowerOff.Command.Execute,
+                                                      StartMode := DB_M_1.localMotionControl.tyMc_PowerOff.Command.StartMode,
+                                                      StopMode := DB_M_1.localMotionControl.tyMc_PowerOff.Command.StopMode,
+                                                      AutoReset := DB_M_1.localMotionControl.tyMc_PowerOff.Command.AutoReset,
+                                                      AxisPowered => DB_M_1.localMotionControl.tyMc_PowerOff.Status.AxisPowered,
+                                                      Busy => DB_M_1.localMotionControl.tyMc_PowerOff.Status.Busy,
+                                                      Done => DB_M_1.localMotionControl.tyMc_PowerOff.Status.Done,
+                                                      CommandAborted => DB_M_1.localMotionControl.tyMc_PowerOff.Status.CommandAborted,
+                                                      Error => DB_M_1.localMotionControl.tyMc_PowerOff.Status.Error,
+                                                      ErrorSource => DB_M_1.localMotionControl.tyMc_PowerOff.Status.ErrorSource,
+                                                      ErrorId => DB_M_1.localMotionControl.tyMc_PowerOff.Status.ErrorId,
+                                                      State => DB_M_1.localMotionControl.tyMc_PowerOff.Status.State,
+                                                      ResetActive => DB_M_1.localMotionControl.tyMc_PowerOff.Status.ResetActive,
+                                                      AxisFaultActive => DB_M_1.localMotionControl.tyMc_PowerOff.Status.AxisFaultActive,
+                                                      AxisFaultId => DB_M_1.localMotionControl.tyMc_PowerOff.Status.AxisFaultId,
+                                                      PositioningAxis := _.testmotor1
+                        );
+                        
+                        IF DB_M_1.localMotionControl.tyMc_PowerOff.Status.Error
+                            OR DB_M_1.localMotionControl.tyMc_PowerOff.Status.CommandAborted THEN
+                            DB_M_1.localMotionControl.Output.eStatus := _.eStatus#Error;
+                        ELSIF DB_M_1.localMotionControl.tyMc_PowerOff.Status.Done THEN
+                            DB_M_1.localMotionControl.Output.eStatus := _.eStatus#Done;
+                        ELSIF DB_M_1.localMotionControl.tyMc_PowerOff.Status.Busy THEN
+                            DB_M_1.localMotionControl.Output.eStatus := _.eStatus#Busy;
+                        ELSE
+                            DB_M_1.localMotionControl.Output.eStatus := _.eStatus#Idle;
+                        END_IF;
+                        
+                        
+                    _.eActionMotionControl#eActionMotionControlJog:
+                       
+                        
+                        FB_JogSingleExecute_DB_1(
+                                                 Execute := DB_M_1.localMotionControl.tyMc_Jog.Command.Execute,
+                                                 EnablePermission := DB_M_1.localMotionControl.tyMc_Jog.Command.EnablePermission,
+                                                 JogForward := DB_M_1.localMotionControl.tyMc_Jog.Command.JogForward,
+                                                 JogBackward := DB_M_1.localMotionControl.tyMc_Jog.Command.JogBackward,
+                                                 Velocity := DB_M_1.localMotionControl.tyMc_Jog.Command.Velocity,
+                                                 Acceleration := DB_M_1.localMotionControl.tyMc_Jog.Command.Acceleration,
+                                                 Deceleration := DB_M_1.localMotionControl.tyMc_Jog.Command.Deceleration,
+                                                 Jerk := DB_M_1.localMotionControl.tyMc_Jog.Command.Jerk,
+                                                 PositionControlled := DB_M_1.localMotionControl.tyMc_Jog.Command.PositionControlled,
+                                                 StartMode := DB_M_1.localMotionControl.tyMc_Jog.Command.StartMode,
+                                                 StopMode := DB_M_1.localMotionControl.tyMc_Jog.Command.StopMode,
+                                                 AutoReset := DB_M_1.localMotionControl.tyMc_Jog.Command.AutoReset,
+                                                 AxisPowered => DB_M_1.localMotionControl.tyMc_Jog.Status.AxisPowered,
+                                                 AxisHomed => DB_M_1.localMotionControl.tyMc_Jog.Status.AxisHomed,
+                                                 WaitingForPower => DB_M_1.localMotionControl.tyMc_Jog.Status.WaitingForPower,
+                                                 JogActive => DB_M_1.localMotionControl.tyMc_Jog.Status.JogActive,
+                                                 InVelocity => DB_M_1.localMotionControl.tyMc_Jog.Status.InVelocity,
+                                                 Busy => DB_M_1.localMotionControl.tyMc_Jog.Status.Busy,
+                                                 Done => DB_M_1.localMotionControl.tyMc_Jog.Status.Done,
+                                                 CommandAborted => DB_M_1.localMotionControl.tyMc_Jog.Status.CommandAborted,
+                                                 Error => DB_M_1.localMotionControl.tyMc_Jog.Status.Error,
+                                                 ErrorSource => DB_M_1.localMotionControl.tyMc_Jog.Status.ErrorSource,
+                                                 ErrorId => DB_M_1.localMotionControl.tyMc_Jog.Status.ErrorId,
+                                                 State => DB_M_1.localMotionControl.tyMc_Jog.Status.State,
+                                                 AxisFaultActive => DB_M_1.localMotionControl.tyMc_Jog.Status.AxisFaultActive,
+                                                 AxisFaultId => DB_M_1.localMotionControl.tyMc_Jog.Status.AxisFaultId,
+                                                 PositioningAxis := _.testmotor1
+                        );
+                        
+                        IF DB_M_1.localMotionControl.tyMc_Jog.Status.Error
+                            OR DB_M_1.localMotionControl.tyMc_Jog.Status.CommandAborted THEN
+                            DB_M_1.localMotionControl.Output.eStatus := _.eStatus#Error;
+                        ELSIF DB_M_1.localMotionControl.tyMc_Jog.Status.Done THEN
+                            DB_M_1.localMotionControl.Output.eStatus := _.eStatus#Done;
+                        ELSIF DB_M_1.localMotionControl.tyMc_Jog.Status.Busy THEN
+                            DB_M_1.localMotionControl.Output.eStatus := _.eStatus#Busy;
+                        ELSE
+                            DB_M_1.localMotionControl.Output.eStatus := _.eStatus#Idle;
+                        END_IF;
+                        
+                        
+                    _.eActionMotionControl#eActionMotionControlMoveVelocity:
+                        
+                        FB_MoveVelocitySingleExecute_DB_1(
+                                                          Execute := DB_M_1.localMotionControl.tyMc_MoveVelocity.Command.Execute,
+                                                          EnablePermission := DB_M_1.localMotionControl.tyMc_MoveVelocity.Command.EnablePermission,
+                                                          Velocity := DB_M_1.localMotionControl.tyMc_MoveVelocity.Command.Velocity,
+                                                          Acceleration := DB_M_1.localMotionControl.tyMc_MoveVelocity.Command.Acceleration,
+                                                          Deceleration := DB_M_1.localMotionControl.tyMc_MoveVelocity.Command.Deceleration,
+                                                          Jerk := DB_M_1.localMotionControl.tyMc_MoveVelocity.Command.Jerk,
+                                                          Direction := DB_M_1.localMotionControl.tyMc_MoveVelocity.Command.Direction,
+                                                          Current := DB_M_1.localMotionControl.tyMc_MoveVelocity.Command.Current,
+                                                          PositionControlled := DB_M_1.localMotionControl.tyMc_MoveVelocity.Command.PositionControlled,
+                                                          StartMode := DB_M_1.localMotionControl.tyMc_MoveVelocity.Command.StartMode,
+                                                          StopMode := DB_M_1.localMotionControl.tyMc_MoveVelocity.Command.StopMode,
+                                                          AutoReset := DB_M_1.localMotionControl.tyMc_MoveVelocity.Command.AutoReset,
+                                                          AxisPowered => DB_M_1.localMotionControl.tyMc_MoveVelocity.Status.AxisPowered,
+                                                          AxisHomed => DB_M_1.localMotionControl.tyMc_MoveVelocity.Status.AxisHomed,
+                                                          WaitingForPower => DB_M_1.localMotionControl.tyMc_MoveVelocity.Status.WaitingForPower,
+                                                          MoveActive => DB_M_1.localMotionControl.tyMc_MoveVelocity.Status.MoveActive,
+                                                          InVelocity => DB_M_1.localMotionControl.tyMc_MoveVelocity.Status.InVelocity,
+                                                          Busy => DB_M_1.localMotionControl.tyMc_MoveVelocity.Status.Busy,
+                                                          Done => DB_M_1.localMotionControl.tyMc_MoveVelocity.Status.Done,
+                                                          CommandAborted => DB_M_1.localMotionControl.tyMc_MoveVelocity.Status.CommandAborted,
+                                                          Error => DB_M_1.localMotionControl.tyMc_MoveVelocity.Status.Error,
+                                                          ErrorSource => DB_M_1.localMotionControl.tyMc_MoveVelocity.Status.ErrorSource,
+                                                          ErrorId => DB_M_1.localMotionControl.tyMc_MoveVelocity.Status.ErrorId,
+                                                          State => DB_M_1.localMotionControl.tyMc_MoveVelocity.Status.State,
+                                                          AxisFaultActive => DB_M_1.localMotionControl.tyMc_MoveVelocity.Status.AxisFaultActive,
+                                                          AxisFaultId => DB_M_1.localMotionControl.tyMc_MoveVelocity.Status.AxisFaultId,
+                                                          PositioningAxis := _.testmotor1
+                        );
+                        
+                        IF DB_M_1.localMotionControl.tyMc_MoveVelocity.Status.Error
+                            OR DB_M_1.localMotionControl.tyMc_MoveVelocity.Status.CommandAborted THEN
+                            DB_M_1.localMotionControl.Output.eStatus := _.eStatus#Error;
+                        ELSIF DB_M_1.localMotionControl.tyMc_MoveVelocity.Status.Done THEN
+                            DB_M_1.localMotionControl.Output.eStatus := _.eStatus#Done;
+                        ELSIF DB_M_1.localMotionControl.tyMc_MoveVelocity.Status.Busy THEN
+                            DB_M_1.localMotionControl.Output.eStatus := _.eStatus#Busy;
+                        ELSE
+                            DB_M_1.localMotionControl.Output.eStatus := _.eStatus#Idle;
+                        END_IF;
+                        
+                        
+                    _.eActionMotionControl#eActionMotionControlMoveRelative:
+                        
+                        FB_MoveRelativeSingleExecute_DB_1(
+                                                          Execute := DB_M_1.localMotionControl.tyMc_MoveRelative.Command.Execute,
+                                                          EnablePermission := DB_M_1.localMotionControl.tyMc_MoveRelative.Command.EnablePermission,
+                                                          Distance := DB_M_1.localMotionControl.tyMc_MoveRelative.Command.Distance,
+                                                          Velocity := DB_M_1.localMotionControl.tyMc_MoveRelative.Command.Velocity,
+                                                          Acceleration := DB_M_1.localMotionControl.tyMc_MoveRelative.Command.Acceleration,
+                                                          Deceleration := DB_M_1.localMotionControl.tyMc_MoveRelative.Command.Deceleration,
+                                                          Jerk := DB_M_1.localMotionControl.tyMc_MoveRelative.Command.Jerk,
+                                                          StartMode := DB_M_1.localMotionControl.tyMc_MoveRelative.Command.StartMode,
+                                                          StopMode := DB_M_1.localMotionControl.tyMc_MoveRelative.Command.StopMode,
+                                                          AutoReset := DB_M_1.localMotionControl.tyMc_MoveRelative.Command.AutoReset,
+                                                          AxisPowered => DB_M_1.localMotionControl.tyMc_MoveRelative.Status.AxisPowered,
+                                                          AxisHomed => DB_M_1.localMotionControl.tyMc_MoveRelative.Status.AxisHomed,
+                                                          WaitingForPower => DB_M_1.localMotionControl.tyMc_MoveRelative.Status.WaitingForPower,
+                                                          MoveActive => DB_M_1.localMotionControl.tyMc_MoveRelative.Status.MoveActive,
+                                                          Busy => DB_M_1.localMotionControl.tyMc_MoveRelative.Status.Busy,
+                                                          Done => DB_M_1.localMotionControl.tyMc_MoveRelative.Status.Done,
+                                                          CommandAborted => DB_M_1.localMotionControl.tyMc_MoveRelative.Status.CommandAborted,
+                                                          Error => DB_M_1.localMotionControl.tyMc_MoveRelative.Status.Error,
+                                                          ErrorSource => DB_M_1.localMotionControl.tyMc_MoveRelative.Status.ErrorSource,
+                                                          ErrorId => DB_M_1.localMotionControl.tyMc_MoveRelative.Status.ErrorId,
+                                                          State => DB_M_1.localMotionControl.tyMc_MoveRelative.Status.State,
+                                                          AxisFaultActive => DB_M_1.localMotionControl.tyMc_MoveRelative.Status.AxisFaultActive,
+                                                          AxisFaultId => DB_M_1.localMotionControl.tyMc_MoveRelative.Status.AxisFaultId,
+                                                          PositioningAxis := _.testmotor1
+                        );
+                        
+                        IF DB_M_1.localMotionControl.tyMc_MoveRelative.Status.Error
+                            OR DB_M_1.localMotionControl.tyMc_MoveRelative.Status.CommandAborted THEN
+                            DB_M_1.localMotionControl.Output.eStatus := _.eStatus#Error;
+                        ELSIF DB_M_1.localMotionControl.tyMc_MoveRelative.Status.Done THEN
+                            DB_M_1.localMotionControl.Output.eStatus := _.eStatus#Done;
+                        ELSIF DB_M_1.localMotionControl.tyMc_MoveRelative.Status.Busy THEN
+                            DB_M_1.localMotionControl.Output.eStatus := _.eStatus#Busy;
+                        ELSE
+                            DB_M_1.localMotionControl.Output.eStatus := _.eStatus#Idle;
+                        END_IF;
+                        
+                        
+                    _.eActionMotionControl#eActionMotionControlStop:
+                        
+                        FB_StopSingleExecute_DB_1(
+                                                  Execute := DB_M_1.localMotionControl.tyMc_Stop.Command.Execute,
+                                                  EnablePermission := DB_M_1.localMotionControl.tyMc_Stop.Command.EnablePermission,
+                                                  Mode := DB_M_1.localMotionControl.tyMc_Stop.Command.Mode,
+                                                  Deceleration := DB_M_1.localMotionControl.tyMc_Stop.Command.Deceleration,
+                                                  Jerk := DB_M_1.localMotionControl.tyMc_Stop.Command.Jerk,
+                                                  AbortAcceleration := DB_M_1.localMotionControl.tyMc_Stop.Command.AbortAcceleration,
+                                                  StartMode := DB_M_1.localMotionControl.tyMc_Stop.Command.StartMode,
+                                                  PowerStopMode := DB_M_1.localMotionControl.tyMc_Stop.Command.PowerStopMode,
+                                                  AutoReset := DB_M_1.localMotionControl.tyMc_Stop.Command.AutoReset,
+                                                  AxisPowered => DB_M_1.localMotionControl.tyMc_Stop.Status.AxisPowered,
+                                                  AxisStandstill => DB_M_1.localMotionControl.tyMc_Stop.Status.AxisStandstill,
+                                                  StopActive => DB_M_1.localMotionControl.tyMc_Stop.Status.StopActive,
+                                                  Busy => DB_M_1.localMotionControl.tyMc_Stop.Status.Busy,
+                                                  Done => DB_M_1.localMotionControl.tyMc_Stop.Status.Done,
+                                                  CommandAborted => DB_M_1.localMotionControl.tyMc_Stop.Status.CommandAborted,
+                                                  Error => DB_M_1.localMotionControl.tyMc_Stop.Status.Error,
+                                                  ErrorSource => DB_M_1.localMotionControl.tyMc_Stop.Status.ErrorSource,
+                                                  ErrorId => DB_M_1.localMotionControl.tyMc_Stop.Status.ErrorId,
+                                                  State => DB_M_1.localMotionControl.tyMc_Stop.Status.State,
+                                                  AxisFaultActive => DB_M_1.localMotionControl.tyMc_Stop.Status.AxisFaultActive,
+                                                  AxisFaultId => DB_M_1.localMotionControl.tyMc_Stop.Status.AxisFaultId,
+                                                  PositioningAxis := _.testmotor1
+                        );
+                        
+                        IF DB_M_1.localMotionControl.tyMc_Stop.Status.Error
+                            OR DB_M_1.localMotionControl.tyMc_Stop.Status.CommandAborted THEN
+                            DB_M_1.localMotionControl.Output.eStatus := _.eStatus#Error;
+                        ELSIF DB_M_1.localMotionControl.tyMc_Stop.Status.Done THEN
+                            DB_M_1.localMotionControl.Output.eStatus := _.eStatus#Done;
+                        ELSIF DB_M_1.localMotionControl.tyMc_Stop.Status.Busy THEN
+                            DB_M_1.localMotionControl.Output.eStatus := _.eStatus#Busy;
+                        ELSE
+                            DB_M_1.localMotionControl.Output.eStatus := _.eStatus#Idle;
+                        END_IF;
+                        
+                        
+                    _.eActionMotionControl#eActionMotionControlMotionInPosition:
+                        
+                        DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.Execute := true;
+                        DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.EnablePermission := true;
+                        
+                        FB_MotionInPositionSingleExecute_DB_1(
+                                                              Execute :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.Execute,
+                                                              EnablePermission :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.EnablePermission,
+                                                              StreamRelease :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.StreamRelease,
+                                                              
+                                                              Position :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.Position,
+                                                              Velocity :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.Velocity,
+                                                              Acceleration :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.Acceleration,
+                                                              
+                                                              SetpointValid :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.SetpointValid,
+                                                              ProfileDone :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.ProfileDone,
+                                                              ProfileError :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.ProfileError,
+                                                              ProfileErrorId :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.ProfileErrorId,
+                                                              
+                                                              StartMode :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.StartMode,
+                                                              StopMode :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.StopMode,
+                                                              
+                                                              AutoReset :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.AutoReset,
+                                                              AutoHome :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.AutoHome,
+                                                              HomePosition :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.HomePosition,
+                                                              HomeMode :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.HomeMode,
+                                                              AllowCoordinateRebase :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.AllowCoordinateRebase,
+                                                              
+                                                              CheckStartAlignment :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.CheckStartAlignment,
+                                                              StartPositionTolerance :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.StartPositionTolerance,
+                                                              StartVelocityTolerance :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.StartVelocityTolerance,
+                                                              StartAccelerationTolerance :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.StartAccelerationTolerance,
+                                                              
+                                                              RequireStationaryFinish :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.RequireStationaryFinish,
+                                                              FinishVelocityTolerance :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.FinishVelocityTolerance,
+                                                              FinishAccelerationTolerance :=
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Command.FinishAccelerationTolerance,
+                                                              
+                                                              AxisPowered =>
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.AxisPowered,
+                                                              AxisHomed =>
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.AxisHomed,
+                                                              ReferenceRequired =>
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.ReferenceRequired,
+                                                              
+                                                              ProfileResetRequest =>
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.ProfileResetRequest,
+                                                              ProfileStartRequest =>
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.ProfileStartRequest,
+                                                              
+                                                              ReadyForStream =>
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.ReadyForStream,
+                                                              WaitingForSetpoint =>
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.WaitingForSetpoint,
+                                                              StreamActive =>
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.StreamActive,
+                                                              MotionInBusy =>
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.MotionInBusy,
+                                                              
+                                                              Busy =>
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.Busy,
+                                                              Done =>
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.Done,
+                                                              CommandAborted =>
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.CommandAborted,
+                                                              
+                                                              Error =>
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.Error,
+                                                              ErrorSource =>
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.ErrorSource,
+                                                              ErrorId =>
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.ErrorId,
+                                                              State =>
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.State,
+                                                              
+                                                              AppliedPosition =>
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.AppliedPosition,
+                                                              AppliedVelocity =>
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.AppliedVelocity,
+                                                              AppliedAcceleration =>
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.AppliedAcceleration,
+                                                              
+                                                              AxisFaultActive =>
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.AxisFaultActive,
+                                                              AxisFaultId =>
+                                                              DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.AxisFaultId,
+                                                              
+                                                              PositioningAxis := _.testmotor1
+                        );
+                        
+                        
+                        
+                        IF DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.Error THEN
+                            // Statement section IF
+                            DB_M_1.localMotionControl.Output.eStatus := _.eStatus#Error;
+                        ELSIF DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.Done THEN
+                            DB_M_1.localMotionControl.Output.eStatus := _.eStatus#Done;
+                        ELSIF DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.Busy THEN
+                            DB_M_1.localMotionControl.Output.eStatus := _.eStatus#Busy;
+                        END_IF;
+                        
+                        
+                        
+                       
+                       
+                    
+                      
+                      
+                        
+                        
+                    ELSE  // Statement section ELSE
+                        ;
+                END_CASE;
+                
+            END_REGION
+            
+            
+            
+            
+            
+            REGION Output
+                // Statement section REGION
+                _.Linker.DB_Interface.MtCtrl_PathPlanner.MC_To_PP[0].bMotorInStandBy :=
+                _.MotionControl.DB_M_1.localMotionControl.Output.eStat = _.eActionMotionControl#eActionMotionControlMotionInPosition
+                AND
+                DB_M_1.localMotionControl.tyMc_PowerHomeMotionInPosition.Status.WaitingForSetpoint;
+                
+                
+               
+            END_REGION
+            
+            
+        END_NETWORK
+    END_ORGANIZATION_BLOCK
+END_NAMESPACE

@@ -1,0 +1,14 @@
+﻿TYPE
+    { S7_UnitAccess := "Unpublished" }
+    udt_IOExp_1 : STRUCT
+        { S7_Setpoint := "False" }
+        DI_1_32HF : _.typ_Digital32;
+        DI_2_16HF : _.typ_Digital16;
+        DQ_1_32HF : _.typ_Digital16;
+        DQ_2_16HF : _.typ_Digital16;
+        AI_1_8ST : _.typ_Analog8;
+        AI_2_8ST : _.typ_Analog8;
+        AQ_1_8HS : _.typ_Analog8;
+        AQ_2_8HS : _.typ_Analog8;
+    END_STRUCT;
+END_TYPE

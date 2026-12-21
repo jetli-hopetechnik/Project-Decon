@@ -1,0 +1,22 @@
+﻿NAMESPACE Kinematics
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Unpublished";
+        S7_Version := "0.1"
+    }
+    FUNCTION "v3_dot" : Void
+        VAR_INPUT
+            self : UDT_Vec3;
+            others : UDT_Vec3;
+        END_VAR
+        VAR_OUTPUT
+            res : LReal;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+              #res := #self.x * #others.x + #self.y * #others.y + #self.z * #others.z;
+        END_NETWORK
+    END_FUNCTION
+END_NAMESPACE

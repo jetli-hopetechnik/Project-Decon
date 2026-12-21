@@ -1,0 +1,39 @@
+﻿NAMESPACE Kinematics
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "1.0"
+    }
+    FUNCTION "CraneTransformInverseStandalone" : Void
+        VAR_INPUT
+            CartesianPosition : Array[0..5] of LReal;
+            CartesianVelocity : Array[0..5] of LReal;
+            CartesianAcceleration : Array[0..5] of LReal;
+            InitialJointPosition : Array[0..5] of LReal;
+            RobotDef : Array[0..5] of UDT_AxisDef;
+            AxisConfig : Array[0..5] of UDT_IKAxisConfig;
+            SolverConfig : UDT_IKSolverConfig;
+        END_VAR
+        VAR_OUTPUT
+            JointPosition : Array[0..5] of LReal;
+            JointVelocity : Array[0..5] of LReal;
+            JointAcceleration : Array[0..5] of LReal;
+            IKResult : UDT_IKResult;
+            StatusCode : DInt;
+        END_VAR
+        VAR_TEMP
+            residuals : Array[0..3] of LReal;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+              // Original signature. Use the optimized extended FC for an explicit joint lock.
+              CraneTransformInverseOptimized(CartesianPosition := #CartesianPosition, CartesianVelocity := #CartesianVelocity,
+                 CartesianAcceleration := #CartesianAcceleration, InitialJointPosition := #InitialJointPosition,
+                 RobotDef := #RobotDef, AxisConfig := #AxisConfig, SolverConfig := #SolverConfig, LockedAxis := -1,
+                 JointPosition => #JointPosition, JointVelocity => #JointVelocity, JointAcceleration => #JointAcceleration,
+                 IKResult => #IKResult, StatusCode => #StatusCode, PhysicalResidual => #residuals);
+        END_NETWORK
+    END_FUNCTION
+END_NAMESPACE

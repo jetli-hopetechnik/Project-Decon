@@ -1,0 +1,12 @@
+﻿TYPE
+    { S7_UnitAccess := "Unpublished" }
+    UDT_LeadShine_Status : STRUCT
+        { S7_Setpoint := "False" }
+        wStatusWord_6041 : _.UDT_LeadShine_StatusWord;
+        uintErrorCode_603F : UInt;
+        diActPos_6064 : DInt;
+        siModeOps_6061 : SInt;
+        diActVel_606C : DInt;
+        dwordDigitalInput_60FD : DWord;
+    END_STRUCT;
+END_TYPE

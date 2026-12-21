@@ -1,0 +1,7 @@
+﻿MultiLingualTexts:
+  - id: MLC_pH
+    en-US: '[FIX 8] DEGREES (inclinometer reports degrees)'
+  - id: MLC_47f
+    en-US: '[FIX 8] DEGREES'
+  - id: MLC_4ZZ
+    en-US: '[FIX 14] width/length <= 0'

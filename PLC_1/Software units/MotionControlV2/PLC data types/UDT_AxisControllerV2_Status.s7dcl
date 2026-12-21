@@ -1,0 +1,54 @@
+﻿TYPE
+    { S7_UnitAccess := "Published" }
+    UDT_AxisControllerV2_Status : STRUCT
+        RequestedAction : USInt;
+        ActiveAction : USInt;
+        { S7_MLC := "MLC_3UK" }
+        LastRequestId : UDInt;
+        ControllerState : USInt;
+        LifecycleState : USInt;
+        ChildState : USInt;
+        { S7_MLC := "MLC_59L" }
+        StatusCode : USInt;
+        { S7_MLC := "MLC_fT" }
+        CommandAccepted : Bool;
+        { S7_MLC := "MLC_42a" }
+        CommandRejected : Bool;
+        { S7_MLC := "MLC_3Fu" }
+        RejectedAction : USInt;
+        { S7_MLC := "MLC_43C" }
+        RejectId : Word;
+        PowerDemand : Bool;
+        AxisPowered : Bool;
+        AxisReferenced : Bool;
+        AxisStandstill : Bool;
+        AxisReady : Bool;
+        ReferenceRequired : Bool;
+        WaitingForPower : Bool;
+        LifecycleBusy : Bool;
+        ResetActive : Bool;
+        HomeActive : Bool;
+        Busy : Bool;
+        Done : Bool;
+        CommandAborted : Bool;
+        Error : Bool;
+        ErrorSource : USInt;
+        ChildErrorSource : USInt;
+        ErrorId : Word;
+        MotionActive : Bool;
+        JogActive : Bool;
+        MoveActive : Bool;
+        InVelocity : Bool;
+        StopActive : Bool;
+        ProfileResetRequest : Bool;
+        ProfileStartRequest : Bool;
+        ReadyForStream : Bool;
+        WaitingForSetpoint : Bool;
+        StreamActive : Bool;
+        AppliedPosition : LReal;
+        AppliedVelocity : LReal;
+        AppliedAcceleration : LReal;
+        AxisFaultActive : Bool;
+        AxisFaultId : Word;
+    END_STRUCT;
+END_TYPE

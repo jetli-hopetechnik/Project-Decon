@@ -1,0 +1,75 @@
+﻿NAMESPACE Kinematics
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "0.1"
+    }
+    FUNCTION "alphaKCS_to_ZYX_Acc" : Void
+        VAR_INPUT
+            alphaKCS : UDT_Vec3;
+            omegaKCS : UDT_Vec3;
+            orientation : _."UDT_Tait-Bryan";
+            rates : _."UDT_Tait-Bryan";
+        END_VAR
+        VAR_OUTPUT
+            gimbalLock : Bool;
+            acc : _."UDT_Tait-Bryan";
+        END_VAR
+        VAR_TEMP
+            sinA : LReal;
+            cosA : LReal;
+            sinB : LReal;
+            cosB : LReal;
+            common : LReal;
+            commonDot : LReal;
+        END_VAR
+        VAR CONSTANT
+            minCosB : LReal := 1.0E-08;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+            // For R = Rz(A) * Ry(B) * Rx(C), alphaKCS is the time
+            // derivative of spatial angular velocity expressed in KCS.
+            #sinA := SIN(#orientation.A);
+            #cosA := COS(#orientation.A);
+            #sinB := SIN(#orientation.B);
+            #cosB := COS(#orientation.B);
+            
+            IF ABS(#cosB) <= #minCosB THEN
+                #acc.A := 0.0;
+                #acc.B := 0.0;
+                #acc.C := 0.0;
+                #gimbalLock := TRUE;
+                RETURN;
+            END_IF;
+            
+            #common :=
+                #cosA * #omegaKCS.x
+                + #sinA * #omegaKCS.y;
+            
+            // d/dt(cos(A)*omegaX + sin(A)*omegaY)
+            #commonDot :=
+                #cosA * #alphaKCS.x
+                + #sinA * #alphaKCS.y
+                + #rates.A * #rates.B;
+            
+            #acc.B :=
+                - #sinA * #alphaKCS.x
+                + #cosA * #alphaKCS.y
+                - #rates.A * #common;
+            
+            #acc.C :=
+                (#commonDot + #sinB * #rates.B * #rates.C)
+                / #cosB;
+            
+            #acc.A :=
+                #alphaKCS.z
+                + #cosB * #rates.B * #rates.C
+                + #sinB * #acc.C;
+            
+            #gimbalLock := FALSE;
+        END_NETWORK
+    END_FUNCTION
+END_NAMESPACE

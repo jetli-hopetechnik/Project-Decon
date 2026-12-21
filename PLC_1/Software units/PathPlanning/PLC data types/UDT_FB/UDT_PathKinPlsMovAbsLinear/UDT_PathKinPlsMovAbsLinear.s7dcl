@@ -1,0 +1,19 @@
+﻿NAMESPACE PathPlanning
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_PathKinPlsMovAbsLinear : STRUCT
+            { S7_Setpoint := "False" }
+            Input : UDT_PathKinPlsMovAbsLinear_In := (
+                lrVelocity := -1.0,
+                lrAcceleration := -1.0,
+                lrDecceleration := -1.0,
+                lrJerk := -1.0,
+                diDirectionA := 3,
+                diCoordSystem := 0,
+                diBufferMode := 1,
+                diDynamicAdaption := -1
+            );
+            Output : UDT_PathKinPlsMovAbsLinear_Out;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

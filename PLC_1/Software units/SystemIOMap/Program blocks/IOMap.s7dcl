@@ -1,0 +1,36 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Unpublished";
+    S7_Version := "0.1"
+}
+ORGANIZATION_BLOCK "IOMap"
+    { S7_Language := "SCL" }
+    NETWORK
+        //get_IO
+        
+        
+        // assign DI 
+         
+        
+        
+        
+        
+        
+        //assign IO Link
+        
+        
+        
+        
+        
+        
+        //assign DO 
+        
+        
+        
+        
+        //set_IO
+        
+        
+    END_NETWORK
+END_ORGANIZATION_BLOCK

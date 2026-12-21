@@ -1,0 +1,14 @@
+﻿NAMESPACE PathPlanning
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_Status : STRUCT
+            Busy : Bool;
+            Active : Bool;
+            Done : Bool;
+            Error : Bool;
+            diErrorID : DInt;
+            usiErrorStage : USInt;
+            iState : Int;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

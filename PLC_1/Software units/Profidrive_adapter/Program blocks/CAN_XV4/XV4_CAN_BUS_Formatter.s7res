@@ -1,0 +1,7 @@
+﻿MultiLingualTexts:
+  - id: MLC_qu
+    en-US: 'Valid X-V4 ID: 1..32'
+  - id: MLC_Qf
+    en-US: FALSE when 0xB6 active replies are used
+  - id: MLC_32V
+    en-US: Replace every Nth 0x92 poll with 0x9A

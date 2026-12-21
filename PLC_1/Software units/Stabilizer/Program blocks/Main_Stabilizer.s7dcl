@@ -1,0 +1,179 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Unpublished";
+    S7_Version := "0.2"
+}
+ORGANIZATION_BLOCK "Main_Stabilizer"
+    VAR_TEMP
+        bAllGroundContact : Bool;
+        bDispFault : Bool;
+    END_VAR
+
+    { S7_Language := "SCL" }
+    NETWORK
+        
+         REGION Input
+             // [FIX 16] Was fully commented out with incomplete statements -> every sensor was FALSE.
+             //          Tag names follow the "IO Allocation" doc - create them in the PLC tag table.
+             "fc_LegInputMap"(bHorRetSen := "DB_Stabilizer_Interface".IOMap.Input.bFrontRightHorizRetSen,
+                              bHorExtSen := "DB_Stabilizer_Interface".IOMap.Input.bFrontRightHorizExtSen,
+                              bRotGndSen := "DB_Stabilizer_Interface".IOMap.Input.bFrontRightRotaGndSen,
+                              bRotStowSen := "DB_Stabilizer_Interface".IOMap.Input.bFrontRightRotaStowSen,
+                              bVertRetSen := "DB_Stabilizer_Interface".IOMap.Input.bFrontRightVertRetSen,
+                              bVertGndSen := "DB_Stabilizer_Interface".IOMap.Input.bFrontRightVertGndSen,
+                              iRawDisp := "DB_Stabilizer_Interface".IOMap.Input.iFrontRightDisplacement,
+                              iRawPress := "DB_Stabilizer_Interface".IOMap.Input.iFrontRightPressure,
+                              lrDispMin := "DB_Stabilizer".localStabilizer.Input.ty_Param.lrDispScaleMin,
+                              lrDispMax := "DB_Stabilizer".localStabilizer.Input.ty_Param.lrDispScaleMax,
+                              lrPressMin := "DB_Stabilizer".localStabilizer.Input.ty_Param.lrPressScaleMin,
+                              lrPressMax := "DB_Stabilizer".localStabilizer.Input.ty_Param.lrPressScaleMax,
+                              lrPressLimit := "DB_Stabilizer".localStabilizer.Input.ty_Param.lrLegPressureLimit,
+                              tyLeg := "DB_Stabilizer".localStabilizer.Input.ty_FRLegSen);
+        
+             "fc_LegInputMap"(bHorRetSen := "DB_Stabilizer_Interface".IOMap.Input.bFrontLeftHorizRetSen,
+                              bHorExtSen := "DB_Stabilizer_Interface".IOMap.Input.bFrontLeftHorizExtSen,
+                              bRotGndSen := "DB_Stabilizer_Interface".IOMap.Input.bFrontLeftRotaGndSen,
+                              bRotStowSen := "DB_Stabilizer_Interface".IOMap.Input.bFrontLeftRotaStowSen,
+                              bVertRetSen := "DB_Stabilizer_Interface".IOMap.Input.bFrontLeftVertRetSen,
+                              bVertGndSen := "DB_Stabilizer_Interface".IOMap.Input.bFrontLeftVertGndSen,
+                              iRawDisp := "DB_Stabilizer_Interface".IOMap.Input.iFrontLeftDisplacement,
+                              iRawPress := "DB_Stabilizer_Interface".IOMap.Input.iFrontLeftPressure,
+                              lrDispMin := "DB_Stabilizer".localStabilizer.Input.ty_Param.lrDispScaleMin,
+                              lrDispMax := "DB_Stabilizer".localStabilizer.Input.ty_Param.lrDispScaleMax,
+                              lrPressMin := "DB_Stabilizer".localStabilizer.Input.ty_Param.lrPressScaleMin,
+                              lrPressMax := "DB_Stabilizer".localStabilizer.Input.ty_Param.lrPressScaleMax,
+                              lrPressLimit := "DB_Stabilizer".localStabilizer.Input.ty_Param.lrLegPressureLimit,
+                              tyLeg := "DB_Stabilizer".localStabilizer.Input.ty_FLLegSen);
+        
+             "fc_LegInputMap"(bHorRetSen := "DB_Stabilizer_Interface".IOMap.Input.bRearRightHorizRetSen,
+                              bHorExtSen := "DB_Stabilizer_Interface".IOMap.Input.bRearRightHorizExtSen,
+                              bRotGndSen := "DB_Stabilizer_Interface".IOMap.Input.bRearRightRotaGndSen,
+                              bRotStowSen := "DB_Stabilizer_Interface".IOMap.Input.bRearRightRotaStowSen,
+                              bVertRetSen := "DB_Stabilizer_Interface".IOMap.Input.bRearRightVertRetSen,
+                              bVertGndSen := "DB_Stabilizer_Interface".IOMap.Input.bRearRightVertGndSen,
+                              iRawDisp := "DB_Stabilizer_Interface".IOMap.Input.iRearRightDisplacement,
+                              iRawPress := "DB_Stabilizer_Interface".IOMap.Input.iRearRightPressure,
+                              lrDispMin := "DB_Stabilizer".localStabilizer.Input.ty_Param.lrDispScaleMin,
+                              lrDispMax := "DB_Stabilizer".localStabilizer.Input.ty_Param.lrDispScaleMax,
+                              lrPressMin := "DB_Stabilizer".localStabilizer.Input.ty_Param.lrPressScaleMin,
+                              lrPressMax := "DB_Stabilizer".localStabilizer.Input.ty_Param.lrPressScaleMax,
+                              lrPressLimit := "DB_Stabilizer".localStabilizer.Input.ty_Param.lrLegPressureLimit,
+                              tyLeg := "DB_Stabilizer".localStabilizer.Input.ty_RRLegSen);
+        
+             "fc_LegInputMap"(bHorRetSen := "DB_Stabilizer_Interface".IOMap.Input.bRearLeftHorizRetSen,
+                              bHorExtSen := "DB_Stabilizer_Interface".IOMap.Input.bRearLeftHorizExtSen,
+                              bRotGndSen := "DB_Stabilizer_Interface".IOMap.Input.bRearLeftRotaGndSen,
+                              bRotStowSen := "DB_Stabilizer_Interface".IOMap.Input.bRearLeftRotaStowSen,
+                              bVertRetSen := "DB_Stabilizer_Interface".IOMap.Input.bRearLeftVertRetSen,
+                              bVertGndSen := "DB_Stabilizer_Interface".IOMap.Input.bRearLeftVertGndSen,
+                              iRawDisp := "DB_Stabilizer_Interface".IOMap.Input.iRearLeftDisplacement,
+                              iRawPress := "DB_Stabilizer_Interface".IOMap.Input.iRearLeftPressure,
+                              lrDispMin := "DB_Stabilizer".localStabilizer.Input.ty_Param.lrDispScaleMin,
+                              lrDispMax := "DB_Stabilizer".localStabilizer.Input.ty_Param.lrDispScaleMax,
+                              lrPressMin := "DB_Stabilizer".localStabilizer.Input.ty_Param.lrPressScaleMin,
+                              lrPressMax := "DB_Stabilizer".localStabilizer.Input.ty_Param.lrPressScaleMax,
+                              lrPressLimit := "DB_Stabilizer".localStabilizer.Input.ty_Param.lrLegPressureLimit,
+                              tyLeg := "DB_Stabilizer".localStabilizer.Input.ty_RLLegSen);
+        
+             // lrMeasuredPitch / lrMeasuredRoll: write from the CANopen inclinometer (raw INT * 0.01 = degrees)
+             // lrMeasuredMainPressure: NO analog channel allocated - must be provided, otherwise limit is never hit
+         END_REGION
+        
+         REGION Main
+             #bAllGroundContact := "DB_Stabilizer".localStabilizer.Input.ty_FRLegSen.bVerticalGndContactSen
+                                   AND "DB_Stabilizer".localStabilizer.Input.ty_FLLegSen.bVerticalGndContactSen
+                                   AND "DB_Stabilizer".localStabilizer.Input.ty_RRLegSen.bVerticalGndContactSen
+                                   AND "DB_Stabilizer".localStabilizer.Input.ty_RLLegSen.bVerticalGndContactSen;
+        
+             #bDispFault := "DB_Stabilizer".localStabilizer.Input.ty_FRLegSen.bDisplacementFault
+                            OR "DB_Stabilizer".localStabilizer.Input.ty_FLLegSen.bDisplacementFault
+                            OR "DB_Stabilizer".localStabilizer.Input.ty_RRLegSen.bDisplacementFault
+                            OR "DB_Stabilizer".localStabilizer.Input.ty_RLLegSen.bDisplacementFault;
+        
+             "fc_Platf_measurement"(lrFRZero := "DB_Stabilizer".localStabilizer.Input.ty_Param.lrFRZeroPosition,
+                                    lrFLZero := "DB_Stabilizer".localStabilizer.Input.ty_Param.lrFLZeroPosition,
+                                    lrRRZero := "DB_Stabilizer".localStabilizer.Input.ty_Param.lrRRZeroPosition,
+                                    lrRLZero := "DB_Stabilizer".localStabilizer.Input.ty_Param.lrRLZeroPosition,
+                                    lrFRDisplacement := "DB_Stabilizer".localStabilizer.Input.ty_FRLegSen.lrDisplacement,
+                                    lrFLDisplacement := "DB_Stabilizer".localStabilizer.Input.ty_FLLegSen.lrDisplacement,
+                                    lrRRDisplacement := "DB_Stabilizer".localStabilizer.Input.ty_RRLegSen.lrDisplacement,
+                                    lrRLDisplacement := "DB_Stabilizer".localStabilizer.Input.ty_RLLegSen.lrDisplacement,
+                                    lrWidth := "DB_Stabilizer".localStabilizer.Input.ty_Param.lrStabilizerWidth,
+                                    lrLength := "DB_Stabilizer".localStabilizer.Input.ty_Param.lrStabilizerLength,
+                                    lrCentralHeight => "DB_Stabilizer".localStabilizer.Local.ty_Stabilzer_OutputStatus.lrCalculatedCentralHeight,
+                                    lrCalculatedRoll => "DB_Stabilizer".localStabilizer.Local.ty_Stabilzer_OutputStatus.lrCalculatedRoll,
+                                    lrCalculatedPitch => "DB_Stabilizer".localStabilizer.Local.ty_Stabilzer_OutputStatus.lrCalculatedPitch,
+                                    lrTwist => "DB_Stabilizer".localStabilizer.Local.ty_Stabilzer_OutputStatus.lrCalculatedTwist,
+                                    bGeometryParamErr => "DB_Stabilizer".localStabilizer.Local.ty_Stabilzer_OutputStatus.bGeometryParamErr);
+        
+             "fc_SensorReadingCheck"(lrTwistLimit := "DB_Stabilizer".localStabilizer.Input.ty_Param.lrTwistLimit,
+                                     lrPitchLimit := "DB_Stabilizer".localStabilizer.Input.ty_Param.lrPitchLimit,
+                                     lrRollLimit := "DB_Stabilizer".localStabilizer.Input.ty_Param.lrRollLimit,
+                                     lrMeasuredPitch := "DB_Stabilizer".localStabilizer.Input.lrMeasuredPitch,
+                                     lrMeasuredRoll := "DB_Stabilizer".localStabilizer.Input.lrMeasuredRoll,
+                                     lrCalculatedPitch := "DB_Stabilizer".localStabilizer.Local.ty_Stabilzer_OutputStatus.lrCalculatedPitch,
+                                     lrCalculatedRoll := "DB_Stabilizer".localStabilizer.Local.ty_Stabilzer_OutputStatus.lrCalculatedRoll,
+                                     lrTwist := "DB_Stabilizer".localStabilizer.Local.ty_Stabilzer_OutputStatus.lrCalculatedTwist,   // [FIX 7] was lrCalculatedPitch
+                                     lrPitchCompareLimit := "DB_Stabilizer".localStabilizer.Input.ty_Param.lrPitchCompareLimit,
+                                     lrRollCompareLimit := "DB_Stabilizer".localStabilizer.Input.ty_Param.lrRollCompareLimit,
+                                     bAllGroundContact := #bAllGroundContact,
+                                     bTwistErr => "DB_Stabilizer".localStabilizer.Local.ty_Stabilzer_OutputStatus.bTwistLimitErr,
+                                     bRollLimitErr => "DB_Stabilizer".localStabilizer.Local.ty_Stabilzer_OutputStatus.bRollLimitError,
+                                     bPitchLimitErr => "DB_Stabilizer".localStabilizer.Local.ty_Stabilzer_OutputStatus.bPitchLimitError,
+                                     bRollCompareTolaranceErr => "DB_Stabilizer".localStabilizer.Local.ty_Stabilzer_OutputStatus.bRollCmpLimitError,
+                                     bPitchCompareTolaranceErr => "DB_Stabilizer".localStabilizer.Local.ty_Stabilzer_OutputStatus.bPitchCmpLimitError);
+        
+             "DB_Stabilizer".localStabilizer.Local.ty_Stabilzer_OutputStatus.bDisplacementSensorFault := #bDispFault;
+        
+             //update status to function block
+             "DB_Stabilizer".localStabilizer.Local.ty_Stabilzer_InputStatus.bAllGroundContact := #bAllGroundContact;
+        
+             // [FIX 6b] was "=" on LReal -> practically never TRUE. Reached = within tolerance of set height
+             //          (or above it - auto-extend only raises the platform).
+             "DB_Stabilizer".localStabilizer.Local.ty_Stabilzer_InputStatus.bCentralHeigthReached :=
+                 "DB_Stabilizer".localStabilizer.Local.ty_Stabilzer_OutputStatus.lrCalculatedCentralHeight
+                 >= ("DB_Stabilizer".localStabilizer.Input.lrSetHeight - "DB_Stabilizer".localStabilizer.Input.ty_Param.lrHeightTolerance);
+        
+             "DB_Stabilizer".localStabilizer.Local.ty_Stabilzer_InputStatus.bLevelingToleranceExceeded :=
+                 "DB_Stabilizer".localStabilizer.Local.ty_Stabilzer_OutputStatus.bTwistLimitErr
+                 OR "DB_Stabilizer".localStabilizer.Local.ty_Stabilzer_OutputStatus.bRollLimitError
+                 OR "DB_Stabilizer".localStabilizer.Local.ty_Stabilzer_OutputStatus.bPitchLimitError
+                 OR "DB_Stabilizer".localStabilizer.Local.ty_Stabilzer_OutputStatus.bRollCmpLimitError
+                 OR "DB_Stabilizer".localStabilizer.Local.ty_Stabilzer_OutputStatus.bPitchCmpLimitError
+                 OR "DB_Stabilizer".localStabilizer.Local.ty_Stabilzer_OutputStatus.bGeometryParamErr
+                 OR #bDispFault;
+        
+             "DB_Stabilizer".localStabilizer.Local.ty_Stabilzer_InputStatus.bMainPressureOverload :=
+                 "DB_Stabilizer".localStabilizer.Input.lrMeasuredMainPressure > "DB_Stabilizer".localStabilizer.Input.ty_Param.lrMainPressureLimit;
+        
+             "FB_StabilizerCtrl_DB"();
+        
+         END_REGION
+        
+         REGION Output
+             // [FIX 15] Was a list of expressions with no assignment (compile error) and the
+             //          24 per-leg bits have no physical destination. Convert to the 12 VALUER DOs.
+             "fc_ValuerOutputMap"(tyFR := "DB_Stabilizer".localStabilizer.Output.ty_FRLegCmd,
+                                  tyFL := "DB_Stabilizer".localStabilizer.Output.ty_FLLegCmd,
+                                  tyRR := "DB_Stabilizer".localStabilizer.Output.ty_RRLegCmd,
+                                  tyRL := "DB_Stabilizer".localStabilizer.Output.ty_RLLegCmd,
+                                  bReqLevelZeroCal := "DB_Stabilizer".localStabilizer.Input.bReqLevelZeroCal,
+                                  tyMapOut => "DB_Stabilizer_Interface".IOMap.Output);
+        
+            (* "DOH0_X0_LeftRearSel"     := "DB_Stabilizer".localStabilizer.Output.ty_ValuerCmd.bX0_LeftRearSelect;
+             "DOH1_X1_LeftFrontSel"    := "DB_Stabilizer".localStabilizer.Output.ty_ValuerCmd.bX1_LeftFrontSelect;
+             "DOH2_X2_RightRearSel"    := "DB_Stabilizer".localStabilizer.Output.ty_ValuerCmd.bX2_RightRearSelect;
+             "DOH3_X3_RightFrontSel"   := "DB_Stabilizer".localStabilizer.Output.ty_ValuerCmd.bX3_RightFrontSelect;
+             "DOH4_X4_RotAction"       := "DB_Stabilizer".localStabilizer.Output.ty_ValuerCmd.bX4_RotationAction;
+             "DOH5_X5_HorAction"       := "DB_Stabilizer".localStabilizer.Output.ty_ValuerCmd.bX5_HorizontalAction;
+             "DOH6_X6_ExtSelect"       := "DB_Stabilizer".localStabilizer.Output.ty_ValuerCmd.bX6_ExtendSelect;
+             "DOH7_X7_RetSelect"       := "DB_Stabilizer".localStabilizer.Output.ty_ValuerCmd.bX7_RetractSelect;
+             "DOH8_X8_VertAction"      := "DB_Stabilizer".localStabilizer.Output.ty_ValuerCmd.bX8_VerticalAction;
+             "DOH9_X9_AutoSelect"      := "DB_Stabilizer".localStabilizer.Output.ty_ValuerCmd.bX9_AutoSelect;
+             "DOH10_X10_LevelZeroCal"  := "DB_Stabilizer".localStabilizer.Output.ty_ValuerCmd.bX10_LevelZeroCal;
+             "DOH11_X11_CtrlChangeover" := "DB_Stabilizer".localStabilizer.Output.ty_ValuerCmd.bX11_ControlChangeover; *)
+         END_REGION
+        
+    END_NETWORK
+END_ORGANIZATION_BLOCK

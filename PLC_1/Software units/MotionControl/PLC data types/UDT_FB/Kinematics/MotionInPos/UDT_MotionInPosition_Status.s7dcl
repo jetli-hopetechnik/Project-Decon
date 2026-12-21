@@ -1,0 +1,32 @@
+﻿TYPE
+    { S7_UnitAccess := "Published" }
+    UDT_MotionInPosition_Status : STRUCT
+        AxisPowered : Bool;
+        AxisHomed : Bool;
+        { S7_MLC := "MLC_eP" }
+        ReferenceRequired : Bool;
+        ProfileResetRequest : Bool;
+        ProfileStartRequest : Bool;
+        ReadyForStream : Bool;
+        WaitingForSetpoint : Bool;
+        StreamActive : Bool;
+        { S7_MLC := "MLC_uz" }
+        MotionInBusy : Bool;
+        Busy : Bool;
+        Done : Bool;
+        CommandAborted : Bool;
+        { S7_MLC := "MLC_Z7" }
+        Error : Bool;
+        ErrorSource : USInt;
+        { S7_MLC := "MLC_3h2" }
+        ErrorId : Word;
+        { S7_MLC := "MLC_vG" }
+        State : USInt;
+        AppliedPosition : LReal;
+        AppliedVelocity : LReal;
+        { S7_MLC := "MLC_Vv" }
+        AppliedAcceleration : LReal;
+        AxisFaultActive : Bool;
+        AxisFaultId : Word;
+    END_STRUCT;
+END_TYPE

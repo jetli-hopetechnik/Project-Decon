@@ -1,0 +1,14 @@
+﻿TYPE
+    { S7_UnitAccess := "Unpublished" }
+    UDT_LeadShine_Param : STRUCT
+        diHomeOffset : DInt;
+        udiPulsePerRev : UDInt;
+        lrGearRatio : LReal;
+        lrPitchPerRev : LReal;
+        lrJogVel : LReal;
+        lrInPosWindow : LReal;
+        lrFollowWindow : LReal;
+        tStepTimeout : Time;
+        bAbsEncoder : Bool;
+    END_STRUCT;
+END_TYPE

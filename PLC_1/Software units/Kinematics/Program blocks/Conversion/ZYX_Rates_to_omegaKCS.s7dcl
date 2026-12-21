@@ -1,0 +1,42 @@
+﻿NAMESPACE Kinematics
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "0.1"
+    }
+    FUNCTION "ZYX_Rates_to_omegaKCS" : Void
+        VAR_INPUT
+            orientation : _."UDT_Tait-Bryan";
+            rates : _."UDT_Tait-Bryan";
+        END_VAR
+        VAR_OUTPUT
+            omegaKCS : UDT_Vec3;
+        END_VAR
+        VAR_TEMP
+            sinA : LReal;
+            cosA : LReal;
+            sinB : LReal;
+            cosB : LReal;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+            
+               #sinA := SIN(#orientation.A);
+               #cosA := COS(#orientation.A);
+               #sinB := SIN(#orientation.B);
+               #cosB := COS(#orientation.B);
+            
+               #omegaKCS.x :=
+                  #cosA * #cosB * #rates.C
+                  - #sinA * #rates.B;
+               #omegaKCS.y :=
+                  #sinA * #cosB * #rates.C
+                  + #cosA * #rates.B;
+               #omegaKCS.z :=
+                  #rates.A - #sinB * #rates.C;
+            
+        END_NETWORK
+    END_FUNCTION
+END_NAMESPACE

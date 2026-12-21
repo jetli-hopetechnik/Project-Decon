@@ -1,0 +1,32 @@
+﻿NAMESPACE Kinematics
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "1.0"
+    }
+    FUNCTION "ik_cholesky6" : Void
+        VAR_INPUT
+            "A" : Array[0..5, 0..5] of LReal;
+            "b" : Array[0..5] of LReal;
+        END_VAR
+        VAR_OUTPUT
+            x : Array[0..5] of LReal;
+            success : Bool;
+        END_VAR
+        VAR_TEMP
+            "L" : Array[0..5, 0..5] of LReal;
+            "i" : Int;
+            ok : Bool;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+              #success := FALSE;
+              FOR #i := 0 TO 5 DO #x[#i] := 0.0; END_FOR;
+              ik_cholesky_factor6(A := #A, L => #L, success => #ok);
+              IF NOT #ok THEN RETURN; END_IF;
+              ik_cholesky_solve6(L := #L, b := #b, x => #x, success => #success);
+        END_NETWORK
+    END_FUNCTION
+END_NAMESPACE

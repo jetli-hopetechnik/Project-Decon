@@ -1,0 +1,13 @@
+﻿NAMESPACE Kinematics
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_jointKinematics : STRUCT
+            x : LReal;
+            y : LReal;
+            "z" : LReal;
+            theta_x : LReal;
+            theta_y : LReal;
+            theta_z : LReal;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

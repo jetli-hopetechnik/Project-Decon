@@ -1,0 +1,9 @@
+﻿MultiLingualTexts:
+  - id: MLC_348
+    en-US: retracted / stowed pose
+  - id: MLC_3Ms
+    en-US: extended / ground-faced pose
+  - id: MLC_4xp
+    en-US: S7 analog overrange limit
+  - id: MLC_UP
+    en-US: S7 analog underrange limit (4-20 mA)

@@ -1,0 +1,446 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Published";
+    S7_Version := "1.0"
+}
+FUNCTION_BLOCK "FB_MoveAbsoluteSingleExecute"
+    VAR_INPUT
+        Execute : Bool;
+        EnablePermission : Bool;
+        Position : LReal;
+        Velocity : LReal;
+        Acceleration : LReal;
+        Deceleration : LReal;
+        Jerk : LReal;
+        { S7_MLC := "MLC_3NR" }
+        Direction : Int := 1;
+        StartMode : DInt := DINT#1;
+        StopMode : DInt := DINT#0;
+        AutoReset : Bool := TRUE;
+        AutoHome : Bool := FALSE;
+        HomePosition : LReal := 0.0;
+        HomeMode : Int := 7;
+        AllowCoordinateRebase : Bool := FALSE;
+    END_VAR
+    VAR_OUTPUT
+        AxisPowered : Bool;
+        AxisHomed : Bool;
+        ReadyForMove : Bool;
+        ReferenceRequired : Bool;
+        Busy : Bool;
+        MoveWaiting : Bool;
+        MoveBusy : Bool;
+        Done : Bool;
+        CommandAborted : Bool;
+        Error : Bool;
+        ErrorSource : USInt;
+        ErrorId : Word;
+        { S7_MLC := "MLC_pn" }
+        State : USInt;
+        AxisFaultActive : Bool;
+        AxisFaultId : Word;
+    END_VAR
+    VAR_IN_OUT
+        PositioningAxis : TO_PositioningAxis;
+    END_VAR
+    VAR
+        Self_Mc_Power : MC_POWER;
+        Self_Mc_Reset : MC_RESET;
+        Self_Mc_Home : MC_HOME;
+        Self_Mc_MoveAbsolute : MC_MOVEABSOLUTE;
+        PreviousExecute : Bool;
+        ExecuteRising : Bool;
+        StateInternal : USInt;
+        ResetAttempted : Bool;
+        ResetExecute : Bool;
+        HomeExecute : Bool;
+        MoveExecute : Bool;
+        LatchedPosition : LReal;
+        LatchedVelocity : LReal;
+        LatchedAcceleration : LReal;
+        LatchedDeceleration : LReal;
+        LatchedJerk : LReal;
+        LatchedDirection : Int;
+        LatchedHomePosition : LReal;
+        LatchedHomeMode : Int;
+        LatchedAutoReset : Bool;
+        LatchedAutoHome : Bool;
+        LatchedAllowRebase : Bool;
+        PowerStatusInternal : Bool;
+        PowerBusyInternal : Bool;
+        PowerErrorInternal : Bool;
+        PowerErrorIdInternal : Word;
+        ResetDoneInternal : Bool;
+        ResetBusyInternal : Bool;
+        ResetAbortedInternal : Bool;
+        ResetErrorInternal : Bool;
+        ResetErrorIdInternal : Word;
+        HomeDoneInternal : Bool;
+        HomeBusyInternal : Bool;
+        HomeAbortedInternal : Bool;
+        HomeErrorInternal : Bool;
+        HomeErrorIdInternal : Word;
+        MoveDoneInternal : Bool;
+        MoveBusyInternal : Bool;
+        MoveAbortedInternal : Bool;
+        MoveErrorInternal : Bool;
+        MoveErrorIdInternal : Word;
+    END_VAR
+    VAR CONSTANT
+        ST_IDLE : USInt := USINT#0;
+        ST_VALIDATE : USInt := USINT#10;
+        ST_RESET : USInt := USINT#20;
+        ST_POWER : USInt := USINT#30;
+        ST_CHECK_REFERENCE : USInt := USINT#40;
+        ST_HOME : USInt := USINT#50;
+        ST_VERIFY_REFERENCE : USInt := USINT#55;
+        ST_MOVE_ABSOLUTE : USInt := USINT#60;
+        ST_DONE_HOLD : USInt := USINT#70;
+        ST_ERROR_HOLD : USInt := USINT#80;
+        ST_ABORTED_HOLD : USInt := USINT#90;
+        SRC_NONE : USInt := USINT#0;
+        SRC_POWER : USInt := USINT#1;
+        SRC_RESET : USInt := USINT#2;
+        SRC_HOME : USInt := USINT#3;
+        SRC_MOVE : USInt := USINT#4;
+        { S7_MLC := "MLC_4Vp" }
+        SRC_SEQUENCE : USInt := USINT#5;
+        ERR_ENABLE_MISSING : Word := WORD#16#F001;
+        ERR_REFERENCE_REQUIRED : Word := WORD#16#F002;
+        ERR_REFERENCE_NOT_SET : Word := WORD#16#F003;
+        ERR_REBASE_NOT_ALLOWED : Word := WORD#16#F004;
+        ERR_BAD_DIRECTION : Word := WORD#16#F010;
+        ERR_VELOCITY_ZERO : Word := WORD#16#F011;
+        ERR_ACCEL_ZERO : Word := WORD#16#F012;
+        ERR_DECEL_ZERO : Word := WORD#16#F013;
+    END_VAR
+
+    { S7_Language := "SCL" }
+    NETWORK
+        
+            // Detect the one production command edge. Do not retrigger while Execute
+            // remains TRUE, even after the move has completed.
+            #ExecuteRising := #Execute AND NOT #PreviousExecute;
+            #PreviousExecute := #Execute;
+        
+            // MC_Power is a cyclic instruction. EnablePermission is a maintained
+            // machine/safety permissive and is deliberately independent of Execute.
+            #Self_Mc_Power(
+                Axis := #PositioningAxis,
+                Enable := #EnablePermission,
+                StartMode := #StartMode,
+                StopMode := #StopMode,
+                Status => #PowerStatusInternal,
+                Busy => #PowerBusyInternal,
+                Error => #PowerErrorInternal,
+                ErrorId => #PowerErrorIdInternal
+            );
+        
+            // Read the TO reference status before evaluating the sequence.
+            #AxisHomed := #PositioningAxis.StatusWord.%X5;
+        
+            CASE #StateInternal OF
+        
+                #ST_IDLE:
+                    // An idle FALSE level clears the previous transaction result.
+                    #Done := FALSE;
+                    #Error := FALSE;
+                    #CommandAborted := FALSE;
+                    #ErrorSource := #SRC_NONE;
+                    #ErrorId := W#16#0000;
+        
+                    IF #ExecuteRising THEN
+                        // Latch everything that defines this transaction. HMI changes
+                        // after the edge cannot alter a waiting or active command.
+                        #LatchedPosition := #Position;
+                        #LatchedVelocity := #Velocity;
+                        #LatchedAcceleration := #Acceleration;
+                        #LatchedDeceleration := #Deceleration;
+                        #LatchedJerk := #Jerk;
+                        #LatchedDirection := #Direction;
+                        #LatchedHomePosition := #HomePosition;
+                        #LatchedHomeMode := #HomeMode;
+                        #LatchedAutoReset := #AutoReset;
+                        #LatchedAutoHome := #AutoHome;
+                        #LatchedAllowRebase := #AllowCoordinateRebase;
+                        #ResetAttempted := FALSE;
+        
+                        IF NOT #EnablePermission THEN
+                            #Error := TRUE;
+                            #ErrorSource := #SRC_SEQUENCE;
+                            #ErrorId := #ERR_ENABLE_MISSING;
+                            #StateInternal := #ST_ERROR_HOLD;
+                        ELSE
+                            #StateInternal := #ST_VALIDATE;
+                        END_IF;
+                    END_IF;
+        
+                #ST_VALIDATE:
+                    // Direction is ignored for a non-modulo axis, but the MC block
+                    // still rejects Direction=0 with 16#8007. Validate the formal here.
+                    IF (#LatchedDirection < INT#1) OR (#LatchedDirection > INT#3) THEN
+                        #Error := TRUE;
+                        #ErrorSource := #SRC_SEQUENCE;
+                        #ErrorId := #ERR_BAD_DIRECTION;
+                        #StateInternal := #ST_ERROR_HOLD;
+                    ELSIF #LatchedVelocity = LREAL#0.0 THEN
+                        #Error := TRUE;
+                        #ErrorSource := #SRC_SEQUENCE;
+                        #ErrorId := #ERR_VELOCITY_ZERO;
+                        #StateInternal := #ST_ERROR_HOLD;
+                    ELSIF #LatchedAcceleration = LREAL#0.0 THEN
+                        #Error := TRUE;
+                        #ErrorSource := #SRC_SEQUENCE;
+                        #ErrorId := #ERR_ACCEL_ZERO;
+                        #StateInternal := #ST_ERROR_HOLD;
+                    ELSIF #LatchedDeceleration = LREAL#0.0 THEN
+                        #Error := TRUE;
+                        #ErrorSource := #SRC_SEQUENCE;
+                        #ErrorId := #ERR_DECEL_ZERO;
+                        #StateInternal := #ST_ERROR_HOLD;
+                    ELSE
+                        #StateInternal := #ST_POWER;
+                    END_IF;
+        
+                #ST_RESET:
+                    // Only one acknowledgement attempt is made per Execute cycle.
+                    // Restart=FALSE acknowledges the fault; it does not restart the TO.
+                    IF #ResetDoneInternal THEN
+                        #StateInternal := #ST_POWER;
+                    ELSIF #ResetErrorInternal THEN
+                        #Error := TRUE;
+                        #ErrorSource := #SRC_RESET;
+                        #ErrorId := #ResetErrorIdInternal;
+                        #StateInternal := #ST_ERROR_HOLD;
+                    ELSIF #ResetAbortedInternal THEN
+                        #CommandAborted := TRUE;
+                        #ErrorSource := #SRC_RESET;
+                        #ErrorId := #ResetErrorIdInternal;
+                        #StateInternal := #ST_ABORTED_HOLD;
+                    END_IF;
+        
+                #ST_POWER:
+                    IF NOT #EnablePermission THEN
+                        #Error := TRUE;
+                        #ErrorSource := #SRC_SEQUENCE;
+                        #ErrorId := #ERR_ENABLE_MISSING;
+                        #StateInternal := #ST_ERROR_HOLD;
+                    ELSIF #PowerErrorInternal THEN
+                        // 16#8001 indicates a technology-object alarm. It may be
+                        // acknowledged once. Parameter/configuration errors are not
+                        // hidden behind an automatic reset loop.
+                        IF (#PowerErrorIdInternal = W#16#8001)
+                            AND #LatchedAutoReset
+                            AND NOT #ResetAttempted THEN
+                            #ResetAttempted := TRUE;
+                            #StateInternal := #ST_RESET;
+                        ELSE
+                            #Error := TRUE;
+                            #ErrorSource := #SRC_POWER;
+                            #ErrorId := #PowerErrorIdInternal;
+                            #StateInternal := #ST_ERROR_HOLD;
+                        END_IF;
+                    ELSIF #PowerStatusInternal THEN
+                        #StateInternal := #ST_CHECK_REFERENCE;
+                    END_IF;
+        
+                #ST_CHECK_REFERENCE:
+                    IF NOT #EnablePermission THEN
+                        #Error := TRUE;
+                        #ErrorSource := #SRC_SEQUENCE;
+                        #ErrorId := #ERR_ENABLE_MISSING;
+                        #StateInternal := #ST_ERROR_HOLD;
+                    ELSIF #PowerErrorInternal THEN
+                        IF (#PowerErrorIdInternal = W#16#8001)
+                            AND #LatchedAutoReset
+                            AND NOT #ResetAttempted THEN
+                            #ResetAttempted := TRUE;
+                            #StateInternal := #ST_RESET;
+                        ELSE
+                            #Error := TRUE;
+                            #ErrorSource := #SRC_POWER;
+                            #ErrorId := #PowerErrorIdInternal;
+                            #StateInternal := #ST_ERROR_HOLD;
+                        END_IF;
+                    ELSIF #AxisHomed THEN
+                        #StateInternal := #ST_MOVE_ABSOLUTE;
+                    ELSIF NOT #LatchedAutoHome THEN
+                        // For an absolute encoder this normally means commissioning or
+                        // encoder adjustment is required; do not invent a zero point.
+                        #Error := TRUE;
+                        #ErrorSource := #SRC_SEQUENCE;
+                        #ErrorId := #ERR_REFERENCE_REQUIRED;
+                        #StateInternal := #ST_ERROR_HOLD;
+                    ELSIF ((#LatchedHomeMode = INT#0)
+                        OR (#LatchedHomeMode = INT#1)
+                        OR (#LatchedHomeMode = INT#6)
+                        OR (#LatchedHomeMode = INT#7))
+                        AND NOT #LatchedAllowRebase THEN
+                        // These modes change the coordinate relationship without a
+                        // normal homing search. They need an explicit machine-level
+                        // commissioning permissive.
+                        #Error := TRUE;
+                        #ErrorSource := #SRC_SEQUENCE;
+                        #ErrorId := #ERR_REBASE_NOT_ALLOWED;
+                        #StateInternal := #ST_ERROR_HOLD;
+                    ELSE
+                        #StateInternal := #ST_HOME;
+                    END_IF;
+        
+                #ST_HOME:
+                    IF #HomeDoneInternal THEN
+                        #StateInternal := #ST_VERIFY_REFERENCE;
+                    ELSIF #HomeErrorInternal THEN
+                        #Error := TRUE;
+                        #ErrorSource := #SRC_HOME;
+                        #ErrorId := #HomeErrorIdInternal;
+                        #StateInternal := #ST_ERROR_HOLD;
+                    ELSIF #HomeAbortedInternal THEN
+                        #CommandAborted := TRUE;
+                        #ErrorSource := #SRC_HOME;
+                        #ErrorId := #HomeErrorIdInternal;
+                        #StateInternal := #ST_ABORTED_HOLD;
+                    ELSIF NOT #EnablePermission THEN
+                        #CommandAborted := TRUE;
+                        #ErrorSource := #SRC_HOME;
+                        #ErrorId := #ERR_ENABLE_MISSING;
+                        #StateInternal := #ST_ABORTED_HOLD;
+                    END_IF;
+        
+                #ST_VERIFY_REFERENCE:
+                    // One separate scan avoids testing StatusWord.%X5 on the same scan
+                    // in which MC_Home reports Done.
+                    IF #AxisHomed THEN
+                        #StateInternal := #ST_MOVE_ABSOLUTE;
+                    ELSE
+                        #Error := TRUE;
+                        #ErrorSource := #SRC_SEQUENCE;
+                        #ErrorId := #ERR_REFERENCE_NOT_SET;
+                        #StateInternal := #ST_ERROR_HOLD;
+                    END_IF;
+        
+                #ST_MOVE_ABSOLUTE:
+                    IF #MoveDoneInternal THEN
+                        #Done := TRUE;
+                        #StateInternal := #ST_DONE_HOLD;
+                    ELSIF #MoveErrorInternal THEN
+                        #Error := TRUE;
+                        #ErrorSource := #SRC_MOVE;
+                        #ErrorId := #MoveErrorIdInternal;
+                        #StateInternal := #ST_ERROR_HOLD;
+                    ELSIF #MoveAbortedInternal THEN
+                        #CommandAborted := TRUE;
+                        #ErrorSource := #SRC_MOVE;
+                        #ErrorId := #MoveErrorIdInternal;
+                        #StateInternal := #ST_ABORTED_HOLD;
+                    ELSIF NOT #EnablePermission THEN
+                        #CommandAborted := TRUE;
+                        #ErrorSource := #SRC_MOVE;
+                        #ErrorId := #ERR_ENABLE_MISSING;
+                        #StateInternal := #ST_ABORTED_HOLD;
+                    END_IF;
+        
+                #ST_DONE_HOLD:
+                    // Keep Done TRUE until the caller acknowledges with Execute=FALSE.
+                    IF NOT #Execute THEN
+                        #Done := FALSE;
+                        #ErrorSource := #SRC_NONE;
+                        #ErrorId := W#16#0000;
+                        #StateInternal := #ST_IDLE;
+                    END_IF;
+        
+                #ST_ERROR_HOLD:
+                    // Keep Error and its owner/ID visible until Execute=FALSE.
+                    IF NOT #Execute THEN
+                        #Error := FALSE;
+                        #ErrorSource := #SRC_NONE;
+                        #ErrorId := W#16#0000;
+                        #StateInternal := #ST_IDLE;
+                    END_IF;
+        
+                #ST_ABORTED_HOLD:
+                    // Keep the abort visible until Execute=FALSE.
+                    IF NOT #Execute THEN
+                        #CommandAborted := FALSE;
+                        #ErrorSource := #SRC_NONE;
+                        #ErrorId := W#16#0000;
+                        #StateInternal := #ST_IDLE;
+                    END_IF;
+        
+                ELSE
+                    #Error := TRUE;
+                    #ErrorSource := #SRC_SEQUENCE;
+                    #ErrorId := W#16#F0FF;
+                    #StateInternal := #ST_ERROR_HOLD;
+            END_CASE;
+        
+            // Maintained Execute signals: each MC instruction remains called with
+            // Execute=TRUE throughout its own state. Terminal outputs therefore cannot
+            // disappear after a one-scan pulse; they are then copied to the public
+            // transaction latches above.
+            #ResetExecute := (#StateInternal = #ST_RESET);
+            #HomeExecute := (#StateInternal = #ST_HOME);
+            #MoveExecute := (#StateInternal = #ST_MOVE_ABSOLUTE);
+        
+            #Self_Mc_Reset(
+                Axis := #PositioningAxis,
+                Execute := #ResetExecute,
+                Restart := FALSE,
+                Done => #ResetDoneInternal,
+                Busy => #ResetBusyInternal,
+                CommandAborted => #ResetAbortedInternal,
+                Error => #ResetErrorInternal,
+                ErrorId => #ResetErrorIdInternal
+            );
+        
+            #Self_Mc_Home(
+                Axis := #PositioningAxis,
+                Execute := #HomeExecute,
+                Position := #LatchedHomePosition,
+                Mode := #LatchedHomeMode,
+                Done => #HomeDoneInternal,
+                Busy => #HomeBusyInternal,
+                CommandAborted => #HomeAbortedInternal,
+                Error => #HomeErrorInternal,
+                ErrorId => #HomeErrorIdInternal
+            );
+        
+            #Self_Mc_MoveAbsolute(
+                Axis := #PositioningAxis,
+                Execute := #MoveExecute,
+                Position := #LatchedPosition,
+                Velocity := #LatchedVelocity,
+                Acceleration := #LatchedAcceleration,
+                Deceleration := #LatchedDeceleration,
+                Jerk := #LatchedJerk,
+                Direction := #LatchedDirection,
+                Done => #MoveDoneInternal,
+                Busy => #MoveBusyInternal,
+                CommandAborted => #MoveAbortedInternal,
+                Error => #MoveErrorInternal,
+                ErrorId => #MoveErrorIdInternal
+            );
+        
+            // Public status. Busy represents the transaction, not normal background
+            // MC_Power activity while no Execute transaction is active.
+            #AxisPowered := #PowerStatusInternal;
+            #AxisHomed := #PositioningAxis.StatusWord.%X5;
+            #ReadyForMove := #PowerStatusInternal
+                AND #AxisHomed
+                AND NOT #PowerErrorInternal;
+            #ReferenceRequired := NOT #AxisHomed;
+        
+            #Busy := (#StateInternal >= #ST_VALIDATE)
+                AND (#StateInternal <= #ST_MOVE_ABSOLUTE);
+            #MoveWaiting := (#StateInternal >= #ST_VALIDATE)
+                AND (#StateInternal < #ST_MOVE_ABSOLUTE);
+            #MoveBusy := #MoveBusyInternal;
+        
+            #AxisFaultActive := #PowerErrorInternal;
+            #AxisFaultId := #PowerErrorIdInternal;
+            #State := #StateInternal;
+        
+        
+    END_NETWORK
+END_FUNCTION_BLOCK

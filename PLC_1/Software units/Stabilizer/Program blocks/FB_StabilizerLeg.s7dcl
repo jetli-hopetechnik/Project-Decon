@@ -1,0 +1,79 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Unpublished";
+    S7_Version := "0.2"
+}
+FUNCTION_BLOCK "FB_StabilizerLeg"
+    VAR_INPUT
+        tTimeOut : Time;
+        tHoldingTimeOut : Time;
+        bResetErr : Bool;
+        bHorRet : Bool;
+        bHorExt : Bool;
+        bRotRet : Bool;
+        bRotExt : Bool;
+        bVerExt : Bool;
+        bVerRet : Bool;
+        tyStabilizerStatus : _.UDT_Stabilizer_LocalIntputStatus;
+        tylegSenorInput : _.UDT_StabilizerLeg_In;
+    END_VAR
+    VAR_OUTPUT
+        tylegStatus : _.UDT_StabilizerLeg_Local;
+        tylegOutput : _.UDT_StabilizerLeg_Out;
+    END_VAR
+    VAR
+        { S7_Setpoint := "False" }
+        fbHorizontal : _.FB_SolenoidExtRet;
+        fbRotational : _.FB_SolenoidExtRet;
+        fbVertical : _.FB_StabilizerLevelling;
+    END_VAR
+
+    { S7_Language := "SCL" }
+    NETWORK
+        
+         #fbHorizontal(bEnableExtend :=#bHorExt,
+                       bEnableRetract :=#bHorRet,
+                       bInput_Extended :=#tylegSenorInput.bHorizontalExtSen,
+                       bInput_Retracted :=#tylegSenorInput.bHorizontalRetSen,
+                       tTimeOut :=#tTimeOut,
+                       bResetError :=#bResetErr);
+        
+         #fbRotational(bEnableExtend :=#bRotExt,
+                       bEnableRetract :=#bRotRet,
+                       bInput_Extended :=#tylegSenorInput.bRotationExtSen,
+                       bInput_Retracted :=#tylegSenorInput.bRotationRetSen,
+                       tTimeOut :=#tTimeOut,
+                       bResetError :=#bResetErr);
+        
+        
+         #fbVertical(bLevelingToleranceExceeded :=#tyStabilizerStatus.bLevelingToleranceExceeded,
+                     bPressureOverload := #tylegSenorInput.bOverPressure,                    // [FIX 4] leg only
+                     bMainPressureOverload := #tyStabilizerStatus.bMainPressureOverload,     // [FIX 4] was never connected
+                     bRetractSensor := #tylegSenorInput.bVerticalRetSen,
+                     bGroundContact := #tylegSenorInput.bVerticalGndContactSen,
+                     bCentralHeightReached := #tyStabilizerStatus.bCentralHeigthReached,
+                     bStartAutolevelExtend := #bVerExt,
+                     bStartAutolevelRetract := #bVerRet,
+                     bStopAutolevel := NOT (#bVerExt XOR #bVerRet),   // [FIX 1] stop when NONE or BOTH requested
+                     bResetError := #bResetErr,
+                     tTimeOut := #tTimeOut,
+                     tHoldingTime := #tHoldingTimeOut);
+        
+         #tylegOutput.bHorizontalExt := #fbHorizontal.bOutCmdExtend;
+         #tylegOutput.bHorizontalRet := #fbHorizontal.bOutCmdRetract;
+         #tylegOutput.bRotationExt := #fbRotational.bOutCmdExtend;
+         #tylegOutput.bRotationRet := #fbRotational.bOutCmdRetract;
+         #tylegOutput.bVerticalExt := #fbVertical.bOutCmdExtend;
+         #tylegOutput.bVerticalRet := #fbVertical.bOutCmdRetract;
+        
+         // [FIX 2] was "eXxxStatus := uiStatus" (UInt code into the enum) -> group status never worked
+         #tylegStatus.eHorizStatus := #fbHorizontal.eStatus;
+         #tylegStatus.eRotaStatus := #fbRotational.eStatus;
+         #tylegStatus.eVertStatus := #fbVertical.eStatus;
+         #tylegStatus.uiHorizCode := #fbHorizontal.uiStatus;
+         #tylegStatus.uiRotaCode := #fbRotational.uiStatus;
+         #tylegStatus.uiVertCode := #fbVertical.uiStatus;
+        
+    END_NETWORK
+END_FUNCTION_BLOCK

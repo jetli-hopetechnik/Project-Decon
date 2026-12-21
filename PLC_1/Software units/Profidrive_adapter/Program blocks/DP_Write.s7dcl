@@ -1,0 +1,30 @@
+﻿NAMESPACE Profidrive_adapter
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "0.1"
+    }
+    FUNCTION_BLOCK "DP_Write"
+        VAR_INPUT
+            HWIO_DPWrite : HW_IO;
+            a_writebyte : Array[0..7] of Byte;
+        END_VAR
+        VAR_OUTPUT
+            WriteStatus : Int;
+            WriteOk : Bool;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+            
+            
+            #WriteStatus := DPWR_DAT(
+                                    LADDR := #HWIO_DPWrite,
+                                    RECORD := #a_writebyte
+            );
+            
+            #WriteOk := (#WriteStatus = 0);
+        END_NETWORK
+    END_FUNCTION_BLOCK
+END_NAMESPACE

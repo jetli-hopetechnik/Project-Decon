@@ -1,0 +1,172 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Unpublished";
+    S7_Version := "0.1"
+}
+FUNCTION_BLOCK "fb_radar_ParamCtrl"
+    VAR_INPUT
+        {
+            S7_Access := "ReadOnly := External";
+            S7_Visibility := "Hidden := External"
+        }
+        tyRadarParamSet : _.udt_Param;
+        { S7_MLC := "MLC_gf" }
+        bReqRealTimeUpdate : Bool;
+        iPortNo : Int;
+        tTimeOut : Time;
+        hwio : HW_IO;
+    END_VAR
+    VAR_OUTPUT
+        {
+            S7_Access := "ReadOnly := External";
+            S7_Visibility := "Hidden := External"
+        }
+        tyRadarParamGet : _.udt_Param;
+        bParamCtrlDone : Bool;
+        bParamCtrlErr : Bool;
+        wParamCtrlStatus : Word;
+        diParamCtrlFailedPos : DInt;
+        ParamtypeDiagnostic : _.LIOLink_typeDiagnostics;
+    END_VAR
+    VAR
+        {
+            S7_Access := "ReadOnly := External";
+            S7_Setpoint := "False";
+            S7_Visibility := "Hidden := External"
+        }
+        tyRadarParamBackup : _.udt_Param;
+        eActIOLinkParam : eStateIOLinkParamCtrl;
+        eStatusIOLinkParam : eStateIOLinkParamCtrl;
+        { S7_Setpoint := "False" }
+        WriteValue : Array[0.._.Q90R2_IOL_PARAM_MAX] of _.IOL_IndexValue;
+        ReadValue : Array[0.._.Q90R2_IOL_PARAM_MAX] of _.IOL_IndexValue;
+        RequestParamEntry : Array[0.._.Q90R2_IOL_PARAM_MAX] of _.IOL_typeParamEntry;
+        ResponseParamEntry : Array[0.._.Q90R2_IOL_PARAM_MAX] of _.IOL_typeParamEntry;
+        { S7_Setpoint := "False" }
+        fb_IOLinkParamControl : _.fb_IOLinkParamCtrl;
+        eState : _.IOL_ReadList;
+        { S7_Setpoint := "True" }
+        bInitialReadOnce : Bool;
+    END_VAR
+    VAR_TEMP
+        "i" : DInt;
+    END_VAR
+
+    { S7_Language := "SCL" }
+    NETWORK
+        
+        #WriteValue[0] := #tyRadarParamSet.usiDetectionAreaMode;
+        #WriteValue[1] := #tyRadarParamSet.usiVelocityFilter;
+        
+        #WriteValue[2] := #tyRadarParamSet.ty_RadialParam.iRadialMode_MaxDis;
+        #WriteValue[3] := #tyRadarParamSet.ty_RadialParam.iRadialMode_MinDis;
+        
+        #WriteValue[4] := #tyRadarParamSet.ty_RectParam.iRectMode_MaxDis;
+        #WriteValue[5] := #tyRadarParamSet.ty_RectParam.iRectMode_MinDis;
+        
+        #WriteValue[6] := #tyRadarParamSet.ty_Chnl1Param.ty_ChnlRadialParam.iDistSetpoint_SP1;
+        #WriteValue[7] := #tyRadarParamSet.ty_Chnl1Param.ty_ChnlRadialParam.iDistSetpoint_SP2;
+        #WriteValue[8] := #tyRadarParamSet.ty_Chnl1Param.ty_ChnlRadialParam.siBeamSetpoint_SP1;
+        #WriteValue[9] := #tyRadarParamSet.ty_Chnl1Param.ty_ChnlRadialParam.siBeamSetpoint_SP2;
+        #WriteValue[10] := #tyRadarParamSet.ty_Chnl1Param.ty_ChnlRadialParam.uiDistHysteresis;
+        #WriteValue[11] := #tyRadarParamSet.ty_Chnl1Param.ty_ChnlRadialParam.usiBeamHysteresis;
+        
+        
+        
+        #WriteValue[12] := #tyRadarParamSet.ty_Chnl1Param.ty_ChnlRectParam.iXSetpoint_SP1;
+        #WriteValue[13] := #tyRadarParamSet.ty_Chnl1Param.ty_ChnlRectParam.iXSetpoint_SP2;
+        #WriteValue[14] := #tyRadarParamSet.ty_Chnl1Param.ty_ChnlRectParam.iYSetpoint_SP1;
+        #WriteValue[15] := #tyRadarParamSet.ty_Chnl1Param.ty_ChnlRectParam.iYSetpoint_SP2;
+        #WriteValue[16] := #tyRadarParamSet.ty_Chnl1Param.ty_ChnlRectParam.uiXHysteresis;
+        #WriteValue[17] := #tyRadarParamSet.ty_Chnl1Param.ty_ChnlRectParam.uiYHysteresis;
+        
+        #WriteValue[18] := #tyRadarParamSet.ty_Chnl2Param.ty_ChnlRadialParam.iDistSetpoint_SP1;
+        #WriteValue[19] := #tyRadarParamSet.ty_Chnl2Param.ty_ChnlRadialParam.iDistSetpoint_SP2;
+        #WriteValue[20] := #tyRadarParamSet.ty_Chnl2Param.ty_ChnlRadialParam.siBeamSetpoint_SP1;
+        #WriteValue[21] := #tyRadarParamSet.ty_Chnl2Param.ty_ChnlRadialParam.siBeamSetpoint_SP2;
+        #WriteValue[22] := #tyRadarParamSet.ty_Chnl2Param.ty_ChnlRadialParam.uiDistHysteresis;
+        #WriteValue[23] := #tyRadarParamSet.ty_Chnl2Param.ty_ChnlRadialParam.usiBeamHysteresis;
+        
+        
+        #WriteValue[24] := #tyRadarParamSet.ty_Chnl2Param.ty_ChnlRectParam.iXSetpoint_SP1;
+        #WriteValue[25] := #tyRadarParamSet.ty_Chnl2Param.ty_ChnlRectParam.iXSetpoint_SP2;
+        #WriteValue[26] := #tyRadarParamSet.ty_Chnl2Param.ty_ChnlRectParam.iYSetpoint_SP1;
+        #WriteValue[27] := #tyRadarParamSet.ty_Chnl2Param.ty_ChnlRectParam.iYSetpoint_SP2;
+        #WriteValue[28] := #tyRadarParamSet.ty_Chnl2Param.ty_ChnlRectParam.uiXHysteresis;
+        #WriteValue[29] := #tyRadarParamSet.ty_Chnl2Param.ty_ChnlRectParam.uiYHysteresis;
+        
+        IF #bReqRealTimeUpdate THEN
+            #eActIOLinkParam := eStateIOLinkParamCtrl#eKeepWriting;
+        ELSE
+            #eActIOLinkParam := eStateIOLinkParamCtrl#eIdle;
+        END_IF;
+        
+        #fb_IOLinkParamControl(
+                               eActIOLinkParam := #eActIOLinkParam,
+                               iPortNo := #iPortNo,
+                               hwid := #hwio,
+                               timeout := #tTimeOut,
+                               bCtrlDone => #bParamCtrlDone,
+                               bCtrlError => #bParamCtrlErr,
+                               wCtrlStatus => #wParamCtrlStatus,
+                               diCtrlFailedPos => #diParamCtrlFailedPos,
+                               tyCtrlDiag => #ParamtypeDiagnostic,
+                               eStateIOLinkParam => #eStatusIOLinkParam,
+                              // bInitialReadOnce => #bInitialReadOnce,
+                               IOLink_ReadIdxVal := #ReadValue,
+                               IOLink_WriteIdxVal := #WriteValue,
+                               IOLink_RequestParams := #RequestParamEntry,
+                               IOLink_ResultParams := #ResponseParamEntry
+                                                           
+        );
+        
+        
+        IF #bParamCtrlDone AND  #bInitialReadOnce = false  THEN
+            #bInitialReadOnce := true;
+            #tyRadarParamBackup := #tyRadarParamGet;
+        END_IF;
+        
+        
+            
+            #tyRadarParamGet.usiDetectionAreaMode := #ReadValue[0];
+            #tyRadarParamGet.usiVelocityFilter := #ReadValue[1];
+            
+            #tyRadarParamGet.ty_RadialParam.iRadialMode_MaxDis := #ReadValue[2];
+            #tyRadarParamGet.ty_RadialParam.iRadialMode_MinDis := #ReadValue[3];
+            
+            #tyRadarParamGet.ty_RectParam.iRectMode_MaxDis := #ReadValue[4];
+            #tyRadarParamGet.ty_RectParam.iRectMode_MinDis := #ReadValue[5];
+            
+            #tyRadarParamGet.ty_Chnl1Param.ty_ChnlRadialParam.iDistSetpoint_SP1 := #ReadValue[6];
+            #tyRadarParamGet.ty_Chnl1Param.ty_ChnlRadialParam.iDistSetpoint_SP2 := #ReadValue[7];
+            #tyRadarParamGet.ty_Chnl1Param.ty_ChnlRadialParam.siBeamSetpoint_SP1 := #ReadValue[8];
+            #tyRadarParamGet.ty_Chnl1Param.ty_ChnlRadialParam.siBeamSetpoint_SP2 := #ReadValue[9];
+            #tyRadarParamGet.ty_Chnl1Param.ty_ChnlRadialParam.uiDistHysteresis := #ReadValue[10];
+            #tyRadarParamGet.ty_Chnl1Param.ty_ChnlRadialParam.usiBeamHysteresis := #ReadValue[11];
+            
+            #tyRadarParamGet.ty_Chnl1Param.ty_ChnlRectParam.iXSetpoint_SP1 := #ReadValue[12];
+            #tyRadarParamGet.ty_Chnl1Param.ty_ChnlRectParam.iXSetpoint_SP2 := #ReadValue[13];
+            #tyRadarParamGet.ty_Chnl1Param.ty_ChnlRectParam.iYSetpoint_SP1 := #ReadValue[14];
+            #tyRadarParamGet.ty_Chnl1Param.ty_ChnlRectParam.iYSetpoint_SP2 := #ReadValue[15];
+            #tyRadarParamGet.ty_Chnl1Param.ty_ChnlRectParam.uiXHysteresis := #ReadValue[16];
+            #tyRadarParamGet.ty_Chnl1Param.ty_ChnlRectParam.uiYHysteresis := #ReadValue[17];
+            
+            #tyRadarParamGet.ty_Chnl2Param.ty_ChnlRadialParam.iDistSetpoint_SP1 := #ReadValue[18];
+            #tyRadarParamGet.ty_Chnl2Param.ty_ChnlRadialParam.iDistSetpoint_SP2 := #ReadValue[19];
+            #tyRadarParamGet.ty_Chnl2Param.ty_ChnlRadialParam.siBeamSetpoint_SP1 := #ReadValue[20];
+            #tyRadarParamGet.ty_Chnl2Param.ty_ChnlRadialParam.siBeamSetpoint_SP2 := #ReadValue[21];
+            #tyRadarParamGet.ty_Chnl2Param.ty_ChnlRadialParam.uiDistHysteresis := #ReadValue[22];
+            #tyRadarParamGet.ty_Chnl2Param.ty_ChnlRadialParam.usiBeamHysteresis := #ReadValue[23];
+            
+            #tyRadarParamGet.ty_Chnl2Param.ty_ChnlRectParam.iXSetpoint_SP1 := #ReadValue[24];
+            #tyRadarParamGet.ty_Chnl2Param.ty_ChnlRectParam.iXSetpoint_SP2 := #ReadValue[25];
+            #tyRadarParamGet.ty_Chnl2Param.ty_ChnlRectParam.iYSetpoint_SP1 := #ReadValue[26];
+            #tyRadarParamGet.ty_Chnl2Param.ty_ChnlRectParam.iYSetpoint_SP2 := #ReadValue[27];
+            #tyRadarParamGet.ty_Chnl2Param.ty_ChnlRectParam.uiXHysteresis := #ReadValue[28];
+            #tyRadarParamGet.ty_Chnl2Param.ty_ChnlRectParam.uiYHysteresis := #ReadValue[29];
+            
+           
+        
+    END_NETWORK
+END_FUNCTION_BLOCK

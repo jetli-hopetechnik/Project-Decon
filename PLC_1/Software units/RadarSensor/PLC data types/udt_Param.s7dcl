@@ -1,0 +1,227 @@
+﻿TYPE
+    { S7_UnitAccess := "Unpublished" }
+    udt_Param : STRUCT
+        {
+            S7_MLC := "MLC_4Rq";
+            S7_Setpoint := "False"
+        }
+        usiDetectionAreaMode : _.IOL_IndexValue := (
+            bSigned := false,
+            iIdx := 78,
+            iSubIdx := 1,
+            usiLen := 1
+        );
+        {
+            S7_MLC := "MLC_pn";
+            S7_Setpoint := "False"
+        }
+        usiVelocityFilter : _.IOL_IndexValue := (
+            bSigned := false,
+            iIdx := 78,
+            iSubIdx := 6,
+            usiLen := 1
+        );
+        ty_RadialParam : _.udt_RadialParam := (
+            iRadialMode_MinDis := (
+                bSigned := true,
+                iIdx := 78,
+                iSubIdx := 2
+            ),
+            iRadialMode_MaxDis := (
+                bSigned := true,
+                iIdx := 78,
+                iSubIdx := 3
+            )
+        );
+        ty_RectParam : _.udt_RectParam := (
+            iRectMode_MinDis := (
+                bSigned := true,
+                iIdx := 78,
+                iSubIdx := 4
+            ),
+            iRectMode_MaxDis := (
+                bSigned := true,
+                iIdx := 78,
+                iSubIdx := 5
+            )
+        );
+        { S7_Setpoint := "False" }
+        ty_Chnl1Param : _.udt_chnlParam := (
+            usiPeak := (
+                bSigned := false,
+                iIdx := 132,
+                iSubIdx := 1,
+                usiLen := 1
+            ),
+            usiDist_SetPtMode := (
+                bSigned := false,
+                iIdx := 128,
+                iSubIdx := 2,
+                usiLen := 1
+            ),
+            ty_ChnlRadialParam := (
+                siBeamSetpoint_SP1 := (
+                    bSigned := true,
+                    iIdx := 132,
+                    iSubIdx := 2
+                ),
+                siBeamSetpoint_SP2 := (
+                    bSigned := true,
+                    iIdx := 132,
+                    iSubIdx := 3
+                ),
+                usiBeamHysteresis := (
+                    bSigned := false,
+                    iIdx := 132,
+                    iSubIdx := 4
+                ),
+                iDistSetpoint_SP1 := (
+                    bSigned := true,
+                    iIdx := 130,
+                    iSubIdx := 1,
+                    usiLen := 2
+                ),
+                iDistSetpoint_SP2 := (
+                    bSigned := true,
+                    iIdx := 130,
+                    iSubIdx := 2,
+                    usiLen := 2
+                ),
+                uiDistHysteresis := (
+                    bSigned := false,
+                    iIdx := 130,
+                    iSubIdx := 3,
+                    usiLen := 2
+                )
+            ),
+            ty_ChnlRectParam := (
+                iXSetpoint_SP1 := (
+                    bSigned := true,
+                    iIdx := 132,
+                    iSubIdx := 5,
+                    usiLen := 2
+                ),
+                iXSetpoint_SP2 := (
+                    bSigned := true,
+                    iIdx := 132,
+                    iSubIdx := 6,
+                    usiLen := 2
+                ),
+                uiXHysteresis := (
+                    bSigned := false,
+                    iIdx := 132,
+                    iSubIdx := 7,
+                    usiLen := 2
+                ),
+                iYSetpoint_SP1 := (
+                    bSigned := true,
+                    iIdx := 130,
+                    iSubIdx := 4,
+                    usiLen := 2
+                ),
+                iYSetpoint_SP2 := (
+                    bSigned := true,
+                    iIdx := 130,
+                    iSubIdx := 5,
+                    usiLen := 2
+                ),
+                uiYHysteresis := (
+                    bSigned := false,
+                    iIdx := 130,
+                    iSubIdx := 6,
+                    usiLen := 2
+                )
+            )
+        );
+        ty_Chnl2Param : _.udt_chnlParam := (
+            usiPeak := (
+                bSigned := false,
+                iIdx := 133,
+                iSubIdx := 1,
+                usiLen := 1
+            ),
+            usiDist_SetPtMode := (
+                bSigned := false,
+                iIdx := 129,
+                iSubIdx := 2,
+                usiLen := 1
+            ),
+            ty_ChnlRadialParam := (
+                siBeamSetpoint_SP1 := (
+                    bSigned := true,
+                    iIdx := 133,
+                    iSubIdx := 2,
+                    usiLen := 1
+                ),
+                siBeamSetpoint_SP2 := (
+                    bSigned := true,
+                    iIdx := 133,
+                    iSubIdx := 3,
+                    usiLen := 1
+                ),
+                usiBeamHysteresis := (
+                    bSigned := false,
+                    iIdx := 133,
+                    iSubIdx := 4,
+                    usiLen := 1
+                ),
+                iDistSetpoint_SP1 := (
+                    bSigned := true,
+                    iIdx := 131,
+                    iSubIdx := 1,
+                    usiLen := 2
+                ),
+                iDistSetpoint_SP2 := (
+                    bSigned := true,
+                    iIdx := 131,
+                    iSubIdx := 2,
+                    usiLen := 2
+                ),
+                uiDistHysteresis := (
+                    bSigned := false,
+                    iIdx := 131,
+                    iSubIdx := 3,
+                    usiLen := 2
+                )
+            ),
+            ty_ChnlRectParam := (
+                iXSetpoint_SP1 := (
+                    bSigned := true,
+                    iIdx := 133,
+                    iSubIdx := 5,
+                    usiLen := 2
+                ),
+                iXSetpoint_SP2 := (
+                    bSigned := true,
+                    iIdx := 133,
+                    iSubIdx := 6,
+                    usiLen := 2
+                ),
+                uiXHysteresis := (
+                    bSigned := false,
+                    iIdx := 133,
+                    iSubIdx := 7,
+                    usiLen := 2
+                ),
+                iYSetpoint_SP1 := (
+                    bSigned := true,
+                    iIdx := 131,
+                    iSubIdx := 4,
+                    usiLen := 2
+                ),
+                iYSetpoint_SP2 := (
+                    bSigned := true,
+                    iIdx := 131,
+                    iSubIdx := 5,
+                    usiLen := 2
+                ),
+                uiYHysteresis := (
+                    bSigned := false,
+                    iIdx := 131,
+                    iSubIdx := 6,
+                    usiLen := 2
+                )
+            )
+        );
+    END_STRUCT;
+END_TYPE

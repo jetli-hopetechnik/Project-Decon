@@ -1,0 +1,27 @@
+﻿MultiLingualTexts:
+  - id: MLC_gZ
+    en-US: DOH0 -> C7
+  - id: MLC_yb
+    en-US: DOH1 -> B7
+  - id: MLC_4kf
+    en-US: DOH2 -> C6
+  - id: MLC_3Tp
+    en-US: DOH3 -> B6
+  - id: MLC_43X
+    en-US: DOH4 -> C5
+  - id: MLC_pT
+    en-US: DOH5 -> B5
+  - id: MLC_3Qy
+    en-US: DOH8 -> C3
+  - id: MLC_ru
+    en-US: DOH6 -> C4
+  - id: MLC_ar
+    en-US: DOH7 -> B4
+  - id: MLC_42k
+    en-US: DOH9 -> B3
+  - id: MLC_Pm
+    en-US: DOH10 -> C2
+  - id: MLC_3Ac
+    en-US: DOH11 -> B2 (always ON for PLC control)
+  - id: MLC_55T
+    en-US: 'diagnostic: more than one axis or ext+ret requested at once'

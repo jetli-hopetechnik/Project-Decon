@@ -1,0 +1,11 @@
+﻿NAMESPACE Kinematics
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_Transform : STRUCT
+            { S7_Setpoint := "False" }
+            rot : UDT_Quaternion;
+            { S7_Setpoint := "False" }
+            trans : UDT_Vec3;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

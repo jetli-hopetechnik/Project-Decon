@@ -1,0 +1,11 @@
+﻿NAMESPACE PathPlanning
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_JointPositionLimit : STRUCT
+            a_lrMaxJointDeltaStepLimit : Array[0..5] of LReal;
+            al_lrPositionLimitMargin : Array[0..5] of LReal;
+            bRejectPositionLimitHit : Bool;
+            bRejectDifferentialSaturation : Bool;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

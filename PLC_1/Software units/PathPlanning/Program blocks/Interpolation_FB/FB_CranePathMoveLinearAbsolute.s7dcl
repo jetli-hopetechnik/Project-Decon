@@ -1,0 +1,539 @@
+﻿NAMESPACE PathPlanning
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "0.5"
+    }
+    FUNCTION_BLOCK "FB_CranePathMoveLinearAbsolute"
+        VAR_INPUT
+            { S7_MLC := "MLC_3KA" }
+            Execute : Bool;
+            Reset : Bool;
+            { S7_MLC := "MLC_4ms" }
+            CyclicRelease : Bool := FALSE;
+            { S7_MLC := "MLC_3Ai" }
+            CycleTime : LReal := 0.01;
+            StartJointPosition : Array[0..5] of LReal;
+            { S7_MLC := "MLC_3gY" }
+            TargetCartesianPosition : Array[0..5] of LReal;
+            PathVelocity : LReal;
+            PathAcceleration : LReal;
+            PathDeceleration : LReal;
+            OrientationVelocity : LReal;
+            OrientationAcceleration : LReal;
+            OrientationDeceleration : LReal;
+            PreplanSamples : UInt := 32;
+            PreplanMaxJointDelta : Array[0..5] of LReal;
+            CycleMaxJointDelta : Array[0..5] of LReal;
+            PositionLimitMargin : Array[0..5] of LReal;
+            RejectPositionLimitHit : Bool := TRUE;
+            RejectDifferentialSaturation : Bool := TRUE;
+            RobotDef : Array[0..5] of _.Kinematics.UDT_AxisDef;
+            AxisConfig : Array[0..5] of _.Kinematics.UDT_IKAxisConfig;
+            SolverConfig : _.Kinematics.UDT_IKSolverConfig;
+        END_VAR
+        VAR_OUTPUT
+            Busy : Bool;
+            Preplanning : Bool;
+            { S7_MLC := "MLC_N3" }
+            Standby : Bool;
+            Active : Bool;
+            Done : Bool;
+            Error : Bool;
+            OutputValid : Bool;
+            ErrorID : DInt;
+            { S7_MLC := "MLC_3Zh" }
+            ErrorStage : USInt;
+            { S7_MLC := "MLC_4LZ" }
+            State : Int := 0;
+            PathLength : LReal;
+            OrientationAngle : LReal;
+            Duration : LReal := 0.0;
+            ElapsedTime : LReal := 0.0;
+            Progress : LReal;
+            ProgressVelocity : LReal;
+            ProgressAcceleration : LReal;
+            PreplanProgress : LReal;
+            PreplanSampleIndex : UInt;
+            CurrentCartesianPosition : Array[0..5] of LReal;
+            CurrentCartesianVelocity : Array[0..5] of LReal;
+            CurrentCartesianAcceleration : Array[0..5] of LReal;
+            JointPosition : Array[0..5] of LReal;
+            JointVelocity : Array[0..5] of LReal;
+            JointAcceleration : Array[0..5] of LReal;
+            IKResult : _.Kinematics.UDT_IKResult;
+            IKStatusCode : DInt;
+        END_VAR
+        VAR
+            executeOld : Bool;
+            { S7_MLC := "MLC_3G9" }
+            preplanner : FB_CranePathLinearPreplan;
+            { S7_MLC := "MLC_4sC" }
+            cyclicPlanner : FB_CranePathLinearCyclic;
+            preBusy : Bool;
+            prePreplanning : Bool;
+            preDone : Bool;
+            preError : Bool;
+            prePlanValid : Bool;
+            preZeroMotion : Bool;
+            preCommandCaptured : Bool;
+            preErrorID : DInt;
+            preErrorStage : USInt;
+            preState : Int;
+            prePathLength : LReal;
+            preOrientationAngle : LReal;
+            preProgress : LReal;
+            preSampleIndex : UInt;
+            planStartJointPosition : Array[0..5] of LReal;
+            planStartPosition : _.Kinematics.UDT_Vec3;
+            planPositionDelta : _.Kinematics.UDT_Vec3;
+            planStartRotation : _.Kinematics.UDT_Quaternion;
+            planRotationVectorKCS : _.Kinematics.UDT_Vec3;
+            planProfile : UDT_TrapezoidalProfile;
+            capturedTargetCartesianPosition : Array[0..5] of LReal;
+            targetCartesianPositionCaptured : Bool;
+            preIKResult : _.Kinematics.UDT_IKResult;
+            { S7_MLC := "MLC_Q4" }
+            preIKStatusCode : DInt;
+            cyclicBusy : Bool;
+            cyclicActive : Bool;
+            cyclicDone : Bool;
+            cyclicError : Bool;
+            cyclicOutputValid : Bool;
+            cyclicErrorID : DInt;
+            cyclicErrorStage : USInt;
+            cyclicState : Int;
+            cyclicElapsedTime : LReal;
+            cyclicProgress : LReal;
+            cyclicProgressVelocity : LReal;
+            cyclicProgressAcceleration : LReal;
+            cyclicCartesianPosition : Array[0..5] of LReal;
+            cyclicCartesianVelocity : Array[0..5] of LReal;
+            cyclicCartesianAcceleration : Array[0..5] of LReal;
+            cyclicJointPosition : Array[0..5] of LReal;
+            cyclicJointVelocity : Array[0..5] of LReal;
+            cyclicJointAcceleration : Array[0..5] of LReal;
+            cyclicIKResult : _.Kinematics.UDT_IKResult;
+            cyclicIKStatusCode : DInt;
+        END_VAR
+        VAR_TEMP
+            risingEdge : Bool;
+            preplanExecute : Bool;
+            cyclicExecute : Bool;
+            releaseToCyclic : Bool;
+            "i" : Int;
+        END_VAR
+        VAR CONSTANT
+            ST_IDLE : Int := 0;
+            ST_CAPTURE_VALIDATE : Int := 10;
+            ST_PREPLAN : Int := 20;
+            ST_STANDBY : Int := 25;
+            ST_EXECUTE : Int := 30;
+            ST_DONE : Int := 40;
+            ST_ERROR : Int := 900;
+            { S7_MLC := "MLC_4UD" }
+            ERR_INVALID_WRAPPER_STATE : DInt := -1204;
+            ERR_STANDBY_PLAN_INVALID : DInt := -1213;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+            
+              // -------------------------------------------------------------------------
+              // 1. WRAPPER COMMAND HANDSHAKE
+              // -------------------------------------------------------------------------
+              #risingEdge := #Execute AND NOT #executeOld;
+              #executeOld := #Execute;
+              #OutputValid := FALSE;
+              #Standby := FALSE;
+            
+              IF NOT #Reset
+                 AND (#State = #ST_IDLE)
+                 AND #risingEdge THEN
+                 #State := #ST_CAPTURE_VALIDATE;
+                 #Busy := TRUE;
+                 #Preplanning := FALSE;
+                 #Active := FALSE;
+                 #Done := FALSE;
+                 #Error := FALSE;
+                 #ErrorID := 0;
+                 #ErrorStage := 0;
+                 #ElapsedTime := 0.0;
+                 #Progress := 0.0;
+                 #ProgressVelocity := 0.0;
+                 #ProgressAcceleration := 0.0;
+                 #PreplanProgress := 0.0;
+                 #PreplanSampleIndex := 0;
+                 #targetCartesianPositionCaptured := FALSE;
+              END_IF;
+            
+              // -------------------------------------------------------------------------
+              // 2. CHILD BLOCK CALLS
+              //
+              // The preplanner is evaluated first. After a valid non-zero plan, the
+              // supervisor enters ST_STANDBY and deliberately does not start FB2.
+              // While in Standby, CyclicRelease creates FB2's Execute edge and captures
+              // the frozen plan in that same PLC scan.
+              // -------------------------------------------------------------------------
+              #preplanExecute := NOT #Reset
+                 AND ((#State = #ST_CAPTURE_VALIDATE)
+                      OR (#State = #ST_PREPLAN));
+            
+              #preplanner(
+                 Execute := #preplanExecute,
+                 Reset := #Reset,
+                 StartJointPosition := #StartJointPosition,
+                 TargetCartesianPosition := #TargetCartesianPosition,
+                 PathVelocity := #PathVelocity,
+                 PathAcceleration := #PathAcceleration,
+                 PathDeceleration := #PathDeceleration,
+                 OrientationVelocity := #OrientationVelocity,
+                 OrientationAcceleration := #OrientationAcceleration,
+                 OrientationDeceleration := #OrientationDeceleration,
+                 PreplanSamples := #PreplanSamples,
+                 PreplanMaxJointDelta := #PreplanMaxJointDelta,
+                 PositionLimitMargin := #PositionLimitMargin,
+                 RejectPositionLimitHit := #RejectPositionLimitHit,
+                 RejectDifferentialSaturation := #RejectDifferentialSaturation,
+                 RobotDef := #RobotDef,
+                 AxisConfig := #AxisConfig,
+                 SolverConfig := #SolverConfig,
+                 Busy => #preBusy,
+                 Preplanning => #prePreplanning,
+                 Done => #preDone,
+                 Error => #preError,
+                 PlanValid => #prePlanValid,
+                 ZeroMotion => #preZeroMotion,
+                 CommandCaptured => #preCommandCaptured,
+                 ErrorID => #preErrorID,
+                 ErrorStage => #preErrorStage,
+                 State => #preState,
+                 PathLength => #prePathLength,
+                 OrientationAngle => #preOrientationAngle,
+                 PreplanProgress => #preProgress,
+                 PreplanSampleIndex => #preSampleIndex,
+                 CapturedStartJointPosition => #planStartJointPosition,
+                 PlanStartPosition => #planStartPosition,
+                 PlanPositionDelta => #planPositionDelta,
+                 PlanStartRotation => #planStartRotation,
+                 PlanRotationVectorKCS => #planRotationVectorKCS,
+                 PlanProfile => #planProfile,
+                 IKResult => #preIKResult,
+                 IKStatusCode => #preIKStatusCode);
+            
+              // Capture the target in the same scan in which FB1 captures its command.
+              // It is used only to publish the accepted zero-motion setpoint.
+              IF NOT #Reset
+                 AND #preCommandCaptured
+                 AND NOT #targetCartesianPositionCaptured THEN
+                 FOR #i := 0 TO 5 DO
+                    #capturedTargetCartesianPosition[#i] :=
+                       #TargetCartesianPosition[#i];
+                 END_FOR;
+                 #targetCartesianPositionCaptured := TRUE;
+              END_IF;
+            
+              #releaseToCyclic := NOT #Reset
+                 AND (#State = #ST_STANDBY)
+                 AND #CyclicRelease
+                 AND #prePlanValid
+                 AND NOT #preError;
+            
+              #cyclicExecute := NOT #Reset
+                 AND ((#State = #ST_EXECUTE) OR #releaseToCyclic);
+            
+              #cyclicPlanner(
+                 Execute := #cyclicExecute,
+                 Reset := #Reset,
+                 CycleTime := #CycleTime,
+                 PlanValid := #prePlanValid,
+                 StartJointPosition := #planStartJointPosition,
+                 StartPosition := #planStartPosition,
+                 PositionDelta := #planPositionDelta,
+                 StartRotation := #planStartRotation,
+                 RotationVectorKCS := #planRotationVectorKCS,
+                 Profile := #planProfile,
+                 CycleMaxJointDelta := #CycleMaxJointDelta,
+                 PositionLimitMargin := #PositionLimitMargin,
+                 RejectPositionLimitHit := #RejectPositionLimitHit,
+                 RejectDifferentialSaturation := #RejectDifferentialSaturation,
+                 RobotDef := #RobotDef,
+                 AxisConfig := #AxisConfig,
+                 SolverConfig := #SolverConfig,
+                 Busy => #cyclicBusy,
+                 Active => #cyclicActive,
+                 Done => #cyclicDone,
+                 Error => #cyclicError,
+                 OutputValid => #cyclicOutputValid,
+                 ErrorID => #cyclicErrorID,
+                 ErrorStage => #cyclicErrorStage,
+                 State => #cyclicState,
+                 ElapsedTime => #cyclicElapsedTime,
+                 Progress => #cyclicProgress,
+                 ProgressVelocity => #cyclicProgressVelocity,
+                 ProgressAcceleration => #cyclicProgressAcceleration,
+                 CurrentCartesianPosition => #cyclicCartesianPosition,
+                 CurrentCartesianVelocity => #cyclicCartesianVelocity,
+                 CurrentCartesianAcceleration => #cyclicCartesianAcceleration,
+                 JointPosition => #cyclicJointPosition,
+                 JointVelocity => #cyclicJointVelocity,
+                 JointAcceleration => #cyclicJointAcceleration,
+                 IKResult => #cyclicIKResult,
+                 IKStatusCode => #cyclicIKStatusCode);
+            
+              // Both child FBs have now seen Reset in this scan.
+              IF #Reset THEN
+                 #State := #ST_IDLE;
+                 #Busy := FALSE;
+                 #Preplanning := FALSE;
+                 #Standby := FALSE;
+                 #Active := FALSE;
+                 #Done := FALSE;
+                 #Error := FALSE;
+                 #OutputValid := FALSE;
+                 #ErrorID := 0;
+                 #ErrorStage := 0;
+                 #IKStatusCode := 0;
+                 #ElapsedTime := 0.0;
+                 #Progress := 0.0;
+                 #ProgressVelocity := 0.0;
+                 #ProgressAcceleration := 0.0;
+                 #PreplanProgress := 0.0;
+                 #PreplanSampleIndex := 0;
+                 #targetCartesianPositionCaptured := FALSE;
+                 RETURN;
+              END_IF;
+            
+              // -------------------------------------------------------------------------
+              // 3. SUPERVISOR STATE TRANSITIONS AND OUTPUT MAPPING
+              // -------------------------------------------------------------------------
+              CASE #State OF
+                 #ST_IDLE:
+                    #Busy := FALSE;
+                    #Preplanning := FALSE;
+                    #Active := FALSE;
+                    #Done := FALSE;
+                    #Error := FALSE;
+                    #ErrorID := 0;
+                    #ErrorStage := 0;
+                    #IKStatusCode := 0;
+            
+                 #ST_CAPTURE_VALIDATE, #ST_PREPLAN:
+                    #Busy := #preBusy;
+                    #Preplanning := #prePreplanning;
+                    #Active := FALSE;
+                    #Done := FALSE;
+                    #Error := #preError;
+                    #ErrorID := #preErrorID;
+                    #ErrorStage := #preErrorStage;
+                    #PreplanProgress := #preProgress;
+                    #PreplanSampleIndex := #preSampleIndex;
+                    #IKStatusCode := #preIKStatusCode;
+            
+                    IF #preCommandCaptured THEN
+                       #PathLength := #prePathLength;
+                       #OrientationAngle := #preOrientationAngle;
+                       IF #preZeroMotion THEN
+                          #Duration := 0.0;
+                       ELSIF #planProfile.Valid THEN
+                          #Duration := #planProfile.TotalTime;
+                       ELSE
+                          #Duration := 0.0;
+                       END_IF;
+                       #IKResult := #preIKResult;
+            
+                       FOR #i := 0 TO 5 DO
+                          #JointPosition[#i] := #planStartJointPosition[#i];
+                          #JointVelocity[#i] := 0.0;
+                          #JointAcceleration[#i] := 0.0;
+                       END_FOR;
+                    END_IF;
+            
+                    IF #preError THEN
+                       #Busy := FALSE;
+                       #Preplanning := FALSE;
+                       #Active := FALSE;
+                       #OutputValid := FALSE;
+                       #State := #ST_ERROR;
+            
+                    ELSIF #preDone AND #prePlanValid THEN
+                       #PathLength := #prePathLength;
+                       #OrientationAngle := #preOrientationAngle;
+                       IF #preZeroMotion THEN
+                          #Duration := 0.0;
+                       ELSE
+                          #Duration := #planProfile.TotalTime;
+                       END_IF;
+                       #PreplanProgress := 1.0;
+                       #IKResult := #preIKResult;
+                       #IKStatusCode := #preIKStatusCode;
+            
+                       IF #preZeroMotion THEN
+                          FOR #i := 0 TO 5 DO
+                             #CurrentCartesianPosition[#i] :=
+                                #capturedTargetCartesianPosition[#i];
+                             #CurrentCartesianVelocity[#i] := 0.0;
+                             #CurrentCartesianAcceleration[#i] := 0.0;
+                             #JointPosition[#i] := #planStartJointPosition[#i];
+                             #JointVelocity[#i] := 0.0;
+                             #JointAcceleration[#i] := 0.0;
+                          END_FOR;
+                          #ElapsedTime := 0.0;
+                          #Progress := 1.0;
+                          #ProgressVelocity := 0.0;
+                          #ProgressAcceleration := 0.0;
+                          #Busy := FALSE;
+                          #Preplanning := FALSE;
+                          #Active := FALSE;
+                          #Done := TRUE;
+                          #OutputValid := TRUE;
+                          #State := #ST_DONE;
+                       ELSE
+                          // Hold the validated plan until the external release arrives.
+                          #Busy := TRUE;
+                          #Preplanning := FALSE;
+                          #Standby := TRUE;
+                          #Active := FALSE;
+                          #Done := FALSE;
+                          #OutputValid := FALSE;
+                          #State := #ST_STANDBY;
+                       END_IF;
+            
+                    ELSE
+                       IF #preState = #ST_PREPLAN THEN
+                          #State := #ST_PREPLAN;
+                       ELSE
+                          #State := #ST_CAPTURE_VALIDATE;
+                       END_IF;
+                    END_IF;
+            
+                 #ST_STANDBY:
+                    // The command remains Busy, but cyclic path generation has not begun.
+                    #Busy := TRUE;
+                    #Preplanning := FALSE;
+                    #Standby := TRUE;
+                    #Active := FALSE;
+                    #Done := FALSE;
+                    #Error := FALSE;
+                    #OutputValid := FALSE;
+                    #ErrorID := 0;
+                    #ErrorStage := 0;
+                    #PreplanProgress := 1.0;
+            
+                    IF #preError OR NOT #prePlanValid THEN
+                       #Busy := FALSE;
+                       #Standby := FALSE;
+                       #Error := TRUE;
+                       #ErrorID := #ERR_STANDBY_PLAN_INVALID;
+                       #ErrorStage := 3;
+                       #State := #ST_ERROR;
+                    ELSIF #CyclicRelease THEN
+                       // FB2 has already received its capture edge via releaseToCyclic.
+                       #Standby := FALSE;
+                       #State := #ST_EXECUTE;
+                    END_IF;
+            
+                 #ST_EXECUTE:
+                    // Fresh FB2 status is mapped in the execution section below.
+                    #State := #ST_EXECUTE;
+            
+                 #ST_DONE:
+                    #Busy := FALSE;
+                    #Preplanning := FALSE;
+                    #Active := FALSE;
+                    #Done := TRUE;
+                    #Error := FALSE;
+                    #OutputValid := TRUE;
+                    IF NOT #Execute THEN
+                       #Done := FALSE;
+                       #State := #ST_IDLE;
+                    END_IF;
+            
+                 #ST_ERROR:
+                    #Busy := FALSE;
+                    #Preplanning := FALSE;
+                    #Active := FALSE;
+                    #Done := FALSE;
+                    #Error := TRUE;
+                    #OutputValid := FALSE;
+                    // Error is held for diagnosis while Execute remains TRUE.  Dropping
+                    // Execute acknowledges both the wrapper and its child FB error state;
+                    // the next positive edge is then a new command.
+                    IF NOT #Execute THEN
+                       #Error := FALSE;
+                       #ErrorID := 0;
+                       #ErrorStage := 0;
+                       #IKStatusCode := 0;
+                       #PreplanProgress := 0.0;
+                       #PreplanSampleIndex := 0;
+                       #targetCartesianPositionCaptured := FALSE;
+                       #State := #ST_IDLE;
+                    END_IF;
+            
+                 ELSE
+                    #ErrorID := #ERR_INVALID_WRAPPER_STATE;
+                    #ErrorStage := 1;
+                    #Error := TRUE;
+                    #Busy := FALSE;
+                    #Preplanning := FALSE;
+                    #Active := FALSE;
+                    #Done := FALSE;
+                    #OutputValid := FALSE;
+                    #State := #ST_ERROR;
+              END_CASE;
+            
+              // This section also runs on the exact Standby -> FB2 release scan because
+              // the state above has already changed to ST_EXECUTE.
+              IF #State = #ST_EXECUTE THEN
+                 #Busy := #cyclicBusy;
+                 #Preplanning := FALSE;
+                 #Standby := FALSE;
+                 #Active := #cyclicActive;
+                 #Done := #cyclicDone;
+                 #Error := #cyclicError;
+                 #ErrorID := #cyclicErrorID;
+                 #ErrorStage := #cyclicErrorStage;
+                 #ElapsedTime := #cyclicElapsedTime;
+                 #Progress := #cyclicProgress;
+                 #ProgressVelocity := #cyclicProgressVelocity;
+                 #ProgressAcceleration := #cyclicProgressAcceleration;
+                 #OutputValid := #cyclicOutputValid;
+            
+                 // FB2's first call only captures the plan. Until its first accepted
+                 // setpoint, retain FB1's final IK diagnostics.
+                 IF #cyclicOutputValid OR #cyclicError THEN
+                    #IKResult := #cyclicIKResult;
+                    #IKStatusCode := #cyclicIKStatusCode;
+                 END_IF;
+            
+                 IF #cyclicOutputValid THEN
+                    FOR #i := 0 TO 5 DO
+                       #CurrentCartesianPosition[#i] := #cyclicCartesianPosition[#i];
+                       #CurrentCartesianVelocity[#i] := #cyclicCartesianVelocity[#i];
+                       #CurrentCartesianAcceleration[#i] :=
+                          #cyclicCartesianAcceleration[#i];
+                       #JointPosition[#i] := #cyclicJointPosition[#i];
+                       #JointVelocity[#i] := #cyclicJointVelocity[#i];
+                       #JointAcceleration[#i] := #cyclicJointAcceleration[#i];
+                    END_FOR;
+                 END_IF;
+            
+                 IF #cyclicError THEN
+                    #Busy := FALSE;
+                    #Active := FALSE;
+                    #Done := FALSE;
+                    #OutputValid := FALSE;
+                    #State := #ST_ERROR;
+                 ELSIF #cyclicDone THEN
+                    #Busy := FALSE;
+                    #Active := FALSE;
+                    #Done := TRUE;
+                    #OutputValid := TRUE;
+                    #State := #ST_DONE;
+                 END_IF;
+              END_IF;
+            
+        END_NETWORK
+    END_FUNCTION_BLOCK
+END_NAMESPACE

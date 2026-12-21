@@ -1,0 +1,12 @@
+﻿NAMESPACE Profidrive_adapter
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_Hilscher_interface : STRUCT
+            Config : UDT_Hilscher_Config;
+            { S7_Setpoint := "False" }
+            SystemParamStatus : UDT_Hilscher_PN_IO;
+            GWDiagStatus : UDT_Hilscher_GWDiagStatus;
+            GWOuptutState : UDT_Hilscher_GWOutputState;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

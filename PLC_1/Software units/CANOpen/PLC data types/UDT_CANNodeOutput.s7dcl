@@ -1,0 +1,11 @@
+﻿TYPE
+    { S7_UnitAccess := "Unpublished" }
+    UDT_CANNodeOutput : STRUCT
+        bOnline : Bool;
+        bReady : Bool;
+        usiNodeState : USInt;
+        bBusy : Bool;
+        bError : Bool;
+        wErrorId : Word;
+    END_STRUCT;
+END_TYPE

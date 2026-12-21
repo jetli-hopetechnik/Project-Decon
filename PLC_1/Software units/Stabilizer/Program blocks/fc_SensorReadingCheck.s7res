@@ -1,0 +1,19 @@
+﻿MultiLingualTexts:
+  - id: MLC_ch
+    en-US: degrees
+  - id: MLC_3an
+    en-US: degrees
+  - id: MLC_4h7
+    en-US: degrees
+  - id: MLC_5Ab
+    en-US: degrees
+  - id: MLC_4ar
+    en-US: degrees
+  - id: MLC_32R
+    en-US: degrees
+  - id: MLC_5Bz
+    en-US: degrees
+  - id: MLC_52h
+    en-US: degrees
+  - id: MLC_33r
+    en-US: '[FIX 11] calculated values only meaningful with all 4 legs loaded'

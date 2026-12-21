@@ -1,0 +1,25 @@
+﻿MultiLingualTexts:
+  - id: MLC_33Q
+    en-US: CAN controller active and LINK Operational
+  - id: MLC_4Xg
+    en-US: 'CAN controller Bus-Off: every node is lost'
+  - id: MLC_3Ng
+    en-US: NodeState read OK within FB_CanManager.StaleTime
+  - id: MLC_4nv
+    en-US: 'status bit 7: all slaves report the expected NMT state'
+  - id: MLC_567
+    en-US: 'status bit 2: every Receive OD updated once since reset'
+  - id: MLC_52T
+    en-US: 'status bit 6: LINK ready for reset'
+  - id: MLC_gQ
+    en-US: 0 off, 1 Bus-Off, 2 Error Passive, 3 Error Active
+  - id: MLC_3F8
+    en-US: 0 booting, 1 Pre-Op, 2 Operational, 3 Stopped, 4 wait boot-up release
+  - id: MLC_3bT
+    en-US: 'counts successful reads of record 16#211'
+  - id: MLC_v3
+    en-US: '[node ID] 0 unknown/boot, 1 missing, 4 Stopped, 5 Operational, 127 Pre-Op'
+  - id: MLC_rP
+    en-US: '[node ID] NMT reset request, sent by FB_CanManager'
+  - id: MLC_3CP
+    en-US: '[slot] node ID using SDO record 16#200+slot, 0 = free, 255 = reserved'

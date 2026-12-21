@@ -1,0 +1,9 @@
+﻿NAMESPACE PathPlanning
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_CatesianDifference : STRUCT
+            lrPathLength : LReal;
+            lrOrientationAngle : LReal;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

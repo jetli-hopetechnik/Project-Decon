@@ -1,0 +1,11 @@
+﻿NAMESPACE PathPlanning
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_ProfileProgress : STRUCT
+            lrElapsedTime : LReal;
+            lrProgressPosition : LReal;
+            lrProgressVelocity : LReal;
+            lrProgressAcceleration : LReal;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

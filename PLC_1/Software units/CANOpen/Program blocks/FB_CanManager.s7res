@@ -1,0 +1,17 @@
+﻿MultiLingualTexts:
+  - id: MLC_3NF
+    en-US: hardware ID of the CANopen manager module
+  - id: MLC_tA
+    en-US: CANopen network input byte (I 201)
+  - id: MLC_4rV
+    en-US: TRUE = network Operational, FALSE = Pre-Operational
+  - id: MLC_4J9
+    en-US: rising edge = reset the whole CANopen side
+  - id: MLC_3tn
+    en-US: node states older than this are not trusted
+  - id: MLC_3Rp
+    en-US: CANopen network output byte (Q 30)
+  - id: MLC_4eP
+    en-US: last record access failed
+  - id: MLC_at
+    en-US: STATUS of the last failed WRREC/RDREC

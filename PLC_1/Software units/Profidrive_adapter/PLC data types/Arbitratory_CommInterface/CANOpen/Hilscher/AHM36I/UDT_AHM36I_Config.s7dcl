@@ -1,0 +1,20 @@
+﻿NAMESPACE Profidrive_adapter
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_AHM36I_Config : STRUCT
+            bUseVelocity : Bool;
+            liMeasuringRange : LInt;
+            { S7_MLC := "MLC_3bd" }
+            lrVelocityNumeratorScale : LReal;
+            { S7_MLC := "MLC_4tj" }
+            lrVelocityDenominatorScale : LReal;
+            { S7_MLC := "MLC_4XL" }
+            lrReferenceVelocityCountsPerSec : LReal;
+            { S7_MLC := "MLC_4zu" }
+            lrMaximumVelocityCountsPerSec : LReal;
+            tMaxSampleAge : Time;
+            usiXist1Shift : USInt;
+            usiXist2Shift : USInt;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

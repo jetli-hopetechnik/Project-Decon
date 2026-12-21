@@ -1,0 +1,410 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Published";
+    S7_Version := "1.0"
+}
+FUNCTION_BLOCK "FB_AxisLifecycleV2"
+    VAR_INPUT
+        PowerDemand : Bool;
+        EnablePermission : Bool;
+        PrepareRequest : Bool;
+        ResetRequest : Bool;
+        HomeRequest : Bool;
+        RequireReferenced : Bool;
+        AutoReset : Bool := TRUE;
+        AutoHome : Bool := FALSE;
+        AllowCoordinateRebase : Bool := FALSE;
+        MotionActive : Bool;
+        Acknowledge : Bool;
+        HomePosition : LReal := LREAL#0.0;
+        HomeMode : Int := INT#7;
+        PowerStartMode : DInt := DINT#1;
+        PowerStopMode : DInt := DINT#0;
+    END_VAR
+    VAR_OUTPUT
+        AxisPowered : Bool;
+        AxisReferenced : Bool;
+        AxisStandstill : Bool;
+        Ready : Bool;
+        Busy : Bool;
+        Done : Bool;
+        Error : Bool;
+        { S7_MLC := "MLC_4Xm" }
+        ErrorSource : USInt;
+        ErrorId : Word;
+        State : USInt;
+        PowerErrorActive : Bool;
+        PowerErrorId : Word;
+    END_VAR
+    VAR_IN_OUT
+        PositioningAxis : TO_PositioningAxis;
+    END_VAR
+    VAR
+        Self_Mc_Power : MC_POWER;
+        Self_Mc_Reset : MC_RESET;
+        Self_Mc_Home : MC_HOME;
+        StateInternal : USInt;
+        ResetAttempted : Bool;
+        VerifyCounter : UInt;
+        ResetExecute : Bool;
+        HomeExecute : Bool;
+        PowerStatusInternal : Bool;
+        PowerBusyInternal : Bool;
+        PowerErrorInternal : Bool;
+        PowerErrorIdInternal : Word;
+        ResetDoneInternal : Bool;
+        ResetBusyInternal : Bool;
+        ResetAbortedInternal : Bool;
+        ResetErrorInternal : Bool;
+        ResetErrorIdInternal : Word;
+        HomeDoneInternal : Bool;
+        HomeBusyInternal : Bool;
+        HomeAbortedInternal : Bool;
+        HomeErrorInternal : Bool;
+        HomeErrorIdInternal : Word;
+    END_VAR
+    VAR_TEMP
+        RequestActive : Bool;
+        CoordinateRebaseMode : Bool;
+    END_VAR
+    VAR CONSTANT
+        ST_IDLE : USInt := USINT#0;
+        ST_POWER : USInt := USINT#10;
+        ST_RESET : USInt := USINT#20;
+        ST_CHECK_REFERENCE : USInt := USINT#30;
+        ST_HOME : USInt := USINT#40;
+        ST_VERIFY_REFERENCE : USInt := USINT#50;
+        ST_READY : USInt := USINT#60;
+        ST_DONE_HOLD : USInt := USINT#70;
+        ST_ERROR_HOLD : USInt := USINT#80;
+        SRC_NONE : USInt := USINT#0;
+        SRC_POWER : USInt := USINT#1;
+        SRC_RESET : USInt := USINT#2;
+        SRC_HOME : USInt := USINT#3;
+        SRC_SEQUENCE : USInt := USINT#4;
+        ERR_REQUEST_CONFLICT : Word := WORD#16#F101;
+        ERR_MOTION_ACTIVE : Word := WORD#16#F102;
+        ERR_POWER_DEMAND_MISSING : Word := WORD#16#F103;
+        ERR_ENABLE_MISSING : Word := WORD#16#F104;
+        ERR_REFERENCE_REQUIRED : Word := WORD#16#F105;
+        ERR_REBASE_NOT_ALLOWED : Word := WORD#16#F106;
+        ERR_AXIS_NOT_STANDSTILL : Word := WORD#16#F107;
+        ERR_REFERENCE_NOT_SET : Word := WORD#16#F108;
+        ERR_REQUEST_REMOVED : Word := WORD#16#F109;
+        ERR_UNKNOWN_STATE : Word := WORD#16#F1FF;
+        VERIFY_TIMEOUT_SCANS : UInt := UINT#10;
+    END_VAR
+
+    { S7_Language := "SCL" }
+    NETWORK
+        
+           #RequestActive := #PrepareRequest OR #ResetRequest OR #HomeRequest;
+           #CoordinateRebaseMode := (#HomeMode = INT#0)
+              OR (#HomeMode = INT#1)
+              OR (#HomeMode = INT#6)
+              OR (#HomeMode = INT#7);
+        
+           // This is the single cyclic MC_Power call for the Technology Object.
+           #Self_Mc_Power(
+              Axis := #PositioningAxis,
+              Enable := #PowerDemand AND #EnablePermission,
+              StartMode := #PowerStartMode,
+              StopMode := #PowerStopMode,
+              Status => #PowerStatusInternal,
+              Busy => #PowerBusyInternal,
+              Error => #PowerErrorInternal,
+              ErrorId => #PowerErrorIdInternal);
+        
+           #AxisPowered := #PowerStatusInternal;
+           #AxisReferenced := #PositioningAxis.StatusWord.%X5;
+           #AxisStandstill := #PositioningAxis.StatusWord.%X7;
+        
+           CASE #StateInternal OF
+              #ST_IDLE:
+                 #Done := FALSE;
+                 #Error := FALSE;
+                 #ErrorSource := #SRC_NONE;
+                 #ErrorId := WORD#16#0000;
+                 #ResetAttempted := FALSE;
+                 #VerifyCounter := UINT#0;
+        
+                 IF #ResetRequest AND #HomeRequest THEN
+                    #Error := TRUE;
+                    #ErrorSource := #SRC_SEQUENCE;
+                    #ErrorId := #ERR_REQUEST_CONFLICT;
+                    #StateInternal := #ST_ERROR_HOLD;
+                 ELSIF #ResetRequest THEN
+                    IF #MotionActive OR NOT #AxisStandstill THEN
+                       #Error := TRUE;
+                       #ErrorSource := #SRC_SEQUENCE;
+                       #ErrorId := #ERR_MOTION_ACTIVE;
+                       #StateInternal := #ST_ERROR_HOLD;
+                    ELSE
+                       #StateInternal := #ST_RESET;
+                    END_IF;
+                 ELSIF #HomeRequest OR #PrepareRequest THEN
+                    IF NOT #PowerDemand THEN
+                       #Error := TRUE;
+                       #ErrorSource := #SRC_SEQUENCE;
+                       #ErrorId := #ERR_POWER_DEMAND_MISSING;
+                       #StateInternal := #ST_ERROR_HOLD;
+                    ELSIF NOT #EnablePermission THEN
+                       #Error := TRUE;
+                       #ErrorSource := #SRC_SEQUENCE;
+                       #ErrorId := #ERR_ENABLE_MISSING;
+                       #StateInternal := #ST_ERROR_HOLD;
+                    ELSE
+                       #StateInternal := #ST_POWER;
+                    END_IF;
+                 END_IF;
+        
+              #ST_POWER:
+                 IF NOT #RequestActive THEN
+                    #StateInternal := #ST_IDLE;
+                 ELSIF NOT #PowerDemand THEN
+                    #Error := TRUE;
+                    #ErrorSource := #SRC_SEQUENCE;
+                    #ErrorId := #ERR_POWER_DEMAND_MISSING;
+                    #StateInternal := #ST_ERROR_HOLD;
+                 ELSIF NOT #EnablePermission THEN
+                    #Error := TRUE;
+                    #ErrorSource := #SRC_SEQUENCE;
+                    #ErrorId := #ERR_ENABLE_MISSING;
+                    #StateInternal := #ST_ERROR_HOLD;
+                 ELSIF #PowerErrorInternal THEN
+                    IF (#PowerErrorIdInternal = WORD#16#8001)
+                       AND #AutoReset
+                       AND NOT #ResetAttempted
+                       AND NOT #MotionActive THEN
+                       #ResetAttempted := TRUE;
+                       #StateInternal := #ST_RESET;
+                    ELSE
+                       #Error := TRUE;
+                       #ErrorSource := #SRC_POWER;
+                       #ErrorId := #PowerErrorIdInternal;
+                       #StateInternal := #ST_ERROR_HOLD;
+                    END_IF;
+                 ELSIF #PowerStatusInternal THEN
+                    IF #ResetRequest THEN
+                       #StateInternal := #ST_RESET;
+                    ELSIF #HomeRequest THEN
+                       IF #CoordinateRebaseMode AND NOT #AllowCoordinateRebase THEN
+                          #Error := TRUE;
+                          #ErrorSource := #SRC_SEQUENCE;
+                          #ErrorId := #ERR_REBASE_NOT_ALLOWED;
+                          #StateInternal := #ST_ERROR_HOLD;
+                       ELSIF NOT #AxisStandstill THEN
+                          #Error := TRUE;
+                          #ErrorSource := #SRC_SEQUENCE;
+                          #ErrorId := #ERR_AXIS_NOT_STANDSTILL;
+                          #StateInternal := #ST_ERROR_HOLD;
+                       ELSE
+                          #StateInternal := #ST_HOME;
+                       END_IF;
+                    ELSIF #PrepareRequest THEN
+                       #StateInternal := #ST_CHECK_REFERENCE;
+                    END_IF;
+                 END_IF;
+        
+              #ST_RESET:
+                 IF NOT #RequestActive THEN
+                    #Error := TRUE;
+                    #ErrorSource := #SRC_SEQUENCE;
+                    #ErrorId := #ERR_REQUEST_REMOVED;
+                    #StateInternal := #ST_ERROR_HOLD;
+                 ELSIF #ResetErrorInternal THEN
+                    #Error := TRUE;
+                    #ErrorSource := #SRC_RESET;
+                    #ErrorId := #ResetErrorIdInternal;
+                    #StateInternal := #ST_ERROR_HOLD;
+                 ELSIF #ResetAbortedInternal THEN
+                    #Error := TRUE;
+                    #ErrorSource := #SRC_RESET;
+                    #ErrorId := #ResetErrorIdInternal;
+                    #StateInternal := #ST_ERROR_HOLD;
+                 ELSIF #ResetDoneInternal THEN
+                    IF #ResetRequest AND NOT #PrepareRequest AND NOT #HomeRequest THEN
+                       #Done := TRUE;
+                       #StateInternal := #ST_DONE_HOLD;
+                    ELSE
+                       #StateInternal := #ST_POWER;
+                    END_IF;
+                 END_IF;
+        
+              #ST_CHECK_REFERENCE:
+                 IF NOT #PrepareRequest THEN
+                    #StateInternal := #ST_IDLE;
+                 ELSIF #PowerErrorInternal THEN
+                    IF (#PowerErrorIdInternal = WORD#16#8001)
+                       AND #AutoReset
+                       AND NOT #ResetAttempted
+                       AND NOT #MotionActive THEN
+                       #ResetAttempted := TRUE;
+                       #StateInternal := #ST_RESET;
+                    ELSE
+                       #Error := TRUE;
+                       #ErrorSource := #SRC_POWER;
+                       #ErrorId := #PowerErrorIdInternal;
+                       #StateInternal := #ST_ERROR_HOLD;
+                    END_IF;
+                 ELSIF NOT #PowerStatusInternal OR NOT #EnablePermission THEN
+                    #Error := TRUE;
+                    #ErrorSource := #SRC_POWER;
+                    #ErrorId := #ERR_ENABLE_MISSING;
+                    #StateInternal := #ST_ERROR_HOLD;
+                 ELSIF NOT #RequireReferenced OR #AxisReferenced THEN
+                    #StateInternal := #ST_READY;
+                 ELSIF NOT #AutoHome THEN
+                    #Error := TRUE;
+                    #ErrorSource := #SRC_SEQUENCE;
+                    #ErrorId := #ERR_REFERENCE_REQUIRED;
+                    #StateInternal := #ST_ERROR_HOLD;
+                 ELSIF #CoordinateRebaseMode AND NOT #AllowCoordinateRebase THEN
+                    #Error := TRUE;
+                    #ErrorSource := #SRC_SEQUENCE;
+                    #ErrorId := #ERR_REBASE_NOT_ALLOWED;
+                    #StateInternal := #ST_ERROR_HOLD;
+                 ELSIF NOT #AxisStandstill THEN
+                    #Error := TRUE;
+                    #ErrorSource := #SRC_SEQUENCE;
+                    #ErrorId := #ERR_AXIS_NOT_STANDSTILL;
+                    #StateInternal := #ST_ERROR_HOLD;
+                 ELSE
+                    #StateInternal := #ST_HOME;
+                 END_IF;
+        
+              #ST_HOME:
+                 IF NOT #RequestActive THEN
+                    #Error := TRUE;
+                    #ErrorSource := #SRC_SEQUENCE;
+                    #ErrorId := #ERR_REQUEST_REMOVED;
+                    #StateInternal := #ST_ERROR_HOLD;
+                 ELSIF NOT #EnablePermission OR NOT #PowerStatusInternal THEN
+                    #Error := TRUE;
+                    #ErrorSource := #SRC_HOME;
+                    #ErrorId := #ERR_ENABLE_MISSING;
+                    #StateInternal := #ST_ERROR_HOLD;
+                 ELSIF #HomeErrorInternal THEN
+                    #Error := TRUE;
+                    #ErrorSource := #SRC_HOME;
+                    #ErrorId := #HomeErrorIdInternal;
+                    #StateInternal := #ST_ERROR_HOLD;
+                 ELSIF #HomeAbortedInternal THEN
+                    #Error := TRUE;
+                    #ErrorSource := #SRC_HOME;
+                    #ErrorId := #HomeErrorIdInternal;
+                    #StateInternal := #ST_ERROR_HOLD;
+                 ELSIF #HomeDoneInternal THEN
+                    #VerifyCounter := UINT#0;
+                    #StateInternal := #ST_VERIFY_REFERENCE;
+                 END_IF;
+        
+              #ST_VERIFY_REFERENCE:
+                 IF #AxisReferenced THEN
+                    IF #HomeRequest AND NOT #PrepareRequest THEN
+                       #Done := TRUE;
+                       #StateInternal := #ST_DONE_HOLD;
+                    ELSE
+                       #StateInternal := #ST_READY;
+                    END_IF;
+                 ELSIF #VerifyCounter >= #VERIFY_TIMEOUT_SCANS THEN
+                    #Error := TRUE;
+                    #ErrorSource := #SRC_SEQUENCE;
+                    #ErrorId := #ERR_REFERENCE_NOT_SET;
+                    #StateInternal := #ST_ERROR_HOLD;
+                 ELSE
+                    #VerifyCounter := #VerifyCounter + UINT#1;
+                 END_IF;
+        
+              #ST_READY:
+                 IF NOT #PrepareRequest THEN
+                    #StateInternal := #ST_IDLE;
+                 ELSIF #PowerErrorInternal THEN
+                    IF (#PowerErrorIdInternal = WORD#16#8001)
+                       AND #AutoReset
+                       AND NOT #ResetAttempted
+                       AND NOT #MotionActive THEN
+                       #ResetAttempted := TRUE;
+                       #StateInternal := #ST_RESET;
+                    ELSE
+                       #Error := TRUE;
+                       #ErrorSource := #SRC_POWER;
+                       #ErrorId := #PowerErrorIdInternal;
+                       #StateInternal := #ST_ERROR_HOLD;
+                    END_IF;
+                 ELSIF NOT #PowerDemand OR NOT #EnablePermission OR NOT #PowerStatusInternal THEN
+                    #Error := TRUE;
+                    #ErrorSource := #SRC_POWER;
+                    #ErrorId := #ERR_ENABLE_MISSING;
+                    #StateInternal := #ST_ERROR_HOLD;
+                 ELSIF #RequireReferenced AND NOT #AxisReferenced THEN
+                    #Error := TRUE;
+                    #ErrorSource := #SRC_SEQUENCE;
+                    #ErrorId := #ERR_REFERENCE_REQUIRED;
+                    #StateInternal := #ST_ERROR_HOLD;
+                 END_IF;
+        
+              #ST_DONE_HOLD:
+                 #Done := TRUE;
+                 IF #Acknowledge OR NOT #RequestActive THEN
+                    #Done := FALSE;
+                    #StateInternal := #ST_IDLE;
+                 END_IF;
+        
+              #ST_ERROR_HOLD:
+                 #Error := TRUE;
+                 IF #Acknowledge OR NOT #RequestActive THEN
+                    #Error := FALSE;
+                    #ErrorSource := #SRC_NONE;
+                    #ErrorId := WORD#16#0000;
+                    #StateInternal := #ST_IDLE;
+                 END_IF;
+        
+              ELSE
+                 #Error := TRUE;
+                 #ErrorSource := #SRC_SEQUENCE;
+                 #ErrorId := #ERR_UNKNOWN_STATE;
+                 #StateInternal := #ST_ERROR_HOLD;
+           END_CASE;
+        
+           #ResetExecute := (#StateInternal = #ST_RESET);
+           #HomeExecute := (#StateInternal = #ST_HOME);
+        
+           #Self_Mc_Reset(
+              Axis := #PositioningAxis,
+              Execute := #ResetExecute,
+              Restart := FALSE,
+              Done => #ResetDoneInternal,
+              Busy => #ResetBusyInternal,
+              CommandAborted => #ResetAbortedInternal,
+              Error => #ResetErrorInternal,
+              ErrorId => #ResetErrorIdInternal);
+        
+           #Self_Mc_Home(
+              Axis := #PositioningAxis,
+              Execute := #HomeExecute,
+              Position := #HomePosition,
+              Mode := #HomeMode,
+              Done => #HomeDoneInternal,
+              Busy => #HomeBusyInternal,
+              CommandAborted => #HomeAbortedInternal,
+              Error => #HomeErrorInternal,
+              ErrorId => #HomeErrorIdInternal);
+        
+           #Ready := (#StateInternal = #ST_READY)
+              AND #PowerStatusInternal
+              AND (NOT #RequireReferenced OR #AxisReferenced)
+              AND NOT #PowerErrorInternal;
+           #Busy := (#StateInternal = #ST_POWER)
+              OR (#StateInternal = #ST_RESET)
+              OR (#StateInternal = #ST_CHECK_REFERENCE)
+              OR (#StateInternal = #ST_HOME)
+              OR (#StateInternal = #ST_VERIFY_REFERENCE)
+              OR (#StateInternal = #ST_READY);
+           #PowerErrorActive := #PowerErrorInternal;
+           #PowerErrorId := #PowerErrorIdInternal;
+           #State := #StateInternal;
+        
+    END_NETWORK
+END_FUNCTION_BLOCK

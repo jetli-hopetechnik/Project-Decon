@@ -1,0 +1,14 @@
+﻿TYPE
+    { S7_UnitAccess := "Published" }
+    UDT_MC_Stop_Command : STRUCT
+        Execute : Bool := FALSE;
+        EnablePermission : Bool := FALSE;
+        Mode : DInt := DINT#3;
+        Deceleration : LReal := -1.0;
+        Jerk : LReal := -1.0;
+        AbortAcceleration : Bool := FALSE;
+        StartMode : DInt := DINT#1;
+        PowerStopMode : DInt := DINT#0;
+        AutoReset : Bool := TRUE;
+    END_STRUCT;
+END_TYPE

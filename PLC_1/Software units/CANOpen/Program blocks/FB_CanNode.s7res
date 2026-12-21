@@ -1,0 +1,23 @@
+﻿MultiLingualTexts:
+  - id: MLC_4Lu
+    en-US: hardware ID of the CANopen manager module
+  - id: MLC_4yT
+    en-US: 'rising edge: acknowledge, NMT reset if down, retry init'
+  - id: MLC_4BR
+    en-US: wait after init before Receive data is trusted
+  - id: MLC_4Wi
+    en-US: Receive data valid
+  - id: MLC_Ns
+    en-US: Online AND no unacknowledged comm error
+  - id: MLC_Rc
+    en-US: 0 boot, 1 missing, 4 Stopped, 5 Operational, 127 Pre-Op
+  - id: MLC_3Ve
+    en-US: init running
+  - id: MLC_3yd
+    en-US: '16#8001 lost, 16#8002 not Operational, 16#8003 init failed, 16#8004 bus-off / LINK'
+  - id: MLC_3xL
+    en-US: 0 offline, 10 init SDOs, 20 settle, 30 online, 90 init failed
+  - id: MLC_3Hz
+    en-US: borrowed SDO slot (valid while slotHeld)
+  - id: MLC_3uf
+    en-US: an SDO is waiting to start

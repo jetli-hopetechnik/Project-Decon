@@ -1,0 +1,9 @@
+﻿MultiLingualTexts:
+  - id: MLC_4Hk
+    en-US: One-cycle receive/send request
+  - id: MLC_ap
+    en-US: 11-bit standard CAN identifier
+  - id: MLC_4TP
+    en-US: X-V4 requires DLC = 8
+  - id: MLC_3SD
+    en-US: Optional gateway handshake/counter

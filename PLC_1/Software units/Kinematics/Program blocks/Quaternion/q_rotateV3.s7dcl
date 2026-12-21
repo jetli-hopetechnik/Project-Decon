@@ -1,0 +1,37 @@
+﻿NAMESPACE Kinematics
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "1.0"
+    }
+    FUNCTION "q_rotateV3" : Void
+        VAR_INPUT
+            vector : UDT_Vec3;
+            rot : UDT_Quaternion;
+        END_VAR
+        VAR_OUTPUT
+            res : UDT_Vec3;
+        END_VAR
+        VAR_TEMP
+            tx : LReal;
+            ty : LReal;
+            tz : LReal;
+            normSquared : LReal;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+              // Algebraically identical to q*(0,v)*conjugate(q); no nested FC calls.
+              // normSquared preserves the original behavior for non-unit inputs.
+              #tx := 2.0 * (#rot.y * #vector.z - #rot.z * #vector.y);
+              #ty := 2.0 * (#rot.z * #vector.x - #rot.x * #vector.z);
+              #tz := 2.0 * (#rot.x * #vector.y - #rot.y * #vector.x);
+              #normSquared := #rot.w * #rot.w + #rot.x * #rot.x
+                 + #rot.y * #rot.y + #rot.z * #rot.z;
+              #res.x := #normSquared * #vector.x + #rot.w * #tx + #rot.y * #tz - #rot.z * #ty;
+              #res.y := #normSquared * #vector.y + #rot.w * #ty + #rot.z * #tx - #rot.x * #tz;
+              #res.z := #normSquared * #vector.z + #rot.w * #tz + #rot.x * #ty - #rot.y * #tx;
+        END_NETWORK
+    END_FUNCTION
+END_NAMESPACE

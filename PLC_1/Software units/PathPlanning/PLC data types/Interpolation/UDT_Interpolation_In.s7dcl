@@ -1,0 +1,8 @@
+﻿NAMESPACE PathPlanning
+    TYPE
+        { S7_UnitAccess := "Unpublished" }
+        UDT_Interpolation_In : STRUCT
+            eAct : eActionInterpolate;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

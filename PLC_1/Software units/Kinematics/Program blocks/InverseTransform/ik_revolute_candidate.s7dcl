@@ -1,0 +1,56 @@
+﻿NAMESPACE Kinematics
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "0.1"
+    }
+    FUNCTION "ik_revolute_candidate" : Void
+        VAR_INPUT
+            value : LReal;
+            "reference" : LReal;
+            axisConfig : UDT_IKAxisConfig;
+        END_VAR
+        VAR_OUTPUT
+            adjusted : LReal;
+            valid : Bool;
+        END_VAR
+        VAR_TEMP
+            base : LReal;
+            candidate : LReal;
+            distance : LReal;
+            bestDistance : LReal;
+            k : Int;
+        END_VAR
+        VAR CONSTANT
+            TWO_PI : LReal := 6.28318530717959;
+            LIMIT_EPS : LReal := 1.0E-10;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+            
+              #base := ik_wrapNear(value := #value, reference := #reference);
+              #adjusted := #base;
+              #valid := TRUE;
+            
+              IF #axisConfig.LimitsEnabled AND NOT #axisConfig.Continuous THEN
+                 #valid := FALSE;
+                 #bestDistance := 1.0E100;
+                 FOR #k := -4 TO 4 DO
+                    #candidate := #base + INT_TO_LREAL(#k) * #TWO_PI;
+                    IF (#candidate >= #axisConfig.MinPosition - #LIMIT_EPS)
+                       AND (#candidate <= #axisConfig.MaxPosition + #LIMIT_EPS) THEN
+                       #distance := ABS(#candidate - #reference);
+                       IF #distance < #bestDistance THEN
+                          #bestDistance := #distance;
+                          #adjusted := #candidate;
+                          #valid := TRUE;
+                       END_IF;
+                    END_IF;
+                 END_FOR;
+              END_IF;
+            
+        END_NETWORK
+    END_FUNCTION
+END_NAMESPACE

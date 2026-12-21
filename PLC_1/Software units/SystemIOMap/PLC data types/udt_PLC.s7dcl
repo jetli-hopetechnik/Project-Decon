@@ -1,0 +1,7 @@
+﻿TYPE
+    { S7_UnitAccess := "Unpublished" }
+    udt_PLC : STRUCT
+        IOLink_1 : _.typ_IOLink;
+        IOLink_2 : _.typ_IOLink;
+    END_STRUCT;
+END_TYPE

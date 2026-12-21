@@ -1,0 +1,7 @@
+﻿MultiLingualTexts:
+  - id: MLC_4tf
+    en-US: Normalized progress/s
+  - id: MLC_4y4
+    en-US: Normalized progress/s^2
+  - id: MLC_4Bf
+    en-US: Normalized progress/s^2, positive magnitude

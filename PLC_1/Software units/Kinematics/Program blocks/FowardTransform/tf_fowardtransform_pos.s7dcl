@@ -1,0 +1,83 @@
+﻿NAMESPACE Kinematics
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "0.1"
+    }
+    FUNCTION "tf_fowardtransform_pos" : Void
+        VAR_INPUT
+            JointPos : Array[0..5] of LReal;
+            robot_def : Array[0..5] of UDT_AxisDef;
+        END_VAR
+        VAR_OUTPUT
+            tf_Series : Array[0..5] of UDT_Transform;
+            joint_axisdirKCS : Array[0..5] of UDT_Vec3;
+        END_VAR
+        VAR_TEMP
+            "T" : UDT_Transform;
+            H : UDT_Transform;
+            T_next : UDT_Transform;
+            cntr : Int;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+            
+              //Cascade Series of Transform
+              //j1 -> j2 -> j3 ->L3 -> j4 -> j5
+              //initializing
+              #T.rot.w := 1.0;
+              #T.rot.x := 0.0;
+              #T.rot.y := 0.0;
+              #T.rot.z := 0.0;
+            
+              #T.trans.x := 0.0;
+              #T.trans.y := 0.0;
+              #T.trans.z := 0.0;
+            
+              FOR #cntr := 0 TO 5 DO
+                 // Statement section FOR
+                 //reset rotation state
+                 #H.rot.w := 1.0;
+                 #H.rot.x := 0.0;
+                 #H.rot.y := 0.0;
+                 #H.rot.z := 0.0;
+            
+                 #H.trans := #robot_def[#cntr].Link_offset;
+            
+                 // Axis is defined relative to the current parent frame.
+                 // Calculate its direction in KCS before applying this joint.
+                 q_rotateV3(vector := #robot_def[#cntr].JointAxis_RelToParent,
+                    rot := #T.rot,
+                    res => #joint_axisdirKCS[#cntr]);
+            
+                 IF #robot_def[#cntr].JointType = 2 THEN
+                    // Statement section IF
+                    #H.trans.x += #JointPos[#cntr] * #robot_def[#cntr].JointAxis_RelToParent.x;
+                    #H.trans.y += #JointPos[#cntr] * #robot_def[#cntr].JointAxis_RelToParent.y;
+                    #H.trans.z += #JointPos[#cntr] * #robot_def[#cntr].JointAxis_RelToParent.z;
+            
+                 ELSIF #robot_def[#cntr].JointType = 1  THEN
+            
+                    q_fromAxisAngle(angleRad := #JointPos[#cntr],
+                       axis := #robot_def[#cntr].JointAxis_RelToParent,
+                       q => #H.rot);
+                 ELSE
+                    // Fixed joint: apply only Link_offset. Invalid types are
+                    // rejected by the checked standalone/OB entry points.
+                    ;
+                 END_IF;
+            
+                 tf_compose(parent := #T,
+                    child := #H,
+                    res => #T_next);
+            
+                 #T := #T_next;
+                 #tf_Series[#cntr] := #T; //the translation indicate the position P
+            
+              END_FOR;
+            
+        END_NETWORK
+    END_FUNCTION
+END_NAMESPACE

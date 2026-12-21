@@ -1,0 +1,7 @@
+﻿TYPE
+    { S7_UnitAccess := "Published" }
+    UDT_MC_Stop : STRUCT
+        Command : _.UDT_MC_Stop_Command;
+        Status : _.UDT_MC_Stop_Status;
+    END_STRUCT;
+END_TYPE

@@ -1,0 +1,18 @@
+﻿TYPE
+    { S7_UnitAccess := "Published" }
+    UDT_MC_MoveRelative_Status : STRUCT
+        AxisPowered : Bool;
+        AxisHomed : Bool;
+        WaitingForPower : Bool;
+        MoveActive : Bool;
+        Busy : Bool;
+        Done : Bool;
+        CommandAborted : Bool;
+        Error : Bool;
+        ErrorSource : USInt;
+        ErrorId : Word;
+        State : USInt;
+        AxisFaultActive : Bool;
+        AxisFaultId : Word;
+    END_STRUCT;
+END_TYPE

@@ -1,0 +1,517 @@
+NAMESPACE Kinematics
+FUNCTION "ATAN2" : LReal
+{ S7_Optimized_Access := 'TRUE' ; Published := 'TRUE' }
+VERSION : 0.2
+   VAR_INPUT
+      y : LReal;
+      x : LReal;
+   END_VAR
+
+   VAR_TEMP
+      angle : LReal;
+   END_VAR
+
+   VAR CONSTANT
+      PI : LReal := 3.14159265358979;
+   END_VAR
+
+
+BEGIN
+	
+	// Four-quadrant arctangent. The quotient always has the larger magnitude in
+	// the denominator, so the result is exact for inputs of any scale and no
+	// absolute threshold is needed.
+	IF ABS(#x) >= ABS(#y) THEN
+	    IF ABS(#x) <= 0.0 THEN
+	        // ATAN2(0,0) is mathematically undefined.
+	        #angle := 0.0;
+	    ELSE
+	        // |angle| <= 45 degrees from the X axis
+	        #angle := ATAN(#y / #x);
+	        IF #x < 0.0 THEN
+	            IF #y >= 0.0 THEN
+	                // Quadrant II
+	                #angle := #angle + #PI;
+	            ELSE
+	                // Quadrant III
+	                #angle := #angle - #PI;
+	            END_IF;
+	        END_IF;
+	    END_IF;
+	ELSIF #y > 0.0 THEN
+	    // Closer to the +Y axis
+	    #angle := #PI * 0.5 - ATAN(#x / #y);
+	ELSE
+	    // Closer to the -Y axis
+	    #angle := - #PI * 0.5 - ATAN(#x / #y);
+	END_IF;
+	
+	// Keep result inside Siemens-compatible range [-PI, PI)
+	IF #angle >= #PI THEN
+	    #angle := #angle - #PI*2.0;
+	END_IF;
+	
+	#ATAN2 := #angle;
+	
+END_FUNCTION
+END_NAMESPACE
+
+NAMESPACE Kinematics
+FUNCTION "TaitBryan_ZYX_to_Quat" : Void
+{ S7_Optimized_Access := 'TRUE' ; Published := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      self : _."UDT_Tait-Bryan";
+   END_VAR
+
+   VAR_OUTPUT
+      res : UDT_Quaternion;
+   END_VAR
+
+   VAR_TEMP
+      ca : LReal;
+      sa : LReal;
+      cb : LReal;
+      sb : LReal;
+      cc : LReal;
+      sc : LReal;
+      qRaw : UDT_Quaternion;
+   END_VAR
+
+
+BEGIN
+	
+	   // R = Rz(A) * Ry(B) * Rx(C), with angles in radians.
+	   #ca := COS(0.5 * #self.A);
+	   #sa := SIN(0.5 * #self.A);
+	   #cb := COS(0.5 * #self.B);
+	   #sb := SIN(0.5 * #self.B);
+	   #cc := COS(0.5 * #self.C);
+	   #sc := SIN(0.5 * #self.C);
+	
+	   #qRaw.w := #ca * #cb * #cc + #sa * #sb * #sc;
+	   #qRaw.x := #ca * #cb * #sc - #sa * #sb * #cc;
+	   #qRaw.y := #ca * #sb * #cc + #sa * #cb * #sc;
+	   #qRaw.z := #sa * #cb * #cc - #ca * #sb * #sc;
+	
+	   q_normalize(self := #qRaw, res => #res);
+	
+END_FUNCTION
+END_NAMESPACE
+
+NAMESPACE Kinematics
+FUNCTION "ZYX_Acc_to_alphaKCS" : Void
+{ S7_Optimized_Access := 'TRUE' ; Published := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      orientation : _."UDT_Tait-Bryan";
+      rates : _."UDT_Tait-Bryan";
+      acc : _."UDT_Tait-Bryan";
+   END_VAR
+
+   VAR_OUTPUT
+      alphaKCS : UDT_Vec3;
+   END_VAR
+
+   VAR_TEMP
+      sinA : LReal;
+      cosA : LReal;
+      sinB : LReal;
+      cosB : LReal;
+   END_VAR
+
+
+BEGIN
+	
+	   // Exact time derivative of ZYX_Rates_to_omegaKCS. This direction has no
+	   // Euler-rate inversion and is therefore defined even at ZYX gimbal lock.
+	   #sinA := SIN(#orientation.A);
+	   #cosA := COS(#orientation.A);
+	   #sinB := SIN(#orientation.B);
+	   #cosB := COS(#orientation.B);
+	
+	   #alphaKCS.x :=
+	      -#sinA * #rates.A * #cosB * #rates.C
+	      - #cosA * #sinB * #rates.B * #rates.C
+	      + #cosA * #cosB * #acc.C
+	      - #cosA * #rates.A * #rates.B
+	      - #sinA * #acc.B;
+	
+	   #alphaKCS.y :=
+	      #cosA * #rates.A * #cosB * #rates.C
+	      - #sinA * #sinB * #rates.B * #rates.C
+	      + #sinA * #cosB * #acc.C
+	      - #sinA * #rates.A * #rates.B
+	      + #cosA * #acc.B;
+	
+	   #alphaKCS.z :=
+	      #acc.A
+	      - #cosB * #rates.B * #rates.C
+	      - #sinB * #acc.C;
+	
+END_FUNCTION
+END_NAMESPACE
+
+NAMESPACE Kinematics
+FUNCTION "ZYX_Rates_to_omegaKCS" : Void
+{ S7_Optimized_Access := 'TRUE' ; Published := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      orientation : _."UDT_Tait-Bryan";
+      rates : _."UDT_Tait-Bryan";
+   END_VAR
+
+   VAR_OUTPUT
+      omegaKCS : UDT_Vec3;
+   END_VAR
+
+   VAR_TEMP
+      sinA : LReal;
+      cosA : LReal;
+      sinB : LReal;
+      cosB : LReal;
+   END_VAR
+
+
+BEGIN
+	
+	   #sinA := SIN(#orientation.A);
+	   #cosA := COS(#orientation.A);
+	   #sinB := SIN(#orientation.B);
+	   #cosB := COS(#orientation.B);
+	
+	   #omegaKCS.x :=
+	      #cosA * #cosB * #rates.C
+	      - #sinA * #rates.B;
+	   #omegaKCS.y :=
+	      #sinA * #cosB * #rates.C
+	      + #cosA * #rates.B;
+	   #omegaKCS.z :=
+	      #rates.A - #sinB * #rates.C;
+	
+END_FUNCTION
+END_NAMESPACE
+
+NAMESPACE Kinematics
+FUNCTION "alphaKCS_to_ZYX_Acc" : Void
+{ S7_Optimized_Access := 'TRUE' ; Published := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      alphaKCS : UDT_Vec3;
+      omegaKCS : UDT_Vec3;
+      orientation : _."UDT_Tait-Bryan";
+      rates : _."UDT_Tait-Bryan";
+   END_VAR
+
+   VAR_OUTPUT
+      gimbalLock : Bool;
+      acc : _."UDT_Tait-Bryan";
+   END_VAR
+
+   VAR_TEMP
+      sinA : LReal;
+      cosA : LReal;
+      sinB : LReal;
+      cosB : LReal;
+      common : LReal;
+      commonDot : LReal;
+   END_VAR
+
+   VAR CONSTANT
+      minCosB : LReal := 1.0E-08;
+   END_VAR
+
+
+BEGIN
+	// For R = Rz(A) * Ry(B) * Rx(C), alphaKCS is the time
+	// derivative of spatial angular velocity expressed in KCS.
+	#sinA := SIN(#orientation.A);
+	#cosA := COS(#orientation.A);
+	#sinB := SIN(#orientation.B);
+	#cosB := COS(#orientation.B);
+	
+	IF ABS(#cosB) <= #minCosB THEN
+	    #acc.A := 0.0;
+	    #acc.B := 0.0;
+	    #acc.C := 0.0;
+	    #gimbalLock := TRUE;
+	    RETURN;
+	END_IF;
+	
+	#common :=
+	    #cosA * #omegaKCS.x
+	    + #sinA * #omegaKCS.y;
+	
+	// d/dt(cos(A)*omegaX + sin(A)*omegaY)
+	#commonDot :=
+	    #cosA * #alphaKCS.x
+	    + #sinA * #alphaKCS.y
+	    + #rates.A * #rates.B;
+	
+	#acc.B :=
+	    - #sinA * #alphaKCS.x
+	    + #cosA * #alphaKCS.y
+	    - #rates.A * #common;
+	
+	#acc.C :=
+	    (#commonDot + #sinB * #rates.B * #rates.C)
+	    / #cosB;
+	
+	#acc.A :=
+	    #alphaKCS.z
+	    + #cosB * #rates.B * #rates.C
+	    + #sinB * #acc.C;
+	
+	#gimbalLock := FALSE;
+END_FUNCTION
+END_NAMESPACE
+
+NAMESPACE Kinematics
+FUNCTION "omegaKCS_to_ZYX_Rates" : Void
+{ S7_Optimized_Access := 'TRUE' ; Published := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      omegaKCS : UDT_Vec3;
+      orientation : _."UDT_Tait-Bryan";
+   END_VAR
+
+   VAR_OUTPUT
+      gimbalLock : Bool;
+      rates : _."UDT_Tait-Bryan";
+   END_VAR
+
+   VAR_TEMP
+      sinA : LReal;
+      cosA : LReal;
+      sinB : LReal;
+      cosB : LReal;
+      common : LReal;
+   END_VAR
+
+   VAR CONSTANT
+      minCosB : LReal := 1.0E-08;
+   END_VAR
+
+
+BEGIN
+	#sinA := SIN(#orientation.A);
+	#cosA := COS(#orientation.A);
+	
+	#sinB := SIN(#orientation.B);
+	#cosB := COS(#orientation.B);
+	
+	// This component remains valid outside and near gimbal lock
+	#rates.B :=
+	- #sinA * #omegaKCS.x
+	+ #cosA * #omegaKCS.y;
+	
+	#common :=
+	#cosA * #omegaKCS.x
+	+ #sinA * #omegaKCS.y;
+	
+	IF ABS(#cosB) <= #minCosB THEN
+	    // At B = ±90 degrees, A-dot and C-dot cannot
+	    // be determined independently.
+	    #rates.A := 0.0;
+	    #rates.C := 0.0;
+	    #gimbalLock := TRUE;
+	    RETURN;
+	END_IF;
+	
+	#rates.C := #common / #cosB;
+	
+	#rates.A :=
+	#omegaKCS.z
+	+ (#sinB / #cosB) * #common;
+	
+	#gimbalLock := FALSE;
+END_FUNCTION
+END_NAMESPACE
+
+FUNCTION "Quat_to_Tait-Bryan" : Void
+{ S7_Optimized_Access := 'TRUE' ; Published := 'TRUE' }
+VERSION : 0.2
+   VAR_INPUT
+      self : Kinematics.UDT_Quaternion;
+   END_VAR
+
+   VAR_OUTPUT
+      gimbalLock : Bool;
+      res : "UDT_Tait-Bryan";
+   END_VAR
+
+   VAR_TEMP
+      norm : LReal;
+      temp_q : Kinematics.UDT_Quaternion;
+      sin_b : LReal;
+      cos_b : LReal;
+      r00 : LReal;
+      r10 : LReal;
+   END_VAR
+
+   VAR CONSTANT
+      minQuatlimit : LReal := 1.0E-15;
+      minGimberlimit : LReal := 1.0E-08;
+   END_VAR
+
+
+BEGIN
+	
+	#norm := SQRT(#self.w * #self.w + #self.x * #self.x + #self.y * #self.y + #self.z * #self.z);
+	
+	IF #norm < #minQuatlimit THEN
+	    //Error with zero q
+	    //
+	    #res.A := 0.0;
+	    #res.B := 0.0;
+	    #res.C := 0.0;
+	    #gimbalLock := FALSE;
+	    RETURN;
+	END_IF;
+	
+	#temp_q.w := #self.w/#norm;
+	#temp_q.x := #self.x/#norm;
+	#temp_q.y := #self.y/#norm;
+	#temp_q.z := #self.z/#norm;
+	
+	// First column of R = Rz(A) * Ry(B) * Rx(C):
+	//    r00 = cos(A)*cos(B), r10 = sin(A)*cos(B), r20 = -sin(B)
+	// cos(B) is taken from r00/r10. SQRT(1 - sin(B)^2) cannot resolve values
+	// below about 1.5E-8, which let poses at B = +/-90 deg slip past the
+	// gimbal-lock test and return arbitrary A and C.
+	#r00 := 1.0 - 2.0 * (#temp_q.y * #temp_q.y + #temp_q.z * #temp_q.z);
+	#r10 := 2.0 * (#temp_q.w * #temp_q.z + #temp_q.x * #temp_q.y);
+	#sin_b := 2.0 * (#temp_q.w*#temp_q.y - #temp_q.z*#temp_q.x);
+	#cos_b := SQRT(#r00 * #r00 + #r10 * #r10);
+	
+	// B in [-90 deg, +90 deg]; accurate near +/-90 deg as well, unlike ASIN.
+	#res.B := Kinematics.ATAN2(y := #sin_b, x := #cos_b);
+	
+	IF #cos_b > #minGimberlimit THEN
+	    // Statement section IF
+	    #res.A := Kinematics.ATAN2(y := #r10, x := #r00);
+	
+	    // C: rotation about rotated X''
+	    #res.C := Kinematics.ATAN2(
+	                            y := 2.0 * (
+	                            #temp_q.w * #temp_q.x
+	                            + #temp_q.y * #temp_q.z
+	                            ),
+	                            x := 1.0 - 2.0 * (
+	                            #temp_q.x * #temp_q.x
+	                            + #temp_q.y * #temp_q.y
+	                            )
+	    );
+	
+	    #gimbalLock := FALSE;
+	ELSE
+	    // Gimbal lock: B is approximately +90° or -90°
+	    // A and C are not independently identifiable.
+	    // Select the canonical representation C = 0.
+	    #res.A := Kinematics.ATAN2(
+	                            y := 2.0 * (
+	                            #temp_q.w * #temp_q.z
+	                            - #temp_q.x * #temp_q.y
+	                            ),
+	                            x := 1.0 - 2.0 * (
+	                            #temp_q.x * #temp_q.x
+	                            + #temp_q.z * #temp_q.z
+	                            )
+	    );
+	
+	    #res.C := 0.0;
+	    #gimbalLock := TRUE;
+	END_IF;
+	
+END_FUNCTION
+
+NAMESPACE Kinematics
+FUNCTION "KinematicUnitFactors" : Void
+{ S7_Optimized_Access := 'TRUE' ; Published := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      lengthUnit : UDInt;
+      lengthVelocityUnit : UDInt;
+      angleUnit : UDInt;
+      angleVelocityUnit : UDInt;
+   END_VAR
+
+   VAR_OUTPUT
+      valid : Bool;
+      linearVelToPosPerSec : LReal;
+      anglePosToRad : LReal;
+      angleVelToRadPerSec : LReal;
+      lengthToMeter : LReal;
+      lengthVelToMeterPerSec : LReal;
+   END_VAR
+
+   VAR CONSTANT
+      PI : LReal := 3.14159265358979;
+   END_VAR
+
+
+BEGIN
+	// The transformation interface is unitless. Convert its configured
+	// units to the internal convention used by the kinematics functions:
+	// metres, radians and seconds.
+	#valid := TRUE;
+	#lengthToMeter := 1.0;
+	#lengthVelToMeterPerSec := 1.0;
+	#linearVelToPosPerSec := 1.0;
+	#anglePosToRad := 1.0;
+	#angleVelToRadPerSec := 1.0;
+	
+	CASE #lengthUnit OF
+	    1010: #lengthToMeter := 1.0;             // m
+	    1013, 1536: #lengthToMeter := 1.0E-3;   // mm
+	    1011: #lengthToMeter := 1.0E3;          // km
+	    1014: #lengthToMeter := 1.0E-6;         // um
+	    1015: #lengthToMeter := 1.0E-9;         // nm
+	    1019: #lengthToMeter := 0.0254;         // in
+	    1018: #lengthToMeter := 0.3048;         // ft
+	    1021: #lengthToMeter := 1609.344;       // mi
+	    ELSE
+	        #valid := FALSE;
+	END_CASE;
+	
+	CASE #lengthVelocityUnit OF
+	    1062, 1538: #lengthVelToMeterPerSec := 1.0E-3;             // mm/s
+	    1061: #lengthVelToMeterPerSec := 1.0;                      // m/s
+	    1524: #lengthVelToMeterPerSec := 1.0E-3 / 60.0;            // mm/min
+	    1525: #lengthVelToMeterPerSec := 1.0 / 60.0;               // m/min
+	    1526: #lengthVelToMeterPerSec := 1.0E-3 / 3600.0;          // mm/h
+	    1063: #lengthVelToMeterPerSec := 1.0 / 3600.0;             // m/h
+	    1527: #lengthVelToMeterPerSec := 1000.0 / 60.0;            // km/min
+	    1064: #lengthVelToMeterPerSec := 1000.0 / 3600.0;          // km/h
+	    1066: #lengthVelToMeterPerSec := 0.0254;                   // in/s
+	    1069: #lengthVelToMeterPerSec := 0.0254 / 60.0;            // in/min
+	    1067: #lengthVelToMeterPerSec := 0.3048;                   // ft/s
+	    1070: #lengthVelToMeterPerSec := 0.3048 / 60.0;            // ft/min
+	    1075: #lengthVelToMeterPerSec := 1609.344 / 3600.0;        // mi/h
+	    ELSE
+	        #valid := FALSE;
+	END_CASE;
+	
+	CASE #angleUnit OF
+	    1004: #anglePosToRad := 1.0;                         // rad
+	    1005, 1537: #anglePosToRad := #PI / 180.0;          // degree
+	    ELSE
+	        #valid := FALSE;
+	END_CASE;
+	
+	CASE #angleVelocityUnit OF
+	    1086: #angleVelToRadPerSec := 1.0;                   // rad/s
+	    1523: #angleVelToRadPerSec := 1.0 / 60.0;            // rad/min
+	    1521, 1539: #angleVelToRadPerSec := #PI / 180.0;     // degree/s
+	    1522: #angleVelToRadPerSec := #PI / 10800.0;         // degree/min
+	    ELSE
+	        #valid := FALSE;
+	END_CASE;
+	
+	IF #valid THEN
+	    #linearVelToPosPerSec :=
+	        #lengthVelToMeterPerSec / #lengthToMeter;
+	END_IF;
+END_FUNCTION
+END_NAMESPACE
+

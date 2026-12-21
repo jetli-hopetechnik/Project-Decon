@@ -1,0 +1,91 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Unpublished";
+    S7_Version := "0.1"
+}
+ORGANIZATION_BLOCK "MC_PreInterpolator"
+    { S7_Language := "SCL" }
+    NETWORK
+        (* (* REGION _name_
+            // Statement section REGION
+            "Interpolation_DB".localInterpolation.Input.tyMovAbsLinearCyclicIn.tyCartesianStateParam := "Interpolation_DB".localInterpolation.Output.tyMovAbsLinearPreplanOut.tyCartesianStateParam;
+            "Interpolation_DB".localInterpolation.Input.tyMovAbsLinearCyclicIn.tyProfile:= "Interpolation_DB".localInterpolation.Output.tyMovAbsLinearPreplanOut.tyPlannedProfile;
+            "Interpolation_DB".localInterpolation.Input.tyMovAbsLinearCyclicIn.bPlanValid := "Interpolation_DB".localInterpolation.Output.tyMovAbsLinearPreplanOut.tyPlanningStatus.bPlanValid;
+        END_REGION *)
+        
+        
+        
+        IF PathPlanning.Interpolation_DB.localInterpolation.Output.bStartStreaming = false THEN
+        (*    "FB_CranePathLinearCyclic_DB"(Execute := FALSE,
+                                            Reset := true); *)
+            "MC_PreInterpolator_DB".Static_1.Execute := FALSE;
+            "MC_PreInterpolator_DB".Static_1.EnablePermission := FALSE;
+            "FB_S200MotionInPositionSingleExecute_DB_1"(Cmd:="MC_PreInterpolator_DB".Static_1,
+                                                      Status=>"MC_PreInterpolator_DB".MotionInPosOut,
+                                                      PositioningAxis:="testmotor1");
+         
+        ELSE
+           
+            (*
+            
+            "FB_CranePathLinearCyclic_DB"(Execute := true,
+                                            Reset := false,
+                                            CycleTime := UDINT_TO_LREAL(IN:= 1000000)/1000000000.0,
+                                            PlanValid := "Interpolation_DB".localInterpolation.Input.tyMovAbsLinearCyclicIn.bPlanValid,
+                                            StartJointPosition := "Interpolation_DB".localInterpolation.Input.tyMovAbsLinearCyclicIn.tyCartesianStateParam.a_lrJointStartPosition,
+                                            StartPosition := "Interpolation_DB".localInterpolation.Input.tyMovAbsLinearCyclicIn.tyCartesianStateParam.v3_StartPosition,
+                                            PositionDelta := "Interpolation_DB".localInterpolation.Input.tyMovAbsLinearCyclicIn.tyCartesianStateParam.v3_PositionDelta,
+                                            StartRotation := "Interpolation_DB".localInterpolation.Input.tyMovAbsLinearCyclicIn.tyCartesianStateParam.q_StartOrientaion,
+                                            RotationVectorKCS := "Interpolation_DB".localInterpolation.Input.tyMovAbsLinearCyclicIn.tyCartesianStateParam.v3_RotationVectorKCS,
+                                            Profile := "Interpolation_DB".localInterpolation.Input.tyMovAbsLinearCyclicIn.tyProfile,
+                                            CycleMaxJointDelta := "Interpolation_DB".localInterpolation.Input.tyMovAbsLinearCyclicIn.tyJointCartesianLimit.a_lrMaxJointDeltaStepLimit,
+                                            PositionLimitMargin := "Interpolation_DB".localInterpolation.Input.tyMovAbsLinearCyclicIn.tyJointCartesianLimit.al_lrPositionLimitMargin,
+                                            RejectPositionLimitHit := "Interpolation_DB".localInterpolation.Input.tyMovAbsLinearCyclicIn.tyJointCartesianLimit.bRejectPositionLimitHit,
+                                            RejectDifferentialSaturation := "Interpolation_DB".localInterpolation.Input.tyMovAbsLinearCyclicIn.tyJointCartesianLimit.bRejectDifferentialSaturation,
+                                            RobotDef := "RobotState_param".Robot_Def,
+                                            AxisConfig := "RobotState_param".IK_Axis,
+                                            SolverConfig := "RobotState_param".IK_Config,
+                                            Busy => "Interpolation_DB".localInterpolation.Output.tyMovAbsLinearCyclicOut.tyStatus.Busy,
+                                            Active => "Interpolation_DB".localInterpolation.Output.tyMovAbsLinearCyclicOut.tyStatus.Active,
+                                            Done => "Interpolation_DB".localInterpolation.Output.tyMovAbsLinearCyclicOut.tyStatus.Done,
+                                            Error => "Interpolation_DB".localInterpolation.Output.tyMovAbsLinearCyclicOut.tyStatus.Error,
+                                            OutputValid => "Interpolation_DB".localInterpolation.Output.tyMovAbsLinearCyclicOut.bOutputValid,
+                                            ErrorID => "Interpolation_DB".localInterpolation.Output.tyMovAbsLinearCyclicOut.tyStatus.diErrorID,
+                                            ErrorStage => "Interpolation_DB".localInterpolation.Output.tyMovAbsLinearCyclicOut.tyStatus.usiErrorStage,
+                                            State => "Interpolation_DB".localInterpolation.Output.tyMovAbsLinearCyclicOut.tyStatus.iState,
+                                            ElapsedTime => "Interpolation_DB".localInterpolation.Output.tyMovAbsLinearCyclicOut.tyProgressStatus.lrElapsedTime,
+                                            Progress => "Interpolation_DB".localInterpolation.Output.tyMovAbsLinearCyclicOut.tyProgressStatus.lrProgressPosition,
+                                            ProgressVelocity => "Interpolation_DB".localInterpolation.Output.tyMovAbsLinearCyclicOut.tyProgressStatus.lrProgressVelocity,
+                                            ProgressAcceleration => "Interpolation_DB".localInterpolation.Output.tyMovAbsLinearCyclicOut.tyProgressStatus.lrProgressAcceleration,
+                                            CurrentCartesianPosition => "Interpolation_DB".localInterpolation.Output.tyMovAbsLinearCyclicOut.tyCurrentOutput.a_lrPosition,
+                                            CurrentCartesianVelocity => "Interpolation_DB".localInterpolation.Output.tyMovAbsLinearCyclicOut.tyCurrentOutput.a_lrVelocity,
+                                            CurrentCartesianAcceleration => "Interpolation_DB".localInterpolation.Output.tyMovAbsLinearCyclicOut.tyCurrentOutput.a_lrAcceleration,
+                                            JointPosition => "Interpolation_DB".localInterpolation.Output.tyMovAbsLinearCyclicOut.tyCurrentOutput.a_lrJointPosition,
+                                            JointVelocity => "Interpolation_DB".localInterpolation.Output.tyMovAbsLinearCyclicOut.tyCurrentOutput.a_lrJointVelocity,
+                                            JointAcceleration => "Interpolation_DB".localInterpolation.Output.tyMovAbsLinearCyclicOut.tyCurrentOutput.a_lrJointAcceleration,
+                                            IKResult => "Interpolation_DB".localInterpolation.Output.tyMovAbsLinearCyclicOut.tyIKResult,
+                                            IKStatusCode => "Interpolation_DB".localInterpolation.Output.tyMovAbsLinearCyclicOut.diIKStatusCode);
+            *)
+            "MC_PreInterpolator_DB".Static_1.Execute := TRUE;
+            "MC_PreInterpolator_DB".Static_1.EnablePermission := TRUE;
+            "MC_PreInterpolator_DB".Static_1.SetpointValid := TRUE;
+            
+            "MC_PreInterpolator_DB".Static_1.Position := PathPlanning.Interpolation_DB.localInterpolation.tyMovAbsLinearCyclic.Output.tyCurrentOutput.a_lrJointPosition[0];
+            "MC_PreInterpolator_DB".Static_1.Velocity := PathPlanning.Interpolation_DB.localInterpolation.tyMovAbsLinearCyclic.Output.tyCurrentOutput.a_lrJointPosition[0];
+            "MC_PreInterpolator_DB".Static_1.Acceleration := PathPlanning.Interpolation_DB.localInterpolation.tyMovAbsLinearCyclic.Output.tyCurrentOutput.a_lrJointPosition[0];
+            
+            "MC_PreInterpolator_DB".Static_1.ProfileDone := PathPlanning.Interpolation_DB.localInterpolation.tyMovAbsLinearCyclic.Output.tyStatus.Done;
+            "MC_PreInterpolator_DB".Static_1.ProfileError := PathPlanning.Interpolation_DB.localInterpolation.tyMovAbsLinearCyclic.Output.tyStatus.Error;
+            "MC_PreInterpolator_DB".Static_1.ProfileErrorId := DINT_TO_WORD(IN:= PathPlanning.Interpolation_DB.localInterpolation.tyMovAbsLinearCyclic.Output.tyStatus.diErrorID);
+            
+            
+            "FB_S200MotionInPositionSingleExecute_DB_1"(Cmd := "MC_PreInterpolator_DB".Static_1,
+                                                        Status => "MC_PreInterpolator_DB".MotionInPosOut,
+                                                        PositioningAxis := "testmotor1"); 
+        END_IF;
+        
+        
+        *)
+    END_NETWORK
+END_ORGANIZATION_BLOCK

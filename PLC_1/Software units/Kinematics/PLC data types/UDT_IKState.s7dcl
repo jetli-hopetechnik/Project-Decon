@@ -1,0 +1,12 @@
+﻿NAMESPACE Kinematics
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_IKState : STRUCT
+            Initialized : Bool;
+            LastPosition : Array[0..5] of LReal;
+            LastVelocity : Array[0..5] of LReal;
+            LastAcceleration : Array[0..5] of LReal;
+            LastResult : UDT_IKResult;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

@@ -1,0 +1,24 @@
+﻿TYPE
+    { S7_UnitAccess := "Unpublished" }
+    UDT_StabilizerLeg_In : STRUCT
+        bHorizontalRetSen : Bool;
+        bHorizontalExtSen : Bool;
+        { S7_MLC := "MLC_3ER" }
+        bRotationRetSen : Bool;
+        { S7_MLC := "MLC_5Bc" }
+        bRotationExtSen : Bool;
+        bVerticalGndContactSen : Bool;
+        bVerticalRetSen : Bool;
+        { S7_MLC := "MLC_3YX" }
+        bVerticalHeigthReached : Bool;
+        { S7_MLC := "MLC_av" }
+        bOverPressure : Bool;
+        lrDisplacement : LReal;
+        { S7_MLC := "MLC_3Rs" }
+        lrPressure : LReal;
+        { S7_MLC := "MLC_TT" }
+        bDisplacementFault : Bool;
+        { S7_MLC := "MLC_3XU" }
+        bPressureFault : Bool;
+    END_STRUCT;
+END_TYPE

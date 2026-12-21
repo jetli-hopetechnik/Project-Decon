@@ -1,0 +1,37 @@
+﻿TYPE
+    { S7_UnitAccess := "Unpublished" }
+    UDT_Map_Input : STRUCT
+        bFrontLeftHorizRetSen : Bool;
+        bFrontRightHorizRetSen : Bool;
+        bRearLeftHorizRetSen : Bool;
+        bRearRightHorizRetSen : Bool;
+        bFrontLeftHorizExtSen : Bool;
+        bFrontRightHorizExtSen : Bool;
+        bRearLeftHorizExtSen : Bool;
+        bRearRightHorizExtSen : Bool;
+        bFrontLeftRotaStowSen : Bool;
+        bFrontRightRotaStowSen : Bool;
+        bRearLeftRotaStowSen : Bool;
+        bRearRightRotaStowSen : Bool;
+        bFrontLeftRotaGndSen : Bool;
+        bFrontRightRotaGndSen : Bool;
+        bRearLeftRotaGndSen : Bool;
+        bRearRightRotaGndSen : Bool;
+        bFrontLeftVertRetSen : Bool;
+        bFrontRightVertRetSen : Bool;
+        bRearLeftVertRetSen : Bool;
+        bRearRightVertRetSen : Bool;
+        bFrontLeftVertGndSen : Bool;
+        bFrontRightVertGndSen : Bool;
+        bRearLeftVertGndSen : Bool;
+        bRearRightVertGndSen : Bool;
+        iFrontLeftDisplacement : Int;
+        iFrontRightDisplacement : Int;
+        iRearLeftDisplacement : Int;
+        iRearRightDisplacement : Int;
+        iFrontLeftPressure : Int;
+        iFrontRightPressure : Int;
+        iRearLeftPressure : Int;
+        iRearRightPressure : Int;
+    END_STRUCT;
+END_TYPE

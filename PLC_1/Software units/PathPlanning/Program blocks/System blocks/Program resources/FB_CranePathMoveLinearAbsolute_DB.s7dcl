@@ -1,0 +1,10 @@
+﻿NAMESPACE PathPlanning
+    {
+        S7_Optimized := "TRUE";
+        S7_StandardRetain := "FALSE";
+        S7_UnitAccess := "Unpublished";
+        S7_Version := "0.2"
+    }
+    DATA_BLOCK FB_CranePathMoveLinearAbsolute_DB : FB_CranePathMoveLinearAbsolute
+    END_DATA_BLOCK
+END_NAMESPACE

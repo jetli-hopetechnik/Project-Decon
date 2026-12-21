@@ -1,0 +1,56 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Unpublished";
+    S7_Version := "0.2"
+}
+FUNCTION "fc_SensorReadingCheck" : Void
+    VAR_INPUT
+        lrTwistLimit : LReal;
+        { S7_MLC := "MLC_ch" }
+        lrPitchLimit : LReal;
+        { S7_MLC := "MLC_3an" }
+        lrRollLimit : LReal;
+        { S7_MLC := "MLC_4h7" }
+        lrMeasuredPitch : LReal;
+        { S7_MLC := "MLC_5Ab" }
+        lrMeasuredRoll : LReal;
+        { S7_MLC := "MLC_4ar" }
+        lrCalculatedPitch : LReal;
+        { S7_MLC := "MLC_32R" }
+        lrCalculatedRoll : LReal;
+        lrTwist : LReal;
+        { S7_MLC := "MLC_5Bz" }
+        lrPitchCompareLimit : LReal;
+        { S7_MLC := "MLC_52h" }
+        lrRollCompareLimit : LReal;
+        { S7_MLC := "MLC_33r" }
+        bAllGroundContact : Bool;
+    END_VAR
+    VAR_OUTPUT
+        bTwistErr : Bool;
+        bRollLimitErr : Bool;
+        bPitchLimitErr : Bool;
+        bRollCompareTolaranceErr : Bool;
+        bPitchCompareTolaranceErr : Bool;
+    END_VAR
+
+    { S7_Language := "SCL" }
+    NETWORK
+        
+         #bTwistErr := #bAllGroundContact AND (ABS(#lrTwist) > #lrTwistLimit);
+        
+         #bRollLimitErr := ABS(#lrMeasuredRoll) > #lrRollLimit
+                           OR (#bAllGroundContact AND ABS(#lrCalculatedRoll) > #lrRollLimit);
+         #bPitchLimitErr := ABS(#lrMeasuredPitch) > #lrPitchLimit
+                            OR (#bAllGroundContact AND ABS(#lrCalculatedPitch) > #lrPitchLimit);
+        
+         // [FIX 12] was ABS(meas) - ABS(calc): one-sided and blind to opposite signs
+         #bRollCompareTolaranceErr := #bAllGroundContact
+                                      AND (ABS(#lrMeasuredRoll - #lrCalculatedRoll) > #lrRollCompareLimit);
+         #bPitchCompareTolaranceErr := #bAllGroundContact
+                                       AND (ABS(#lrMeasuredPitch - #lrCalculatedPitch) > #lrPitchCompareLimit);
+        
+        
+    END_NETWORK
+END_FUNCTION

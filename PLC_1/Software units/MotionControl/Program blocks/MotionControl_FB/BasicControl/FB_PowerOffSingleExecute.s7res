@@ -1,0 +1,5 @@
+﻿MultiLingualTexts:
+  - id: MLC_Yf
+    en-US: 0=None, 1=Power, 2=Reset, 3=Sequence.
+  - id: MLC_36s
+    en-US: 0=Idle, 20=Reset, 30=PowerOff, 70=Done, 80=Error, 90=Aborted.

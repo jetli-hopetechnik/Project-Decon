@@ -1,0 +1,21 @@
+﻿MultiLingualTexts:
+  - id: MLC_382
+    en-US: degrees
+  - id: MLC_3s6
+    en-US: degrees
+  - id: MLC_U6
+    en-US: degrees
+  - id: MLC_4Eg
+    en-US: degrees
+  - id: MLC_4nj
+    en-US: '[NEW] central height "reached" band (same unit as displacement)'
+  - id: MLC_3by
+    en-US: '[NEW] per-leg vertical cylinder pressure limit (AI4..AI7)'
+  - id: MLC_56i
+    en-US: '[NEW] displacement engineering value at raw 0'
+  - id: MLC_42f
+    en-US: '[NEW] displacement engineering value at raw 27648'
+  - id: MLC_4Q3
+    en-US: '[NEW] pressure engineering value at raw 0'
+  - id: MLC_pR
+    en-US: '[NEW] pressure engineering value at raw 27648'

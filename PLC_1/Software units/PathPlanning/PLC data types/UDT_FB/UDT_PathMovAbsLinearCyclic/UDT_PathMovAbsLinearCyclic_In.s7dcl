@@ -1,0 +1,11 @@
+﻿NAMESPACE PathPlanning
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_PathMovAbsLinearCyclic_In : STRUCT
+            bPlanValid : Bool;
+            tyProfile : UDT_TrapezoidalProfile;
+            tyCartesianStateParam : UDT_CartesianStateParam;
+            tyJointCartesianLimit : UDT_JointPositionLimit;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

@@ -1,0 +1,13 @@
+﻿TYPE
+    { S7_UnitAccess := "Unpublished" }
+    UDT_LeadShine_Cmd : STRUCT
+        { S7_Setpoint := "False" }
+        wCtrlWord_6040 : _.UDT_LeadShine_StatusWord;
+        diTargetPosition_607A : DInt;
+        siModOps_6060 : SInt;
+        udiProfileVel_6081 : UDInt;
+        diTargetVelocity_60FF : DInt;
+        udiAccel_6083 : UDInt;
+        udiDeccel_6084 : UDInt;
+    END_STRUCT;
+END_TYPE

@@ -1,0 +1,17 @@
+﻿{
+    S7_Optimized := "TRUE";
+    S7_StandardRetain := "FALSE";
+    S7_Version := "0.1"
+}
+DATA_BLOCK Crane_JointDefinition
+    VAR
+        { S7_Setpoint := "False" }
+        Joint_Enc_1 : PD_TEL83;
+        Joint_Drive_1 : PD_TEL3;
+        Joint_Drive_2 : PD_TEL3;
+        Joint_Drive_3 : PD_TEL3;
+        Joint_Drive_4 : PD_TEL3;
+        Joint_Drive_5 : PD_TEL3;
+        Joint_Drive_6 : PD_TEL3;
+    END_VAR
+END_DATA_BLOCK

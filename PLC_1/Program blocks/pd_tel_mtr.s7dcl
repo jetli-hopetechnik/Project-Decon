@@ -1,0 +1,17 @@
+﻿{
+    S7_Optimized := "TRUE";
+    S7_StandardRetain := "FALSE";
+    S7_Version := "0.1"
+}
+DATA_BLOCK pd_tel_mtr
+    VAR
+        { S7_Setpoint := "False" }
+        Mtr3_CAN_XV4 : PD_TEL3;
+        { S7_Setpoint := "False" }
+        Mtr4_dummy : PD_TEL3;
+        { S7_Setpoint := "False" }
+        Mtr5_dummy : PD_TEL3;
+        { S7_Setpoint := "False" }
+        Mtr6_dummy : PD_TEL3;
+    END_VAR
+END_DATA_BLOCK

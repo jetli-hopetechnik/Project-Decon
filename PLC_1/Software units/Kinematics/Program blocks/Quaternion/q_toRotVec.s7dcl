@@ -1,0 +1,71 @@
+﻿NAMESPACE Kinematics
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "0.1"
+    }
+    FUNCTION "q_toRotVec" : Void
+        VAR_INPUT
+            self : UDT_Quaternion;
+        END_VAR
+        VAR_OUTPUT
+            res : UDT_Vec3;
+        END_VAR
+        VAR_TEMP
+            n : LReal;
+            v : LReal;
+            s : LReal;
+            half_angle : LReal;
+            q_temp : UDT_Quaternion;
+        END_VAR
+        VAR CONSTANT
+            identitylimit : LReal := 1.0E-10;
+            minlimit : LReal := 1.0E-15;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+              //rotation vector
+              #n := SQRT(#self.w * #self.w + #self.x * #self.x + #self.y * #self.y + #self.z * #self.z);
+              IF #n < #minlimit THEN
+                 // Statement section IF
+                 #res.x := 0.0;
+                 #res.y := 0.0;
+                 #res.z := 0.0;
+                 RETURN;
+              END_IF;
+            
+              IF #self.w < 0.0  THEN
+                 // Statement section IF
+                 #q_temp.w := - #self.w/#n;
+                 #q_temp.x := - #self.x/#n;
+                 #q_temp.y := - #self.y/#n;
+                 #q_temp.z := - #self.z/#n;
+              ELSE
+                 #q_temp.w :=  #self.w/#n;
+                 #q_temp.x :=  #self.x/#n;
+                 #q_temp.y := #self.y / #n;
+                 #q_temp.z :=  #self.z/#n;
+              END_IF;
+            
+              #v := SQRT(#q_temp.x * #q_temp.x + #q_temp.y * #q_temp.y + #q_temp.z * #q_temp.z);
+              IF #v < #identitylimit THEN
+                 #res.x := 2.0 * #q_temp.x;
+                 #res.y := 2.0 * #q_temp.y;
+                 #res.z := 2.0 * #q_temp.z;
+                 RETURN;
+              END_IF;
+            
+              #half_angle := _.Kinematics.ATAN2( y := #v, x := #q_temp.w);
+            
+              #s := 2.0 * #half_angle / #v;
+            
+              #res.x := #s * #q_temp.x;
+              #res.y := #s * #q_temp.y;
+              #res.z := #s * #q_temp.z;
+              RETURN;
+            
+        END_NETWORK
+    END_FUNCTION
+END_NAMESPACE

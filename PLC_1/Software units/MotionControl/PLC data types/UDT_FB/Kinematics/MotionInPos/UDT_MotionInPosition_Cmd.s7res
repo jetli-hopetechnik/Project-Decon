@@ -1,0 +1,17 @@
+﻿MultiLingualTexts:
+  - id: MLC_nG
+    en-US: Maintained machine/safety permission used by MC_Power.
+  - id: MLC_438
+    en-US: For one axis leave TRUE. For coordinated axes, release all axes together only after every instance reports Status.ReadyForStream.
+  - id: MLC_3yQ
+    en-US: Live cyclic MotionIn setpoint.
+  - id: MLC_Qb
+    en-US: Profile handshake and diagnostics. On the final cycle, ProfileDone and SetpointValid must both be TRUE with the exact final P/V/A sample.
+  - id: MLC_4qt
+    en-US: MC_Power configuration.
+  - id: MLC_44N
+    en-US: Automatic preparation. AutoHome defaults FALSE because an absolute- encoder adjustment must not be repeated without knowing machine position.
+  - id: MLC_4A9
+    en-US: First-sample continuity checks against the current TO setpoint.
+  - id: MLC_3gN
+    en-US: Finite-profile completion checks.

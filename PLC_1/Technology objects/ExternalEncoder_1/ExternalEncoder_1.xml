@@ -1,0 +1,284 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Document>
+  <Engineering version="V21" />
+  <SW.TechnologicalObjects.TechnologicalInstanceDB ID="0">
+    <AttributeList>
+      <InstanceOfName>TO_ExternalEncoder</InstanceOfName>
+      <Interface>
+        <Sections xmlns="http://www.siemens.com/automation/Openness/SW/Interface/v5">
+          <Section Name="Base">
+            <Sections Datatype="TO_Axis" Version="8.0">
+              <Section Name="Base">
+                <Sections Datatype="TO_Object" Version="8.0">
+                  <Section Name="Input" />
+                  <Section Name="Output" />
+                  <Section Name="InOut" />
+                  <Section Name="Static" />
+                </Sections>
+              </Section>
+              <Section Name="Input" />
+              <Section Name="Output" />
+              <Section Name="InOut" />
+              <Section Name="Static" />
+            </Sections>
+          </Section>
+          <Section Name="Input" />
+          <Section Name="Output" />
+          <Section Name="InOut" />
+          <Section Name="Static">
+            <Member Name="ActualPosition" Datatype="LReal">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="ActualVelocity" Datatype="LReal">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="ActualAcceleration" Datatype="LReal">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="ActualModuloCycle" Datatype="DInt">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="Sensor" Datatype="TO_Struct_ExternalEncoder_Sensor" Version="8.0">
+              <AttributeList>
+                <BooleanAttribute Name="SetPoint" SystemDefined="true">true</BooleanAttribute>
+              </AttributeList>
+              <Sections>
+                <Section Name="None">
+                  <Member Name="Type" Datatype="DInt">
+                    <StartValue>2</StartValue>
+                  </Member>
+                  <Member Name="Interface" Datatype="TO_Struct_SensorInterface" Version="8.0">
+                    <Sections>
+                      <Section Name="None">
+                        <Member Name="AddressIn" Datatype="VREF" Version="1.0">
+                          <Sections>
+                            <Section Name="None">
+                              <Member Name="RID" Datatype="DWord">
+                                <StartValue>16#2080710</StartValue>
+                              </Member>
+                              <Member Name="AREA" Datatype="Byte">
+                                <StartValue>16#8b</StartValue>
+                              </Member>
+                              <Member Name="DB_NUMBER" Datatype="UInt">
+                                <StartValue>7</StartValue>
+                              </Member>
+                              <Member Name="OFFSET" Datatype="UDInt">
+                                <StartValue>32</StartValue>
+                              </Member>
+                            </Section>
+                          </Sections>
+                        </Member>
+                        <Member Name="AddressOut" Datatype="VREF" Version="1.0">
+                          <Sections>
+                            <Section Name="None">
+                              <Member Name="RID" Datatype="DWord">
+                                <StartValue>16#2080711</StartValue>
+                              </Member>
+                              <Member Name="AREA" Datatype="Byte">
+                                <StartValue>16#8b</StartValue>
+                              </Member>
+                              <Member Name="DB_NUMBER" Datatype="UInt">
+                                <StartValue>7</StartValue>
+                              </Member>
+                              <Member Name="OFFSET" Datatype="UDInt">
+                                <StartValue>384</StartValue>
+                              </Member>
+                            </Section>
+                          </Sections>
+                        </Member>
+                      </Section>
+                    </Sections>
+                  </Member>
+                  <Member Name="Parameter" Datatype="TO_Struct_SensorParameter" Version="8.0">
+                    <Sections>
+                      <Section Name="None">
+                        <Member Name="Resolution" Datatype="LReal">
+                          <StartValue>1.74532925222222E-05</StartValue>
+                        </Member>
+                        <Member Name="StepsPerRevolution" Datatype="UDInt">
+                          <StartValue>16384</StartValue>
+                        </Member>
+                        <Member Name="FineResolutionXist1" Datatype="UDInt">
+                          <StartValue>0</StartValue>
+                        </Member>
+                        <Member Name="FineResolutionXist2" Datatype="UDInt">
+                          <StartValue>0</StartValue>
+                        </Member>
+                        <Member Name="DeterminableRevolutions" Datatype="UDInt">
+                          <StartValue>4096</StartValue>
+                        </Member>
+                        <Member Name="DistancePerRevolution" Datatype="LReal">
+                          <StartValue>1.74532925222222</StartValue>
+                        </Member>
+                      </Section>
+                    </Sections>
+                  </Member>
+                </Section>
+              </Sections>
+            </Member>
+            <Member Name="CrossPlcSynchronousOperation" Datatype="TO_Struct_CrossPlcSynchronousOperation" Version="8.0">
+              <AttributeList>
+                <BooleanAttribute Name="SetPoint" SystemDefined="true">true</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="Extrapolation" Datatype="TO_Struct_Extrapolation" Version="8.0">
+              <AttributeList>
+                <BooleanAttribute Name="SetPoint" SystemDefined="true">true</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="Mechanics" Datatype="TO_Struct_Mechanics" Version="8.0">
+              <AttributeList>
+                <BooleanAttribute Name="SetPoint" SystemDefined="true">true</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="LoadGear" Datatype="TO_Struct_LoadGear" Version="8.0">
+              <AttributeList>
+                <BooleanAttribute Name="SetPoint" SystemDefined="true">true</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="Properties" Datatype="TO_Struct_Properties" Version="8.0">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="SetPoint" SystemDefined="true">true</BooleanAttribute>
+              </AttributeList>
+              <Sections>
+                <Section Name="None">
+                  <Member Name="MotionType" Datatype="DInt">
+                    <StartValue>1</StartValue>
+                  </Member>
+                </Section>
+              </Sections>
+            </Member>
+            <Member Name="Modulo" Datatype="TO_Struct_Modulo" Version="8.0">
+              <AttributeList>
+                <BooleanAttribute Name="SetPoint" SystemDefined="true">true</BooleanAttribute>
+              </AttributeList>
+              <Sections>
+                <Section Name="None">
+                  <Member Name="Length" Datatype="LReal">
+                    <StartValue>6.283185308</StartValue>
+                  </Member>
+                </Section>
+              </Sections>
+            </Member>
+            <Member Name="Homing" Datatype="TO_Struct_ExternalEncoder_Homing" Version="8.0">
+              <AttributeList>
+                <BooleanAttribute Name="SetPoint" SystemDefined="true">true</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="StandstillSignal" Datatype="TO_Struct_StandstillSignal" Version="8.0">
+              <AttributeList>
+                <BooleanAttribute Name="SetPoint" SystemDefined="true">true</BooleanAttribute>
+              </AttributeList>
+              <Sections>
+                <Section Name="None">
+                  <Member Name="VelocityThreshold" Datatype="LReal">
+                    <StartValue>3.141592654</StartValue>
+                  </Member>
+                </Section>
+              </Sections>
+            </Member>
+            <Member Name="Units" Datatype="TO_Struct_ExternalEncoder_Units" Version="8.0">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="SetPoint" SystemDefined="true">true</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="StatusProvidedLeadingValue" Datatype="TO_Struct_StatusProvidedLeadingValue" Version="8.0">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="SetPoint" SystemDefined="true">true</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="StatusSensor" Datatype="TO_Struct_StatusSensor" Version="8.0">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="SetPoint" SystemDefined="true">true</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="StatusExtrapolation" Datatype="TO_Struct_StatusExtrapolation" Version="8.0">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="SetPoint" SystemDefined="true">true</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="StatusWord" Datatype="DWord">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="ErrorWord" Datatype="DWord">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="ErrorDetail" Datatype="TO_Struct_ErrorDetail" Version="8.0">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="SetPoint" SystemDefined="true">true</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="WarningWord" Datatype="DWord">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="InternalToTrace" Datatype="Array[1..4] of TO_Struct_Internal" Version="8.0">
+              <AttributeList>
+                <BooleanAttribute Name="SetPoint" SystemDefined="true">true</BooleanAttribute>
+              </AttributeList>
+            </Member>
+          </Section>
+        </Sections>
+      </Interface>
+      <Name>ExternalEncoder_1</Name>
+      <Namespace />
+      <Number>65</Number>
+      <OfSystemLibElement>TO_ExternalEncoder</OfSystemLibElement>
+      <OfSystemLibVersion>8.0</OfSystemLibVersion>
+      <ParameterData>
+        <Parameters xmlns="http://www.siemens.com/automation/Openness/SW/Parameters/v1">
+          <Parameter Name="_Properties.MotionType" Value="1" />
+          <Parameter Name="_Units.LengthUnit" Value="1004" />
+          <Parameter Name="_Units.VelocityUnit" Value="1086" />
+          <Parameter Name="Sensor.Type" Value="2" />
+          <Parameter Name="_Sensor.Interface.Telegram" Value="83" />
+          <AdditionalData xmlns="http://www.siemens.com/automation/Openness/SW/Motion/Axis/v2">
+            <Connection Interface="Sensor" SensorIndexInActorTelegram="1" PathToDBMember="Crane_JointDefinition.Joint_Enc_1.Sensor_1" />
+          </AdditionalData>
+        </Parameters>
+      </ParameterData>
+      <ProgrammingLanguage>Motion_DB</ProgrammingLanguage>
+    </AttributeList>
+    <ObjectList>
+      <MultilingualText ID="1" CompositionName="Comment">
+        <ObjectList>
+          <MultilingualTextItem ID="2" CompositionName="Items">
+            <AttributeList>
+              <Culture>en-US</Culture>
+              <Text />
+            </AttributeList>
+          </MultilingualTextItem>
+        </ObjectList>
+      </MultilingualText>
+      <MultilingualText ID="3" CompositionName="Title">
+        <ObjectList>
+          <MultilingualTextItem ID="4" CompositionName="Items">
+            <AttributeList>
+              <Culture>en-US</Culture>
+              <Text />
+            </AttributeList>
+          </MultilingualTextItem>
+        </ObjectList>
+      </MultilingualText>
+    </ObjectList>
+  </SW.TechnologicalObjects.TechnologicalInstanceDB>
+</Document>

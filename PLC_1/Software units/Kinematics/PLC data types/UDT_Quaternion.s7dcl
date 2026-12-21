@@ -1,0 +1,11 @@
+﻿NAMESPACE Kinematics
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_Quaternion : STRUCT
+            "w" : LReal := 1.0;
+            x : LReal;
+            y : LReal;
+            "z" : LReal;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

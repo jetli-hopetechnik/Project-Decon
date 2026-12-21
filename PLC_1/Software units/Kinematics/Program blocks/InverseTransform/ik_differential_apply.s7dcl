@@ -1,0 +1,95 @@
+﻿NAMESPACE Kinematics
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "1.0"
+    }
+    FUNCTION "ik_differential_apply" : Void
+        VAR_INPUT
+            taskCommand : Array[0..5] of LReal;
+            jointPosition : Array[0..5] of LReal;
+            jointVelocity : Array[0..5] of LReal;
+            axisConfig : Array[0..5] of UDT_IKAxisConfig;
+            residualTolerance : LReal;
+            mode : USInt;
+            checkAccelerationStop : Bool;
+        END_VAR
+        VAR_OUTPUT
+            jointSolution : Array[0..5] of LReal;
+            residualNorm : LReal;
+            linearResidual : LReal;
+            angularResidual : LReal;
+            saturated : Bool;
+            success : Bool;
+        END_VAR
+        VAR_IN_OUT
+            workspace : UDT_IKDifferentialWorkspace;
+        END_VAR
+        VAR_TEMP
+            "b" : Array[0..5] of LReal;
+            u : Array[0..5] of LReal;
+            "i" : Int;
+            k : Int;
+            achieved : LReal;
+            residual : LReal;
+            epsilon : LReal;
+            solveOK : Bool;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+              #success := FALSE; #saturated := FALSE;
+              #residualNorm := 1.0E100; #linearResidual := 1.0E100; #angularResidual := 1.0E100;
+              FOR #i := 0 TO 5 DO #jointSolution[#i] := 0.0; #b[#i] := 0.0; END_FOR;
+              IF NOT #workspace.Valid THEN RETURN; END_IF;
+              IF (#mode <> 1) AND (#mode <> 2) THEN RETURN; END_IF;
+              IF NOT ik_number_valid(value := #residualTolerance) THEN RETURN; END_IF;
+              IF #residualTolerance < 0.0 THEN RETURN; END_IF;
+              FOR #i := 0 TO 5 DO
+                 IF NOT ik_number_valid(value := #taskCommand[#i]) THEN RETURN; END_IF;
+              END_FOR;
+              FOR #i := 0 TO 5 DO
+                 FOR #k := 0 TO 5 DO
+                    #b[#i] := #b[#i] + #workspace.Jscaled[#k,#i] * #workspace.RowWeight[#k] * #taskCommand[#k];
+                 END_FOR;
+              END_FOR;
+              ik_cholesky_solve6(L := #workspace.L, b := #b, x => #u, success => #solveOK);
+              IF NOT #solveOK THEN RETURN; END_IF;
+              FOR #i := 0 TO 5 DO
+                 #jointSolution[#i] := #axisConfig[#i].Scale * #u[#i];
+                 IF #i = #workspace.LockedAxis THEN #jointSolution[#i] := 0.0; END_IF;
+                 IF NOT ik_number_valid(value := #jointSolution[#i]) THEN RETURN; END_IF;
+                 // Reject a violating derivative. Do not silently clip and change the task.
+                 IF #axisConfig[#i].LimitsEnabled AND NOT #axisConfig[#i].Continuous THEN
+                    #epsilon := 1.0E-10 * MAX(IN1 := 1.0, IN2 := ABS(#axisConfig[#i].MaxPosition - #axisConfig[#i].MinPosition));
+                    IF (#mode = 1) OR ((#mode = 2) AND #checkAccelerationStop AND (ABS(#jointVelocity[#i]) <= 1.0E-10)) THEN
+                       IF (#jointPosition[#i] <= #axisConfig[#i].MinPosition + #epsilon) AND (#jointSolution[#i] < -1.0E-12) THEN
+                          #saturated := TRUE;
+                       ELSIF (#jointPosition[#i] >= #axisConfig[#i].MaxPosition - #epsilon) AND (#jointSolution[#i] > 1.0E-12) THEN
+                          #saturated := TRUE;
+                       END_IF;
+                    END_IF;
+                 END_IF;
+                 IF (#mode = 1) AND #axisConfig[#i].VelocityLimitEnabled THEN
+                    IF ABS(#jointSolution[#i]) > #axisConfig[#i].MaxAbsVelocity THEN #saturated := TRUE; END_IF;
+                 ELSIF (#mode = 2) AND #axisConfig[#i].AccelerationLimitEnabled THEN
+                    IF ABS(#jointSolution[#i]) > #axisConfig[#i].MaxAbsAcceleration THEN #saturated := TRUE; END_IF;
+                 END_IF;
+              END_FOR;
+              #residualNorm := 0.0; #linearResidual := 0.0; #angularResidual := 0.0;
+              FOR #i := 0 TO 5 DO
+                 #achieved := 0.0;
+                 FOR #k := 0 TO 5 DO #achieved := #achieved + #workspace.Jraw[#i,#k] * #jointSolution[#k]; END_FOR;
+                 #residual := #taskCommand[#i] - #achieved;
+                 IF NOT ik_number_valid(value := #residual) THEN RETURN; END_IF;
+                 IF #i < 3 THEN #linearResidual := #linearResidual + #residual * #residual;
+                 ELSE #angularResidual := #angularResidual + #residual * #residual; END_IF;
+                 #residualNorm := #residualNorm + (#workspace.RowWeight[#i] * #residual) * (#workspace.RowWeight[#i] * #residual);
+              END_FOR;
+              #linearResidual := SQRT(#linearResidual); #angularResidual := SQRT(#angularResidual);
+              #residualNorm := SQRT(#residualNorm);
+              #success := NOT #saturated AND ik_number_valid(value := #residualNorm) AND (#residualNorm <= #residualTolerance);
+        END_NETWORK
+    END_FUNCTION
+END_NAMESPACE

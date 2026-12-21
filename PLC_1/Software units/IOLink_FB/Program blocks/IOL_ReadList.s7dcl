@@ -1,0 +1,244 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Published";
+    S7_Version := "0.2"
+}
+FUNCTION_BLOCK "IOL_ReadList"
+    VAR_INPUT
+        { S7_MLC := "MLC_gt" }
+        execute : Bool;
+        { S7_MLC := "MLC_M6" }
+        hwID : HW_IO;
+        { S7_MLC := "MLC_4AL" }
+        port : Int;
+        { S7_MLC := "MLC_3zJ" }
+        timeout : Time := T#5S;
+        { S7_MLC := "MLC_39R" }
+        pollingPeriod : Time := T#100MS;
+    END_VAR
+    VAR_OUTPUT
+        { S7_MLC := "MLC_3YA" }
+        done : Bool;
+        busy : Bool;
+        { S7_MLC := "MLC_3Sp" }
+        error : Bool;
+        { S7_MLC := "MLC_3jL" }
+        status : Word := 16#7000;
+        { S7_MLC := "MLC_rx" }
+        failedCount : Int;
+        { S7_MLC := "MLC_yS" }
+        failedPos : DInt;
+        { S7_MLC := "MLC_3rE" }
+        diagnostics : _.LIOLink_typeDiagnostics;
+    END_VAR
+    VAR_IN_OUT
+        { S7_MLC := "MLC_3QK" }
+        requests : Array[*] of _.IOL_typeParamEntry;
+        { S7_MLC := "MLC_4pa" }
+        results : Array[*] of _.IOL_typeParamEntry;
+    END_VAR
+    VAR
+        instDevice : _.LIOLink_Device;
+        statRecord : Array[0..231] of Byte;
+        statState : Int;
+        statExecuteOld : Bool;
+        statDevExecute : Bool;
+        statPos : DInt;
+        statReqLower : DInt;
+        statReqUpper : DInt;
+        { S7_MLC := "MLC_nN" }
+        statResOffset : DInt;
+        statIndex : Int;
+        statSubindex : Int;
+        statDone : Bool;
+        statBusy : Bool;
+        statError : Bool;
+        statStatus : Word := 16#7000;
+        statFailedCount : Int;
+        statFailedPos : DInt := -1;
+        statDiagnostics : _.LIOLink_typeDiagnostics;
+    END_VAR
+    VAR_TEMP
+        tempPos : DInt;
+        tempResPos : DInt;
+        tempLen : Int;
+        tempI : Int;
+        tempFound : Bool;
+    END_VAR
+    VAR CONSTANT
+        MAX_LEN : Int := 232;
+        ST_IDLE : Int := 0;
+        ST_START : Int := 10;
+        ST_WAIT : Int := 20;
+        ST_NEXT : Int := 30;
+        ST_FINISH : Int := 90;
+        STATUS_OK : Word := 16#0000;
+        STATUS_IDLE : Word := 16#7000;
+        STATUS_FIRST_CALL : Word := 16#7001;
+        STATUS_SUBSEQUENT : Word := 16#7002;
+        { S7_MLC := "MLC_3U5" }
+        ERR_RESULTS_TOO_SMALL : Word := 16#8101;
+        { S7_MLC := "MLC_4AW" }
+        ERR_READ_FAILED : Word := 16#8102;
+    END_VAR
+
+    { S7_Language := "SCL" }
+    NETWORK
+        
+        
+            //--------------------------------------------------------------------------
+            // 1. Start on rising edge of execute
+            //--------------------------------------------------------------------------
+            IF #execute AND NOT #statExecuteOld AND NOT #statBusy THEN
+                #statReqLower := LOWER_BOUND(ARR := #requests, DIM := 1);
+                #statReqUpper := UPPER_BOUND(ARR := #requests, DIM := 1);
+                #statResOffset := LOWER_BOUND(ARR := #results, DIM := 1) - #statReqLower;
+                #statDone := FALSE;
+                #statError := FALSE;
+                #statFailedCount := 0;
+                #statFailedPos := -1;
+                #statPos := #statReqLower - 1;     // ST_NEXT searches the first entry to read
+        
+                IF (UPPER_BOUND(ARR := #results, DIM := 1) - LOWER_BOUND(ARR := #results, DIM := 1))
+                    < (#statReqUpper - #statReqLower) THEN
+                    #statError := TRUE;
+                    #statStatus := #ERR_RESULTS_TOO_SMALL;
+                    #statState := #ST_IDLE;
+                ELSE
+                    // prepare result entries
+                    FOR #tempPos := #statReqLower TO #statReqUpper DO
+                        #tempResPos := #tempPos + #statResOffset;
+                        #results[#tempResPos].index := #requests[#tempPos].index;
+                        #results[#tempResPos].subindex := #requests[#tempPos].subindex;
+                        #results[#tempResPos].skip := #requests[#tempPos].skip;
+                        #results[#tempResPos].len := 0;
+                        #results[#tempResPos].status := #STATUS_IDLE;
+                        #results[#tempResPos].done := FALSE;
+                        #results[#tempResPos].verified := FALSE;
+                    END_FOR;
+                    #statBusy := TRUE;
+                    #statStatus := #STATUS_FIRST_CALL;
+                    #statState := #ST_NEXT;
+                END_IF;
+            END_IF;
+            #statExecuteOld := #execute;
+        
+            //--------------------------------------------------------------------------
+            // 2. Prepare read of current entry
+            //--------------------------------------------------------------------------
+            IF #statState = #ST_START THEN
+                #statIndex := #requests[#statPos].index;
+                #statSubindex := #requests[#statPos].subindex;
+                #statDevExecute := TRUE;
+                #statState := #ST_WAIT;
+            END_IF;
+        
+            //--------------------------------------------------------------------------
+            // 3. LIOLink_Device - called every cycle (needs execute = FALSE for one
+            //    call between two entries to see the next rising edge)
+            //--------------------------------------------------------------------------
+            #instDevice(execute := #statDevExecute,
+                        hwID := #hwID,
+                        readWrite := FALSE,
+                        "port" := #port,
+                        index := #statIndex,
+                        subindex := #statSubindex,
+                        writeLen := 0,
+                        timeout := #timeout,
+                        pollingPeriod := #pollingPeriod,
+                        record := #statRecord);
+        
+            //--------------------------------------------------------------------------
+            // 4. Evaluate
+            //--------------------------------------------------------------------------
+            IF #statState = #ST_WAIT THEN
+                #tempResPos := #statPos + #statResOffset;
+        
+                IF #instDevice.done THEN
+                    #tempLen := #instDevice.readLen;
+                    IF #tempLen > #MAX_LEN THEN
+                        #tempLen := #MAX_LEN;
+                    ELSIF #tempLen < 0 THEN
+                        #tempLen := 0;
+                    END_IF;
+                    FOR #tempI := 0 TO #tempLen - 1 DO
+                        #results[#tempResPos].data[#tempI] := #statRecord[#tempI];
+                    END_FOR;
+                    FOR #tempI := #tempLen TO #MAX_LEN - 1 DO   // clear unused bytes
+                        #results[#tempResPos].data[#tempI] := 16#00;
+                    END_FOR;
+                    #results[#tempResPos].len := #tempLen;
+                    #results[#tempResPos].status := #instDevice.status;
+                    #results[#tempResPos].done := TRUE;
+                    #statDevExecute := FALSE;
+                    #statState := #ST_NEXT;
+        
+                ELSIF #instDevice.error THEN
+                    #results[#tempResPos].len := 0;
+                    #results[#tempResPos].status := #instDevice.status;
+                    #results[#tempResPos].done := FALSE;
+                    #statFailedCount := #statFailedCount + 1;
+                    IF #statFailedCount = 1 THEN
+                        #statFailedPos := #statPos;
+                        #statDiagnostics := #instDevice.diagnostics;
+                    END_IF;
+                    #statDevExecute := FALSE;
+                    #statState := #ST_NEXT;
+                END_IF;
+        
+            ELSIF #statState = #ST_NEXT THEN
+                // LIOLink_Device was called once with execute = FALSE
+                // -> next entry with skip = FALSE
+                #tempFound := FALSE;
+                FOR #tempPos := #statPos + 1 TO #statReqUpper DO
+                    IF NOT #requests[#tempPos].skip THEN
+                        #statPos := #tempPos;
+                        #tempFound := TRUE;
+                        EXIT;
+                    END_IF;
+                END_FOR;
+                IF #tempFound THEN
+                    #statState := #ST_START;
+                ELSE
+                    #statState := #ST_FINISH;
+                END_IF;
+            END_IF;
+        
+            //--------------------------------------------------------------------------
+            // 5. Finish
+            //--------------------------------------------------------------------------
+            IF #statState = #ST_FINISH THEN
+                #statBusy := FALSE;
+                IF #statFailedCount > 0 THEN
+                    #statError := TRUE;
+                    #statStatus := #ERR_READ_FAILED;
+                ELSE
+                    #statDone := TRUE;
+                    #statStatus := #STATUS_OK;
+                END_IF;
+                #statState := #ST_IDLE;
+            END_IF;
+        
+            //--------------------------------------------------------------------------
+            // 6. Outputs (held while execute = TRUE, else shown for one cycle)
+            //--------------------------------------------------------------------------
+            #done := #statDone;
+            #busy := #statBusy;
+            #error := #statError;
+            #status := #statStatus;
+            #failedCount := #statFailedCount;
+            #failedPos := #statFailedPos;
+            #diagnostics := #statDiagnostics;
+        
+            IF #statBusy THEN
+                #statStatus := #STATUS_SUBSEQUENT;
+            ELSIF NOT #execute AND (#statDone OR #statError) THEN
+                #statDone := FALSE;
+                #statError := FALSE;
+                #statStatus := #STATUS_IDLE;
+            END_IF;
+        
+        
+    END_NETWORK
+END_FUNCTION_BLOCK

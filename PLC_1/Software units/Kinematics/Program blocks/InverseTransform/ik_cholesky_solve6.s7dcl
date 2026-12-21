@@ -1,0 +1,50 @@
+﻿NAMESPACE Kinematics
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "1.0"
+    }
+    FUNCTION "ik_cholesky_solve6" : Void
+        VAR_INPUT
+            "L" : Array[0..5, 0..5] of LReal;
+            "b" : Array[0..5] of LReal;
+        END_VAR
+        VAR_OUTPUT
+            x : Array[0..5] of LReal;
+            success : Bool;
+        END_VAR
+        VAR_TEMP
+            y : Array[0..5] of LReal;
+            "i" : Int;
+            k : Int;
+            sum : LReal;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+              #success := FALSE;
+              FOR #i := 0 TO 5 DO #x[#i] := 0.0; #y[#i] := 0.0; END_FOR;
+              FOR #i := 0 TO 5 DO
+                 IF NOT ik_number_valid(value := #b[#i])
+                    OR NOT ik_number_valid(value := #L[#i,#i]) THEN RETURN; END_IF;
+                 IF #L[#i,#i] <= 1.0E-18 THEN RETURN; END_IF;
+                 #sum := #b[#i];
+                 IF #i > 0 THEN
+                    FOR #k := 0 TO #i - 1 DO #sum := #sum - #L[#i,#k] * #y[#k]; END_FOR;
+                 END_IF;
+                 #y[#i] := #sum / #L[#i,#i];
+                 IF NOT ik_number_valid(value := #y[#i]) THEN RETURN; END_IF;
+              END_FOR;
+              FOR #i := 5 TO 0 BY -1 DO
+                 #sum := #y[#i];
+                 IF #i < 5 THEN
+                    FOR #k := #i + 1 TO 5 DO #sum := #sum - #L[#k,#i] * #x[#k]; END_FOR;
+                 END_IF;
+                 #x[#i] := #sum / #L[#i,#i];
+                 IF NOT ik_number_valid(value := #x[#i]) THEN RETURN; END_IF;
+              END_FOR;
+              #success := TRUE;
+        END_NETWORK
+    END_FUNCTION
+END_NAMESPACE

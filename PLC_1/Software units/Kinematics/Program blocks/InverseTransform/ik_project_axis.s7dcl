@@ -1,0 +1,47 @@
+﻿NAMESPACE Kinematics
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "0.1"
+    }
+    FUNCTION "ik_project_axis" : Void
+        VAR_INPUT
+            value : LReal;
+            jointType : USInt;
+            axisConfig : UDT_IKAxisConfig;
+        END_VAR
+        VAR_OUTPUT
+            projected : LReal;
+            hitLimit : Bool;
+            valid : Bool;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+            
+              #projected := #value;
+              #hitLimit := FALSE;
+              #valid := TRUE;
+            
+              IF #jointType = 0 THEN
+                 #projected := 0.0;
+              ELSIF (#jointType <> 1) AND (#jointType <> 2) THEN
+                 #valid := FALSE;
+              ELSIF #axisConfig.Continuous AND (#jointType <> 1) THEN
+                 #valid := FALSE;
+              ELSIF #axisConfig.LimitsEnabled AND NOT #axisConfig.Continuous THEN
+                 IF #axisConfig.MaxPosition < #axisConfig.MinPosition THEN
+                    #valid := FALSE;
+                 ELSIF #projected < #axisConfig.MinPosition THEN
+                    #projected := #axisConfig.MinPosition;
+                    #hitLimit := TRUE;
+                 ELSIF #projected > #axisConfig.MaxPosition THEN
+                    #projected := #axisConfig.MaxPosition;
+                    #hitLimit := TRUE;
+                 END_IF;
+              END_IF;
+            
+        END_NETWORK
+    END_FUNCTION
+END_NAMESPACE

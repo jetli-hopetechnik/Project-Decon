@@ -1,0 +1,18 @@
+﻿NAMESPACE PathPlanning
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_PathKinPlsMovAbsLinear_In : STRUCT
+            bExecute : Bool;
+            a_lrGoalPosition : Array[1..6] of LReal;
+            lrVelocity : LReal;
+            lrAcceleration : LReal;
+            lrDecceleration : LReal;
+            lrJerk : LReal;
+            diDirectionA : DInt;
+            diCoordSystem : DInt;
+            diBufferMode : DInt;
+            a_lrTransitionParameter : Array[1..5] of LReal;
+            diDynamicAdaption : DInt;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

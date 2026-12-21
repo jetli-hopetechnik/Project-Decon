@@ -1,0 +1,35 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Unpublished";
+    S7_Version := "0.1"
+}
+FUNCTION "fc_GroupLegStatus" : _.eStatus
+    VAR_INPUT
+        eStatusFL : eStatus;
+        eStatusFR : eStatus;
+        eStatusRR : eStatus;
+        eStatusRL : eStatus;
+    END_VAR
+
+    { S7_Language := "SCL" }
+    NETWORK
+        
+             IF #eStatusFL = eStatus#Error OR #eStatusFR = eStatus#Error
+                 OR #eStatusRL = eStatus#Error OR #eStatusRR = eStatus#Error
+             THEN
+                 #fc_GroupLegStatus := eStatus#Error;          // any leg in error
+             ELSIF #eStatusFL = eStatus#Done AND #eStatusFR = eStatus#Done
+                 AND #eStatusRL = eStatus#Done AND #eStatusRR = eStatus#Done
+             THEN
+                 #fc_GroupLegStatus := eStatus#Done;           // all 4 legs done
+             ELSIF #eStatusFL = eStatus#Idle AND #eStatusFR = eStatus#Idle
+                 AND #eStatusRL = eStatus#Idle AND #eStatusRR = eStatus#Idle
+             THEN
+                 #fc_GroupLegStatus := eStatus#Idle;
+             ELSE
+                 #fc_GroupLegStatus := eStatus#Busy;
+             END_IF;
+        
+    END_NETWORK
+END_FUNCTION

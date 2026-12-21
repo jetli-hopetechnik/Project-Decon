@@ -1,0 +1,15 @@
+﻿MultiLingualTexts:
+  - id: MLC_4Q8
+    en-US: IO-Link index 0..32767 (set by user)
+  - id: MLC_sv
+    en-US: 0 = whole record, 1..255 = single parameter (set by user)
+  - id: MLC_3kE
+    en-US: 'Write list: bytes to write (1..232). Read result: bytes received'
+  - id: MLC_54A
+    en-US: Raw data, IO-Link byte order (big-endian, same as S7)
+  - id: MLC_3KL
+    en-US: Last LIOLink_Device status of this entry
+  - id: MLC_4Lw
+    en-US: TRUE = read/write of this entry succeeded
+  - id: MLC_n2
+    en-US: 'Write list only: TRUE = read-back equals written data'

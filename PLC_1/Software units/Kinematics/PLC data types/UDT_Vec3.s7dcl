@@ -1,0 +1,10 @@
+﻿NAMESPACE Kinematics
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_Vec3 : STRUCT
+            x : LReal;
+            y : LReal;
+            "z" : LReal;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

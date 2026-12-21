@@ -1,0 +1,164 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Unpublished";
+    S7_Version := "0.2"
+}
+FUNCTION_BLOCK "FB_StabilizerLevelling"
+    VAR_INPUT
+        bLevelingToleranceExceeded : Bool;
+        bPressureOverload : Bool;
+        bRetractSensor : Bool;
+        bGroundContact : Bool;
+        bMainPressureOverload : Bool;
+        bCentralHeightReached : Bool;
+        { S7_MLC := "MLC_4GZ" }
+        bStartAutolevelExtend : Bool;
+        { S7_MLC := "MLC_yB" }
+        bStartAutolevelRetract : Bool;
+        bStopAutolevel : Bool;
+        bResetError : Bool;
+        tTimeOut : Time;
+        tHoldingTime : Time;
+    END_VAR
+    VAR_OUTPUT
+        bOutCmdExtend : Bool;
+        bOutCmdRetract : Bool;
+    END_VAR
+    VAR
+        fbSolenoid_ExtRet : _.FB_SolenoidExtRet;
+        eStatus : _.eStatus;
+        uiStatus : UInt;
+        bLatchAutolevelExt : Bool;
+        bLatchAutolevelRet : Bool;
+        { S7_MLC := "MLC_Pa" }
+        bDoneExt : Bool;
+        bDoneRet : Bool;
+        {
+            S7_Access := "ReadOnly := External";
+            S7_Setpoint := "False";
+            S7_Visibility := "Hidden := External"
+        }
+        fbREdgeTrigReset : R_TRIG;
+        { S7_Setpoint := "False" }
+        fbHoldingExtTime : TON_TIME;
+        { S7_Setpoint := "False" }
+        fbHoldingRetTime : TON_TIME;
+    END_VAR
+
+    { S7_Language := "SCL" }
+    NETWORK
+        
+         // Status codes (own range so they never clash with the inner FB's 100x codes)   [FIX 6]
+         // 2001 main pressure overload (ext)   2002 leg pressure overload (ext)   2003 leveling tolerance (ext)
+         // 2004 main pressure overload (ret)   2005 leg pressure overload (ret)   2006 leveling tolerance (ret)
+         // 100x = copied from inner FB_SolenoidExtRet
+        
+         #fbREdgeTrigReset(CLK := #bResetError);
+        
+         // [FIX 5] Hold timers only run while that direction is actually commanded,
+         //         so every new command needs a fresh confirmation for tHoldingTime.
+         #fbHoldingExtTime(IN := #bLatchAutolevelExt AND #bGroundContact AND #bCentralHeightReached,
+                           PT := #tHoldingTime);
+         #fbHoldingRetTime(IN := #bLatchAutolevelRet AND #bRetractSensor,
+                           PT := #tHoldingTime);
+        
+         //State machine
+         IF #eStatus = eStatus#Error THEN
+             #bLatchAutolevelExt := FALSE;
+             #bLatchAutolevelRet := FALSE;
+             #bDoneExt := FALSE;
+             #bDoneRet := FALSE;
+             IF #fbREdgeTrigReset.Q THEN
+                 #eStatus := eStatus#Idle;
+                 #uiStatus := 0;
+             END_IF;
+        
+         ELSIF #bStopAutolevel THEN
+             #bLatchAutolevelExt := FALSE;
+             #bLatchAutolevelRet := FALSE;
+             #bDoneExt := FALSE;
+             #bDoneRet := FALSE;
+             #uiStatus := 0;
+             #eStatus := eStatus#Idle;
+        
+         ELSIF #bLatchAutolevelExt THEN
+             IF NOT #bStartAutolevelExtend THEN           // [FIX 5] request withdrawn / direction changed
+                 #eStatus := eStatus#Idle;
+             ELSIF #bMainPressureOverload THEN
+                 #uiStatus := 2001;
+                 #eStatus := eStatus#Error;
+             ELSIF #bPressureOverload THEN
+                 #uiStatus := 2002;
+                 #eStatus := eStatus#Error;
+             ELSIF #bGroundContact AND #bLevelingToleranceExceeded THEN
+                 #uiStatus := 2003;
+                 #eStatus := eStatus#Error;
+             ELSIF #fbSolenoid_ExtRet.eStatus = eStatus#Error THEN
+                 #uiStatus := #fbSolenoid_ExtRet.uiStatus;
+                 #eStatus := eStatus#Error;
+             ELSIF #fbHoldingExtTime.Q THEN
+                 #bDoneExt := TRUE;
+                 #eStatus := eStatus#Done;
+             ELSE
+                 #eStatus := eStatus#Busy;
+             END_IF;
+        
+             IF #eStatus <> eStatus#Busy THEN
+                 #bLatchAutolevelExt := FALSE;
+             END_IF;
+        
+         ELSIF #bLatchAutolevelRet THEN
+             IF NOT #bStartAutolevelRetract THEN          // [FIX 5]
+                 #eStatus := eStatus#Idle;
+             ELSIF #bMainPressureOverload THEN
+                 #uiStatus := 2004;
+                 #eStatus := eStatus#Error;
+             ELSIF #bPressureOverload THEN
+                 #uiStatus := 2005;
+                 #eStatus := eStatus#Error;
+             ELSIF #bGroundContact AND #bLevelingToleranceExceeded THEN
+                 #uiStatus := 2006;
+                 #eStatus := eStatus#Error;
+             ELSIF #fbSolenoid_ExtRet.eStatus = eStatus#Error THEN
+                 #uiStatus := #fbSolenoid_ExtRet.uiStatus;
+                 #eStatus := eStatus#Error;
+             ELSIF #fbHoldingRetTime.Q THEN
+                 #bDoneRet := TRUE;
+                 #eStatus := eStatus#Done;
+             ELSE
+                 #eStatus := eStatus#Busy;
+             END_IF;
+        
+             IF #eStatus <> eStatus#Busy THEN
+                 #bLatchAutolevelRet := FALSE;
+             END_IF;
+        
+         // [FIX 5] Level-triggered start (was rising edge): restarts after a reset while the
+         //         command is still held, and Done(ext) -> retract works without an Idle gap.
+         ELSIF #bStartAutolevelExtend AND NOT #bStartAutolevelRetract AND NOT #bDoneExt THEN
+             #bLatchAutolevelExt := TRUE;
+             #bDoneRet := FALSE;
+             #uiStatus := 0;
+             #eStatus := eStatus#Busy;
+         ELSIF #bStartAutolevelRetract AND NOT #bStartAutolevelExtend AND NOT #bDoneRet THEN
+             #bLatchAutolevelRet := TRUE;
+             #bDoneExt := FALSE;
+             #uiStatus := 0;
+             #eStatus := eStatus#Busy;
+         END_IF;
+        
+        
+         #fbSolenoid_ExtRet(bEnableRetract := #bLatchAutolevelRet,
+                            bEnableExtend := #bLatchAutolevelExt,
+                            bResetError := #bResetError,
+                            tTimeOut := #tTimeOut,
+                            bInput_Extended := #fbHoldingExtTime.Q,
+                            bInput_Retracted := #fbHoldingRetTime.Q);
+        
+         #bOutCmdExtend := #fbSolenoid_ExtRet.bOutCmdExtend;
+         #bOutCmdRetract := #fbSolenoid_ExtRet.bOutCmdRetract;
+        
+        
+    END_NETWORK
+END_FUNCTION_BLOCK

@@ -1,0 +1,13 @@
+﻿NAMESPACE PathPlanning
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_CartesianStateParam : STRUCT
+            a_lrJointStartPosition : Array[0..5] of LReal;
+            { S7_Setpoint := "False" }
+            v3_StartPosition : _.Kinematics.UDT_Vec3;
+            v3_PositionDelta : _.Kinematics.UDT_Vec3;
+            q_StartOrientaion : _.Kinematics.UDT_Quaternion;
+            v3_RotationVectorKCS : _.Kinematics.UDT_Vec3;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

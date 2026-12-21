@@ -1,0 +1,19 @@
+﻿NAMESPACE Kinematics
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "1.0"
+    }
+    FUNCTION "ik_number_valid" : Bool
+        VAR_INPUT
+            value : LReal;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+              // Finite, bounded numerical domain. Ordered comparisons reject NaN/Inf.
+              #ik_number_valid := (#value >= -1.0E100) AND (#value <= 1.0E100);
+        END_NETWORK
+    END_FUNCTION
+END_NAMESPACE

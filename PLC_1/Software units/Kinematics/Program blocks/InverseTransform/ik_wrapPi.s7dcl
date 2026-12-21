@@ -1,0 +1,39 @@
+﻿NAMESPACE Kinematics
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "0.1"
+    }
+    FUNCTION "ik_wrapPi" : LReal
+        VAR_INPUT
+            angle : LReal;
+        END_VAR
+        VAR_TEMP
+            value : LReal;
+            turns : DInt;
+        END_VAR
+        VAR CONSTANT
+            "PI" : LReal := 3.14159265358979;
+            TWO_PI : LReal := 6.28318530717959;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+            
+              #value := #angle;
+              // Constant-time reduction also preserves continuity when a continuous RC1
+              // rotation has accumulated many turns. The final correction is valid for
+              // either rounding or truncating floating-to-integer conversion semantics.
+              #turns := LREAL_TO_DINT(#value / #TWO_PI);
+              #value := #value - DINT_TO_LREAL(#turns) * #TWO_PI;
+              IF #value >= #PI THEN
+                 #value := #value - #TWO_PI;
+              ELSIF #value < -#PI THEN
+                 #value := #value + #TWO_PI;
+              END_IF;
+              #ik_wrapPi := #value;
+            
+        END_NETWORK
+    END_FUNCTION
+END_NAMESPACE

@@ -1,0 +1,41 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Published";
+    S7_Version := "0.1"
+}
+FUNCTION_BLOCK "XV4_PostServo"
+    VAR
+        { S7_Setpoint := "False" }
+        self_XV4_Formatter : _.XV4_CAN_BUS_Formatter;
+    END_VAR
+
+    { S7_Language := "SCL" }
+    NETWORK
+        
+        "Profidrive_AxisCmd"(
+                             Telegram := "pd_tel_mtr".Mtr3_CAN_XV4,
+                             VelocityReferenceDps := 3600.0,
+                             MaxTorquePercent := USINT#0,
+                             AxisCommand => Profidrive_adapter.AdapterDefinition.Mtr1_CAN_XV4.Cmd);
+        
+        #self_XV4_Formatter(
+                             MotorId := USINT#1,
+                             AxisCommand := Profidrive_adapter.AdapterDefinition.Mtr1_CAN_XV4.Cmd,
+                             EnableServicePolling := TRUE,
+                             StatusPollEvery := UINT#20,
+                             ControlFrame => Profidrive_adapter.AdapterDefinition.Mtr1_CAN_XV4.TxControlFrame,
+                             ServiceFrame => Profidrive_adapter.AdapterDefinition.Mtr1_CAN_XV4.TxServiceFrame);
+        
+        "XV4_CommandLink"(CAN_ID := 16#141,
+                          DLC := 8,
+                          TxFrame_TagName := "PN1-CA-M02~TxFrame",
+                          p_TXFrame := REF(Profidrive_adapter.AdapterDefinition.Mtr1_CAN_XV4.TxControlFrame));
+        
+        "XV4_CommandLink"(CAN_ID := 16#141,
+                          DLC := 8,
+                          TxFrame_TagName := "PN1-CA-M02~TxFrame1",
+                          p_TXFrame := REF(Profidrive_adapter.AdapterDefinition.Mtr1_CAN_XV4.TxServiceFrame));
+        
+    END_NETWORK
+END_FUNCTION_BLOCK

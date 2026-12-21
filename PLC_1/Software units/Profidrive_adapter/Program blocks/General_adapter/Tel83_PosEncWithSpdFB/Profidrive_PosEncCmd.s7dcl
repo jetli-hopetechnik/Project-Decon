@@ -1,0 +1,35 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Published";
+    S7_Version := "1.0"
+}
+FUNCTION "Profidrive_PosEncCmd" : Void
+    VAR_INPUT
+        { S7_MLC := "MLC_zN" }
+        Telegram : PD_TEL83;
+    END_VAR
+    VAR_OUTPUT
+        AxisCommand : Profidrive_adapter.UDT_AxisCommand;
+    END_VAR
+
+    { S7_Language := "SCL" }
+    NETWORK
+        (*
+        
+        #Telegram.Output.STW2_ENC.ControlByPlc
+        #Telegram.Output.STW2_ENC.FaultAcknowledge
+        #Telegram.Output.STW2_ENC.MasterSignOfLifeBit0
+        #Telegram.Output.STW2_ENC.MasterSignOfLifeBit1
+        #Telegram.Output.STW2_ENC.MasterSignOfLifeBit2
+        #Telegram.Output.STW2_ENC.MasterSignOfLifeBit3
+        
+        #Telegram.Output.G1_STW
+        #Telegram.Output.G1_STW.RequestParkingEncoder
+        #Telegram.Output.G1_STW.Mode
+        #Telegram.Output.G1_STW.Command0Request
+        #Telegram.Output.G1_STW.Function1Request
+        #Telegram.Output.G1_STW.AcknowledgeError
+        #Telegram.Output.G1_STW.AbsoluteValueCyclically *)
+    END_NETWORK
+END_FUNCTION

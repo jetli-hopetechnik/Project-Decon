@@ -1,0 +1,8 @@
+﻿NAMESPACE Linker
+    TYPE
+        { S7_UnitAccess := "Published" }
+        MotionControl_to_PathPlanning : STRUCT
+            bMotorInStandBy : Bool;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

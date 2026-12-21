@@ -1,0 +1,15 @@
+﻿NAMESPACE PathPlanning
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_PathMovAbsLinearPreplan_In : STRUCT
+            tyProfileDefinition : UDT_ProfileDefinition;
+            tyJointCartesianLimit : UDT_JointPositionLimit := (
+                bRejectPositionLimitHit := TRUE,
+                bRejectDifferentialSaturation := TRUE
+            );
+            uiPreplanSampleSize : UInt;
+            a_lrJointStartPosition : Array[0..5] of LReal;
+            a_lrCatersianPosition : Array[0..5] of LReal;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

@@ -1,0 +1,35 @@
+﻿TYPE
+    { S7_UnitAccess := "Unpublished" }
+    UDT_Stabilizer_Param : STRUCT
+        tTimeOut : Time;
+        tLevelingHoldingTime : Time;
+        lrStabilizerWidth : LReal;
+        lrStabilizerLength : LReal;
+        lrMainPressureLimit : LReal;
+        lrTwistLimit : LReal;
+        { S7_MLC := "MLC_382" }
+        lrPitchLimit : LReal;
+        { S7_MLC := "MLC_3s6" }
+        lrRollLimit : LReal;
+        { S7_MLC := "MLC_U6" }
+        lrPitchCompareLimit : LReal;
+        { S7_MLC := "MLC_4Eg" }
+        lrRollCompareLimit : LReal;
+        lrFRZeroPosition : LReal;
+        lrFLZeroPosition : LReal;
+        lrRRZeroPosition : LReal;
+        lrRLZeroPosition : LReal;
+        { S7_MLC := "MLC_4nj" }
+        lrHeightTolerance : LReal;
+        { S7_MLC := "MLC_3by" }
+        lrLegPressureLimit : LReal;
+        { S7_MLC := "MLC_56i" }
+        lrDispScaleMin : LReal;
+        { S7_MLC := "MLC_42f" }
+        lrDispScaleMax : LReal;
+        { S7_MLC := "MLC_4Q3" }
+        lrPressScaleMin : LReal;
+        { S7_MLC := "MLC_pR" }
+        lrPressScaleMax : LReal;
+    END_STRUCT;
+END_TYPE

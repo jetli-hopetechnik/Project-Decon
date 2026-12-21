@@ -1,0 +1,9 @@
+﻿TYPE
+    { S7_UnitAccess := "Unpublished" }
+    UDT_CANNodeInput : STRUCT
+        bReset : Bool;
+        { S7_Setpoint := "False" }
+        tyInitSDOParam : Array[0..29] of _.UDT_CanInitParam;
+        tyNodeParam : _.UDT_CANNodeParam;
+    END_STRUCT;
+END_TYPE

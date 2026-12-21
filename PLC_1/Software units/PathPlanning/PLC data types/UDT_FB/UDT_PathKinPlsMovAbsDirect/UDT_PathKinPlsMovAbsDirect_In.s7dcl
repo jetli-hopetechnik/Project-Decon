@@ -1,0 +1,21 @@
+﻿NAMESPACE PathPlanning
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_PathKinPlsMovAbsDirect_In : STRUCT
+            bExecute : Bool;
+            a_lrGoalPosition : Array[1..6] of LReal;
+            lrVelocityFactor : LReal := -1.0;
+            lrAccelerationFactor : LReal := -1.0;
+            lrDeccelerationFactor : LReal := -1.0;
+            lrJerkFactor : LReal := -1.0;
+            LinkConstellation : DWord := 16#FFFF_FFFF;
+            diDirectionA : DInt := 3;
+            { S7_MLC := "MLC_3Df" }
+            diCoordSystem : DInt := 100;
+            diBufferMode : DInt := 1;
+            diPositionMode : DInt := 1;
+            a_diTurnJoint : Array[1..6] of DInt;
+            a_lrTransitionParameter : Array[1..5] of LReal;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

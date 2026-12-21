@@ -1,0 +1,7 @@
+﻿TYPE
+    { S7_UnitAccess := "Unpublished" }
+    UDT_LeadShineMappingParam : STRUCT
+        Hardware_IO : HW_IO;
+        usiByteOffset_dw : USInt;
+    END_STRUCT;
+END_TYPE

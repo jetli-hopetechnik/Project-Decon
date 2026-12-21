@@ -1,0 +1,8 @@
+﻿{
+    S7_Optimized := "TRUE";
+    S7_StandardRetain := "FALSE";
+    S7_UnitAccess := "Unpublished";
+    S7_Version := "0.1"
+}
+DATA_BLOCK fb_radar_ParamCtrl_DB_1 : fb_radar_ParamCtrl
+END_DATA_BLOCK

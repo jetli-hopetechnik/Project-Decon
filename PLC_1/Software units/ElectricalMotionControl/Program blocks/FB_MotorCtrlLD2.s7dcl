@@ -1,0 +1,133 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Unpublished";
+    S7_Version := "0.1"
+}
+FUNCTION_BLOCK "FB_MotorCtrlLD2"
+    VAR_INPUT
+        tyLDInput : _.UDT_LeadShine_Input;
+    END_VAR
+    VAR_OUTPUT
+        tyLDOutput : _.UDT_LeadShine_Output;
+    END_VAR
+    VAR
+        iStep : Int;
+        fb_LDCtrl : _.FB_LeadShineLD2Ctrl;
+        tyLD_Status : _.UDT_LeadShine_Status;
+        tyLD_Cmd : _.UDT_LeadShine_Cmd;
+        eActionLD : eActionLeadShine;
+    END_VAR
+    VAR_TEMP
+        rx : Array[0..7] of Byte;
+        tx : Array[0..7] of Byte;
+        ret : Int;
+    END_VAR
+
+    { S7_Language := "SCL" }
+    NETWORK
+        
+        //input parse
+        "fc_LDDecode"(tyStatusMap := #tyLDInput.tyStatusMapParam,tyLD_Status := #tyLD_Status);
+        
+        
+        //state management
+        IF #tyLDOutput.eStat <> #tyLDInput.eAct
+            AND (#tyLDOutput.eStatus <> _.eStatus#Busy
+            OR #tyLDInput.eAct = _.eActionLeadShine#eActionLeadShineIdle)
+        THEN
+            #tyLDOutput.eStat := #tyLDInput.eAct;
+            #iStep := 0;
+        END_IF;
+        
+        
+        //fb call 
+        #fb_LDCtrl(bEnable := false,
+                   bResetErr := false,
+                   bJogUp := #tyLDOutput.eStat = eActionLeadShine#eActionLeadShineJogFwd,
+                   bJogDn := #tyLDOutput.eStat = eActionLeadShine#eActionLeadShineJogRev,
+                   bMoveAbs := #tyLDOutput.eStat = eActionLeadShine#eActionLeadShineMovabs,
+                   bFollow := #tyLDOutput.eStat = eActionLeadShine#eActionLeadShineOFollowSetpt,
+                   bHome := #tyLDOutput.eStat = eActionLeadShine#eActionLeadShineHome,
+                   bHalt := #tyLDOutput.eStat = eActionLeadShine#eActionLeadShineHalt,
+                   //bQuickStop := false,
+                   bCommOnline := false,
+        (*           eStatus => _uint_out_,
+                   tyLocalStatus => _udt_leadshine_output_out_,
+                   uiStatus => _uint_out_,
+                   uiErrCode => _uint_out_,
+                   usiStep => _usint_out_,
+                   bBusy => _bool_out_,
+                   bHomeDone => _bool_out_,
+                   bInPosition => _bool_out_,
+                   bError => _bool_out_,
+                   bSeqErr => _bool_out_,
+                   bNotHomedErr => _bool_out_,
+                   bParamErr => _bool_out_,
+                   lrDistToGo => _lreal_out_, *)
+                   tyMotorStatus := #tyLD_Status,
+                   tyTargetProfile := #tyLDInput.tyProfile,
+                   tyMotorParam := #tyLDInput.tyMotorParam,
+                   tyMotorCmd := #tyLD_Cmd
+        );
+        
+        //statemanagement
+        CASE #tyLDOutput.eStat OF
+        
+            eActionLeadShine#eActionLeadShineIdle:
+                #tyLDOutput.eStatus := eStatus#Idle;
+                
+                
+            eActionLeadShine#eActionLeadShineHalt:
+                IF #fb_LDCtrl.bHomeDone THEN
+                    #tyLDOutput.eStatus := eStatus#Done;
+                ELSE
+                    #tyLDOutput.eStatus := eStatus#Busy;
+                END_IF;
+                
+            eActionLeadShine#eActionLeadShineHome:
+                IF #fb_LDCtrl.bHomeDone THEN
+                    #tyLDOutput.eStatus := eStatus#Done;
+                ELSE
+                    #tyLDOutput.eStatus := eStatus#Busy;
+                END_IF;
+            eActionLeadShine#eActionLeadShineMovabs:
+                IF #fb_LDCtrl.bInPosition THEN
+                    #tyLDOutput.eStatus := eStatus#Done;
+                ELSE
+                    #tyLDOutput.eStatus := eStatus#Busy;
+                END_IF;
+                CASE #iStep OF
+                    1:  // Statement section case 1
+                        ;
+                    2..4:  // Statement section case 2 to 4
+                        ;
+                    ELSE  // Statement section ELSE
+                        ;
+                END_CASE;
+                
+            eActionLeadShine#eActionLeadShineJogFwd,
+            eActionLeadShine#eActionLeadShineJogRev:
+                #tyLDOutput.eStatus := eStatus#Busy;
+                
+                
+            eActionLeadShine#eActionLeadShineOFollowSetpt:
+                IF #fb_LDCtrl.bInPosition THEN
+                    #tyLDOutput.eStatus := eStatus#Done;
+                ELSE
+                    #tyLDOutput.eStatus := eStatus#Busy;
+                END_IF;
+                
+        END_CASE;
+        
+        
+                                 
+        
+        //output encode
+        "fc_LDEncode"(tyCmdMap:=#tyLDInput.tyCmdMapParam, tyLD_Cmd:=#tyLD_Cmd);
+        
+                     
+        
+        
+    END_NETWORK
+END_FUNCTION_BLOCK

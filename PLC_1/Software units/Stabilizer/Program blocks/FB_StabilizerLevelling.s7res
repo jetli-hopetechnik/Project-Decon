@@ -1,0 +1,7 @@
+﻿MultiLingualTexts:
+  - id: MLC_4GZ
+    en-US: 'level signal: hold TRUE while extend is wanted'
+  - id: MLC_yB
+    en-US: 'level signal: hold TRUE while retract is wanted'
+  - id: MLC_Pa
+    en-US: '[FIX 5] remembers which direction finished, so the other one can start'

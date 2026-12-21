@@ -1,0 +1,92 @@
+﻿NAMESPACE Kinematics
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "0.1"
+    }
+    FUNCTION "KinematicUnitFactors" : Void
+        VAR_INPUT
+            lengthUnit : UDInt;
+            lengthVelocityUnit : UDInt;
+            angleUnit : UDInt;
+            angleVelocityUnit : UDInt;
+        END_VAR
+        VAR_OUTPUT
+            valid : Bool;
+            linearVelToPosPerSec : LReal;
+            anglePosToRad : LReal;
+            angleVelToRadPerSec : LReal;
+            lengthToMeter : LReal;
+            lengthVelToMeterPerSec : LReal;
+        END_VAR
+        VAR CONSTANT
+            "PI" : LReal := 3.14159265358979;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+            // The transformation interface is unitless. Convert its configured
+            // units to the internal convention used by the kinematics functions:
+            // selected length unit, radians, and seconds.
+            #valid := TRUE;
+            #lengthToMeter := 1.0;
+            #lengthVelToMeterPerSec := 1.0;
+            #linearVelToPosPerSec := 1.0;
+            #anglePosToRad := 1.0;
+            #angleVelToRadPerSec := 1.0;
+            
+            CASE #lengthUnit OF
+                1010: #lengthToMeter := 1.0;             // m
+                1013, 1536: #lengthToMeter := 1.0E-3;   // mm
+                1011: #lengthToMeter := 1.0E3;          // km
+                1014: #lengthToMeter := 1.0E-6;         // um
+                1015: #lengthToMeter := 1.0E-9;         // nm
+                1019: #lengthToMeter := 0.0254;         // in
+                1018: #lengthToMeter := 0.3048;         // ft
+                1021: #lengthToMeter := 1609.344;       // mi
+                ELSE
+                    #valid := FALSE;
+            END_CASE;
+            
+            CASE #lengthVelocityUnit OF
+                1062, 1538: #lengthVelToMeterPerSec := 1.0E-3;             // mm/s
+                1061: #lengthVelToMeterPerSec := 1.0;                      // m/s
+                1524: #lengthVelToMeterPerSec := 1.0E-3 / 60.0;            // mm/min
+                1525: #lengthVelToMeterPerSec := 1.0 / 60.0;               // m/min
+                1526: #lengthVelToMeterPerSec := 1.0E-3 / 3600.0;          // mm/h
+                1063: #lengthVelToMeterPerSec := 1.0 / 3600.0;             // m/h
+                1527: #lengthVelToMeterPerSec := 1000.0 / 60.0;            // km/min
+                1064: #lengthVelToMeterPerSec := 1000.0 / 3600.0;          // km/h
+                1066: #lengthVelToMeterPerSec := 0.0254;                   // in/s
+                1069: #lengthVelToMeterPerSec := 0.0254 / 60.0;            // in/min
+                1067: #lengthVelToMeterPerSec := 0.3048;                   // ft/s
+                1070: #lengthVelToMeterPerSec := 0.3048 / 60.0;            // ft/min
+                1075: #lengthVelToMeterPerSec := 1609.344 / 3600.0;        // mi/h
+                ELSE
+                    #valid := FALSE;
+            END_CASE;
+            
+            CASE #angleUnit OF
+                1004: #anglePosToRad := 1.0;                         // rad
+                1005, 1537: #anglePosToRad := #PI / 180.0;          // degree
+                ELSE
+                    #valid := FALSE;
+            END_CASE;
+            
+            CASE #angleVelocityUnit OF
+                1086: #angleVelToRadPerSec := 1.0;                   // rad/s
+                1523: #angleVelToRadPerSec := 1.0 / 60.0;            // rad/min
+                1521, 1539: #angleVelToRadPerSec := #PI / 180.0;     // degree/s
+                1522: #angleVelToRadPerSec := #PI / 10800.0;         // degree/min
+                ELSE
+                    #valid := FALSE;
+            END_CASE;
+            
+            IF #valid THEN
+                #linearVelToPosPerSec :=
+                    #lengthVelToMeterPerSec / #lengthToMeter;
+            END_IF;
+        END_NETWORK
+    END_FUNCTION
+END_NAMESPACE

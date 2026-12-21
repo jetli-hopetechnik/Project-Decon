@@ -1,0 +1,7 @@
+﻿MultiLingualTexts:
+  - id: MLC_3wc
+    en-US: 0.0 .. 1.0
+  - id: MLC_3Ds
+    en-US: 1/s
+  - id: MLC_3LJ
+    en-US: 1/s^2

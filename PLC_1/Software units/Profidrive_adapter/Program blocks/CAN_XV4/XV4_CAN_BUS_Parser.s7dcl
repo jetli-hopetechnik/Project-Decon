@@ -1,0 +1,168 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Published";
+    S7_Version := "1.0"
+}
+FUNCTION_BLOCK "XV4_CAN_BUS_Parser"
+    VAR_INPUT
+        { S7_MLC := "MLC_3Hk" }
+        MotorId : USInt;
+        { S7_MLC := "MLC_dW" }
+        CycleTimeMs : UInt;
+        { S7_MLC := "MLC_xZ" }
+        PositionTimeoutMs : UInt;
+        { S7_MLC := "MLC_3P2" }
+        VelocityTimeoutMs : UInt;
+        { S7_MLC := "MLC_mg" }
+        StatusTimeoutMs : UInt;
+        RxFrames : Array[0..3] of Profidrive_adapter.UDT_XV4_CAN_Frame;
+    END_VAR
+    VAR_OUTPUT
+        State : Profidrive_adapter.UDT_AxisState;
+    END_VAR
+    VAR
+        HavePosition : Bool;
+        HaveVelocity : Bool;
+        HaveStatus : Bool;
+        PositionAge : UDInt;
+        VelocityAge : UDInt;
+        StatusAge : UDInt;
+        LifeSign : USInt;
+    END_VAR
+    VAR_TEMP
+        Index : Int;
+        ExpectedReplyId : UInt;
+        RawDWord : DWord;
+        RawWord : Word;
+        SignedPosition : DInt;
+        SignedVelocity : Int;
+        SignedCurrent : Int;
+        CycleTimeMsUDInt : UDInt;
+    END_VAR
+
+    { S7_Language := "SCL" }
+    NETWORK
+        
+           // X-V4 reply identifier = 16#240 + motor ID.
+           #ExpectedReplyId := UINT#16#0240 + USINT_TO_UINT(#MotorId);
+           #CycleTimeMsUDInt := UINT_TO_UDINT(#CycleTimeMs);
+        
+           // Saturating ages prevent rollover from making stale data valid again.
+           IF #HavePosition THEN
+              IF #PositionAge <= UDINT#4294901760 THEN
+                 #PositionAge := #PositionAge + #CycleTimeMsUDInt;
+              ELSE
+                 #PositionAge := UDINT#4294967295;
+              END_IF;
+           END_IF;
+        
+           IF #HaveVelocity THEN
+              IF #VelocityAge <= UDINT#4294901760 THEN
+                 #VelocityAge := #VelocityAge + #CycleTimeMsUDInt;
+              ELSE
+                 #VelocityAge := UDINT#4294967295;
+              END_IF;
+           END_IF;
+        
+           IF #HaveStatus THEN
+              IF #StatusAge <= UDINT#4294901760 THEN
+                 #StatusAge := #StatusAge + #CycleTimeMsUDInt;
+              ELSE
+                 #StatusAge := UDINT#4294967295;
+              END_IF;
+           END_IF;
+        
+           FOR #Index := 0 TO 3 DO
+              IF #RxFrames[#Index].NewData
+                 AND (#RxFrames[#Index].CAN_ID = #ExpectedReplyId)
+                 AND (#RxFrames[#Index].DLC >= USINT#8) THEN
+        
+                 #State.LastRxCommand := #RxFrames[#Index].Payload[0];
+                 #State.RxFrameCounter := #State.RxFrameCounter + UDINT#1;
+        
+                 CASE #RxFrames[#Index].Payload[0] OF
+                    B#16#92: // Multi-turn output-shaft angle, signed 0.01 degree/LSB
+                       #RawDWord := BYTE_TO_DWORD(#RxFrames[#Index].Payload[4]);
+                       #RawDWord := #RawDWord OR SHL(IN := BYTE_TO_DWORD(#RxFrames[#Index].Payload[5]), N := 8);
+                       #RawDWord := #RawDWord OR SHL(IN := BYTE_TO_DWORD(#RxFrames[#Index].Payload[6]), N := 16);
+                       #RawDWord := #RawDWord OR SHL(IN := BYTE_TO_DWORD(#RxFrames[#Index].Payload[7]), N := 24);
+                       #SignedPosition := DWORD_TO_DINT(#RawDWord);
+                       #State.PositionCounts_0p01deg := #SignedPosition;
+                       #State.PositionDeg := DINT_TO_LREAL(#SignedPosition) * 0.01;
+                       #PositionAge := UDINT#0;
+                       #HavePosition := TRUE;
+        
+                    B#16#9C, // Motor status 2
+                    B#16#A1, // Torque closed-loop command reply
+                    B#16#A2, // Speed closed-loop command reply
+                    B#16#A4, // Absolute-position command reply
+                    B#16#A6, // Single-turn position command reply
+                    B#16#A8, // Incremental-position command reply
+                    B#16#A9, // Incremental-position command reply
+                    B#16#72, // SF position command reply
+                    B#16#73: // TF position command reply
+                       #State.TemperatureC := BYTE_TO_SINT(#RxFrames[#Index].Payload[1]);
+        
+                       #RawWord := BYTE_TO_WORD(#RxFrames[#Index].Payload[2]);
+                       #RawWord := #RawWord OR SHL(IN := BYTE_TO_WORD(#RxFrames[#Index].Payload[3]), N := 8);
+                       #SignedCurrent := WORD_TO_INT(#RawWord);
+                       #State.TorqueCurrentA := INT_TO_LREAL(#SignedCurrent) * 0.01;
+        
+                       #RawWord := BYTE_TO_WORD(#RxFrames[#Index].Payload[4]);
+                       #RawWord := #RawWord OR SHL(IN := BYTE_TO_WORD(#RxFrames[#Index].Payload[5]), N := 8);
+                       #SignedVelocity := WORD_TO_INT(#RawWord);
+                       #State.VelocityCounts_1dps := #SignedVelocity;
+                       #State.VelocityDps := INT_TO_LREAL(#SignedVelocity);
+                       #VelocityAge := UDINT#0;
+                       #HaveVelocity := TRUE;
+        
+                    B#16#9A: // Motor status 1 and error word
+                       #State.TemperatureC := BYTE_TO_SINT(#RxFrames[#Index].Payload[1]);
+                       #State.MosTemperatureC := BYTE_TO_SINT(#RxFrames[#Index].Payload[2]);
+                       #State.BrakeReleased := #RxFrames[#Index].Payload[3] <> B#16#00;
+        
+                       #RawWord := BYTE_TO_WORD(#RxFrames[#Index].Payload[4]);
+                       #RawWord := #RawWord OR SHL(IN := BYTE_TO_WORD(#RxFrames[#Index].Payload[5]), N := 8);
+                       #State.BusVoltageV := UINT_TO_LREAL(WORD_TO_UINT(#RawWord)) * 0.1;
+        
+                       #RawWord := BYTE_TO_WORD(#RxFrames[#Index].Payload[6]);
+                       #RawWord := #RawWord OR SHL(IN := BYTE_TO_WORD(#RxFrames[#Index].Payload[7]), N := 8);
+                       #State.ErrorState := #RawWord;
+                       #StatusAge := UDINT#0;
+                       #HaveStatus := TRUE;
+                 END_CASE;
+              END_IF;
+           END_FOR;
+        
+           #State.PositionAgeMs := #PositionAge;
+           #State.VelocityAgeMs := #VelocityAge;
+           #State.StatusAgeMs := #StatusAge;
+        
+           #State.PositionValid := #HavePosition
+              AND (#PositionAge <= UINT_TO_UDINT(#PositionTimeoutMs));
+           #State.VelocityValid := #HaveVelocity
+              AND (#VelocityAge <= UINT_TO_UDINT(#VelocityTimeoutMs));
+           #State.StatusValid := #HaveStatus
+              AND (#StatusAge <= UINT_TO_UDINT(#StatusTimeoutMs));
+           #State.Connected := #State.PositionValid
+              AND #State.VelocityValid
+              AND #State.StatusValid;
+        
+           #State.Fault := (#State.ErrorState <> W#16#0000);
+           #State.Warning := FALSE;
+        
+           // PROFIdrive slave life sign: 1..15, never 0 during valid cyclic operation.
+           IF #State.Connected THEN
+              IF (#LifeSign = USINT#0) OR (#LifeSign >= USINT#15) THEN
+                 #LifeSign := USINT#1;
+              ELSE
+                 #LifeSign := #LifeSign + USINT#1;
+              END_IF;
+           ELSE
+              #LifeSign := USINT#0;
+           END_IF;
+           #State.SlaveLifeSign := #LifeSign;
+        
+    END_NETWORK
+END_FUNCTION_BLOCK

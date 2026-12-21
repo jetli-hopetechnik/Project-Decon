@@ -1,0 +1,15 @@
+﻿NAMESPACE PathPlanning
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_PathKinPlsMovAbsDirect : STRUCT
+            { S7_Setpoint := "False" }
+            Input : UDT_PathKinPlsMovAbsDirect_In := (
+                lrVelocityFactor := -1.0,
+                lrAccelerationFactor := -1.0,
+                lrDeccelerationFactor := -1.0,
+                lrJerkFactor := -1.0
+            );
+            Output : UDT_PathKinPlsMovAbsDirect_Out;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

@@ -1,0 +1,9 @@
+﻿MultiLingualTexts:
+  - id: MLC_tn
+    en-US: '[CHANGED] now in DEGREES (same unit as inclinometer)'
+  - id: MLC_3Rn
+    en-US: '[CHANGED] now in DEGREES (same unit as inclinometer)'
+  - id: MLC_37H
+    en-US: '[NEW] width/length not set (<= 0)'
+  - id: MLC_4Dc
+    en-US: '[NEW] any displacement AI out of range / wire break'

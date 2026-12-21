@@ -1,0 +1,5 @@
+﻿MultiLingualTexts:
+  - id: MLC_4Rq
+    en-US: '#0 Radial #1 Rectangular'
+  - id: MLC_pn
+    en-US: '#0 all target velocities,1 dynamic targets,2 approaching target,3 receding target,4 custom'

@@ -1,0 +1,9 @@
+﻿NAMESPACE PathPlanning
+    TYPE
+        { S7_UnitAccess := "Unpublished" }
+        UDT_Interpolation_Out : STRUCT
+            eStatus : _.eStatus;
+            eStat : eActionInterpolate;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

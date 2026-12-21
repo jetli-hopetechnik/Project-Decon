@@ -1,0 +1,242 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Unpublished";
+    S7_Version := "0.1"
+}
+FUNCTION_BLOCK "FB_CanNode"
+    VAR_INPUT
+        NodeId : USInt := 2;
+        { S7_MLC := "MLC_4Lu" }
+        HwId : HW_IO;
+        { S7_MLC := "MLC_4yT" }
+        Reset : Bool;
+        { S7_MLC := "MLC_4BR" }
+        SettleTime : Time := T#500MS;
+        BootTimeout : Time := T#10S;
+    END_VAR
+    VAR_OUTPUT
+        { S7_MLC := "MLC_4Wi" }
+        Online : Bool;
+        { S7_MLC := "MLC_Ns" }
+        Ready : Bool;
+        { S7_MLC := "MLC_Rc" }
+        NodeState : USInt;
+        { S7_MLC := "MLC_3Ve" }
+        Busy : Bool;
+        Error : Bool;
+        { S7_MLC := "MLC_3yd" }
+        ErrorId : Word;
+    END_VAR
+    VAR_IN_OUT
+        Net : _.UDT_CanNet;
+        InitParams : Array[*] of _.UDT_CanInitParam;
+        Link : _.UDT_NodeLink;
+    END_VAR
+    VAR
+        sdo : _.FB_CanSdo;
+        sdoExec : Bool;
+        sdoWrite : Bool;
+        sdoIndex : Word;
+        sdoSub : USInt;
+        sdoSize : USInt;
+        sdoValue : DInt;
+        { S7_MLC := "MLC_3xL" }
+        commStep : Int;
+        iParam : DInt;
+        mbxActive : Bool;
+        { S7_MLC := "MLC_3Hz" }
+        slot : USInt;
+        slotHeld : Bool;
+        resetOld : Bool;
+        commLost : Bool;
+        ackPending : Bool;
+        errInit : Bool;
+        tBoot : TON_TIME;
+        tSettle : TON_TIME;
+        tRetry : TON_TIME;
+    END_VAR
+    VAR_TEMP
+        nodeOk : Bool;
+        resetEdge : Bool;
+        { S7_MLC := "MLC_3uf" }
+        wantSlot : Bool;
+        "i" : Int;
+    END_VAR
+
+    { S7_Language := "SCL" }
+    NETWORK
+        
+         #resetEdge := #Reset AND NOT #resetOld;
+         #resetOld := #Reset;
+         #wantSlot := FALSE;
+        
+         // =========== 1. node state from FB_CanManager (record 16#211) ===========
+         IF #NodeId >= 1 AND #NodeId <= 127 THEN
+             #NodeState := #Net.NodeState[#NodeId];
+         ELSE
+             #NodeState := 0;
+         END_IF;
+         #nodeOk := #Net.StateValid AND NOT #Net.BusOff AND #NodeState = 5;
+         #tBoot(IN := NOT #nodeOk, PT := #BootTimeout);
+        
+         // =========== 2. SDO channel ===========
+         #sdo(Execute := #sdoExec,
+              HwId := #HwId,
+              Slot := #slot,
+              NodeId := #NodeId,
+              Write := #sdoWrite,
+              Index := #sdoIndex,
+              SubIndex := #sdoSub,
+              Size := #sdoSize,
+              WrValue := #sdoValue);
+        
+         // =========== 3. life cycle ===========
+         IF NOT #nodeOk AND #commStep <> 0 THEN
+             // heartbeat lost, node rebooted or stopped, bus-off, LINK unreachable
+             #commLost := TRUE;
+             #commStep := 0;
+             #sdoExec := FALSE;
+             #mbxActive := FALSE;
+         END_IF;
+        
+         CASE #commStep OF
+             0:  // OFFLINE: wait for NMT Operational
+                 IF #nodeOk THEN
+                     #iParam := LOWER_BOUND(ARR := #InitParams, DIM := 1);
+                     #commStep := 10;
+                 END_IF;
+        
+             10: // write InitParams again after every (re)boot: RAM values are lost
+                 IF #iParam > UPPER_BOUND(ARR := #InitParams, DIM := 1) THEN
+                     #commStep := 20;
+                 ELSIF #InitParams[#iParam].Size = 0 THEN
+                     #iParam := #iParam + 1;
+                 ELSIF NOT #sdoExec THEN
+                     #wantSlot := TRUE;
+                     IF #slotHeld AND NOT #sdo.Busy THEN
+                         #sdoWrite := TRUE;
+                         #sdoIndex := #InitParams[#iParam].Index;
+                         #sdoSub := #InitParams[#iParam].SubIndex;
+                         #sdoSize := #InitParams[#iParam].Size;
+                         #sdoValue := #InitParams[#iParam].Value;
+                         #sdoExec := TRUE;
+                     END_IF;
+                 ELSIF #sdo.Done THEN
+                     #sdoExec := FALSE;
+                     #iParam := #iParam + 1;
+                 ELSIF #sdo.Error THEN
+                     #sdoExec := FALSE;
+                     #errInit := TRUE;
+                     #commStep := 90;
+                 END_IF;
+        
+             20: // let the Receive OD refresh (needs an event timer on the node's TPDOs)
+                 IF #tSettle.Q THEN
+                     #errInit := FALSE;
+                     #commStep := 30;
+                 END_IF;
+        
+             30: // ONLINE: mailbox below
+                 ;
+        
+             90: // init failed: retry every 5 s, or at once on Reset
+                 IF #tRetry.Q OR #resetEdge THEN
+                     #commStep := 0;
+                 END_IF;
+         END_CASE;
+         #tSettle(IN := #commStep = 20, PT := #SettleTime);
+         #tRetry(IN := #commStep = 90, PT := T#5S);
+        
+         #Online := #commStep = 30;
+        
+         // =========== 4. reset / acknowledge ===========
+         IF #resetEdge THEN
+             #ackPending := TRUE;
+             IF NOT #nodeOk AND #NodeId >= 1 AND #NodeId <= 127 THEN
+                 #Net.ResetReq[#NodeId] := TRUE;      // NMT reset node, sent by FB_CanManager
+             END_IF;
+         END_IF;
+         // lost-node error stays until acknowledged AND the node is back online
+         IF #commLost AND #ackPending AND #Online THEN
+             #commLost := FALSE;
+         END_IF;
+         IF NOT #commLost THEN
+             #ackPending := FALSE;
+         END_IF;
+         #Ready := #Online AND NOT #commLost;
+        
+         // =========== 5. object-access mailbox for the device FB ===========
+         IF NOT #Link.ObjReq THEN
+             #Link.ObjDone := FALSE;
+             #Link.ObjError := FALSE;
+             IF #mbxActive THEN                       // request withdrawn: drop the result
+                 #sdoExec := FALSE;
+                 #mbxActive := FALSE;
+             END_IF;
+         ELSIF NOT #Link.ObjDone AND NOT #Link.ObjError THEN
+             IF NOT #Online THEN
+                 #Link.ObjError := TRUE;
+                 #Link.ObjAbort := 16#0000_0000;
+             ELSIF NOT #mbxActive THEN
+                 #wantSlot := TRUE;
+                 IF #slotHeld AND NOT #sdoExec AND NOT #sdo.Busy THEN
+                     #sdoWrite := #Link.ObjWrite;
+                     #sdoIndex := #Link.ObjIndex;
+                     #sdoSub := #Link.ObjSub;
+                     #sdoSize := #Link.ObjSize;
+                     #sdoValue := #Link.ObjWrValue;
+                     #sdoExec := TRUE;
+                     #mbxActive := TRUE;
+                 END_IF;
+             ELSIF #sdo.Done THEN
+                 #Link.ObjValue := #sdo.RdValue;
+                 #Link.ObjAbort := 16#0000_0000;
+                 #Link.ObjDone := TRUE;
+                 #sdoExec := FALSE;
+                 #mbxActive := FALSE;
+             ELSIF #sdo.Error THEN
+                 #Link.ObjAbort := #sdo.AbortCode;
+                 #Link.ObjError := TRUE;
+                 #sdoExec := FALSE;
+                 #mbxActive := FALSE;
+             END_IF;
+         END_IF;
+        
+         // =========== 6. SDO slot: borrow one of the 16 LINK records only while an SDO runs ===========
+         IF #wantSlot AND NOT #slotHeld THEN
+             FOR #i := 0 TO 15 DO
+                 IF #Net.SlotOwner[#i] = 0 THEN
+                     #Net.SlotOwner[#i] := #NodeId;
+                     #slot := INT_TO_USINT(#i);
+                     #slotHeld := TRUE;
+                     EXIT;
+                 END_IF;
+             END_FOR;                                     // none free: try again next cycle
+         ELSIF #slotHeld AND NOT #wantSlot AND NOT #sdoExec AND NOT #sdo.Busy THEN
+             IF #Net.SlotOwner[#slot] = #NodeId THEN
+                 #Net.SlotOwner[#slot] := 0;              // record job finished: release
+             END_IF;
+             #slotHeld := FALSE;
+         END_IF;
+         
+         // =========== 7. outputs ===========
+         IF #Net.BusOff OR (NOT #Net.StateValid AND #tBoot.Q) THEN
+             #ErrorId := 16#8004;                         // bus-off or LINK not answering
+         ELSIF #commLost THEN
+             #ErrorId := 16#8001;                         // node lost after being online
+         ELSIF #tBoot.Q THEN
+             #ErrorId := 16#8002;                         // node not Operational within BootTimeout
+         ELSIF #errInit THEN
+             #ErrorId := 16#8003;                         // init SDO failed
+         ELSE
+             #ErrorId := 16#0000;
+         END_IF;
+         #Error := #ErrorId <> 0;
+         #Busy := #commStep = 10 OR #commStep = 20;
+        
+         #Link.Online := #Online;
+         #Link.Ready := #Ready;
+        
+    END_NETWORK
+END_FUNCTION_BLOCK

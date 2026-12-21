@@ -1,0 +1,116 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Published";
+    S7_Version := "1.0"
+}
+FUNCTION_BLOCK "XV4_CAN_BUS_Formatter"
+    VAR_INPUT
+        { S7_MLC := "MLC_qu" }
+        MotorId : USInt;
+        AxisCommand : Profidrive_adapter.UDT_AxisCommand;
+        { S7_MLC := "MLC_Qf" }
+        EnableServicePolling : Bool;
+        { S7_MLC := "MLC_32V" }
+        StatusPollEvery : UInt := 20;
+    END_VAR
+    VAR_OUTPUT
+        ControlFrame : Profidrive_adapter.UDT_XV4_CAN_Frame;
+        ServiceFrame : Profidrive_adapter.UDT_XV4_CAN_Frame;
+        ConfigurationFault : Bool;
+    END_VAR
+    VAR
+        PreviousFaultAcknowledge : Bool;
+        ControlSequence : UDInt;
+        ServiceSequence : UDInt;
+        ServiceCounter : UInt;
+    END_VAR
+    VAR_TEMP
+        Index : Int;
+        RequestId : UInt;
+        SpeedDWord : DWord;
+        FaultAcknowledgeRising : Bool;
+    END_VAR
+
+    { S7_Language := "SCL" }
+    NETWORK
+        
+           #ConfigurationFault := (#MotorId < USINT#1) OR (#MotorId > USINT#32);
+           #RequestId := UINT#16#0140 + USINT_TO_UINT(#MotorId);
+        
+           // Clear payloads before formatting a new 8-byte standard frame.
+           FOR #Index := 0 TO 7 DO
+              #ControlFrame.Payload[#Index] := B#16#00;
+              #ServiceFrame.Payload[#Index] := B#16#00;
+           END_FOR;
+        
+           #ControlFrame.CAN_ID := #RequestId;
+           #ControlFrame.DLC := USINT#8;
+           #ControlFrame.NewData := NOT #ConfigurationFault;
+        
+           #ServiceFrame.CAN_ID := #RequestId;
+           #ServiceFrame.DLC := USINT#8;
+           #ServiceFrame.NewData := #EnableServicePolling AND NOT #ConfigurationFault;
+        
+           #FaultAcknowledgeRising := #AxisCommand.FaultAcknowledge
+              AND NOT #PreviousFaultAcknowledge;
+           #PreviousFaultAcknowledge := #AxisCommand.FaultAcknowledge;
+        
+           IF #FaultAcknowledgeRising THEN
+              // X-V4 has no PROFIdrive fault-ack command. 0x76 reboots the motor and
+              // does not reply. Reapply startup configuration after the motor returns.
+              #ControlFrame.Payload[0] := B#16#76;
+        
+           ELSIF (NOT #AxisCommand.ControlByPLC) OR #AxisCommand.CoastStop THEN
+              // OFF2 / no PLC control: output stage off, no closed-loop mode.
+              #ControlFrame.Payload[0] := B#16#80;
+        
+           ELSIF #AxisCommand.QuickStop
+              OR (NOT #AxisCommand.SwitchOn)
+              OR (NOT #AxisCommand.EnableOperation) THEN
+              // OFF1/OFF3 equivalent: controlled stop and hold the present position.
+              #ControlFrame.Payload[0] := B#16#81;
+        
+           ELSE
+              // Normal cyclic operation: the PLC technology object closes the
+              // position loop; X-V4 closes its internal speed loop with command 0xA2.
+              #ControlFrame.Payload[0] := B#16#A2;
+              #ControlFrame.Payload[1] := USINT_TO_BYTE(#AxisCommand.MaxTorquePercent);
+              #SpeedDWord := DINT_TO_DWORD(#AxisCommand.SpeedControl_0p01dps);
+              #ControlFrame.Payload[4] := DWORD_TO_BYTE(#SpeedDWord AND DW#16#000000FF);
+              #ControlFrame.Payload[5] := DWORD_TO_BYTE(SHR(IN := #SpeedDWord, N := 8) AND DW#16#000000FF);
+              #ControlFrame.Payload[6] := DWORD_TO_BYTE(SHR(IN := #SpeedDWord, N := 16) AND DW#16#000000FF);
+              #ControlFrame.Payload[7] := DWORD_TO_BYTE(SHR(IN := #SpeedDWord, N := 24) AND DW#16#000000FF);
+           END_IF;
+        
+           IF #ControlFrame.NewData THEN
+              #ControlSequence := #ControlSequence + UDINT#1;
+           END_IF;
+           #ControlFrame.Sequence := #ControlSequence;
+        
+           // A separate service-transmit slot is required when polling is enabled.
+           // Position is read every service cycle; status/error replaces every Nth poll.
+           IF #ServiceFrame.NewData THEN
+              IF #StatusPollEvery = UINT#0 THEN
+                 #ServiceFrame.Payload[0] := B#16#92;
+              ELSE
+                 #ServiceCounter := #ServiceCounter + UINT#1;
+                 IF #ServiceCounter >= #StatusPollEvery THEN
+                    #ServiceFrame.Payload[0] := B#16#9A;
+                    #ServiceCounter := UINT#0;
+                 ELSIF (#ServiceCounter MOD UINT#2) = UINT#1 THEN
+                    #ServiceFrame.Payload[0] := B#16#92;   // Position, 0.01 degree
+                    
+                 ELSE
+                    #ServiceFrame.Payload[0] := B#16#9C;   // Velocity
+                 END_IF;
+              END_IF;
+        
+              #ServiceSequence := #ServiceSequence + UDINT#1;
+           ELSE
+              #ServiceCounter := UINT#0;
+           END_IF;
+           #ServiceFrame.Sequence := #ServiceSequence;
+        
+    END_NETWORK
+END_FUNCTION_BLOCK

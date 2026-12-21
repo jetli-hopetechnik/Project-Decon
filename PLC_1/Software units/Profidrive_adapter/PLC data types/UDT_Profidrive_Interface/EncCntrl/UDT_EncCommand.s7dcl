@@ -1,0 +1,11 @@
+﻿NAMESPACE Profidrive_adapter
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_EncCommand : STRUCT
+            bPark : Bool;
+            bResetFault : Bool;
+            bPresetExecute : Bool;
+            liPresetCounts : LInt;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

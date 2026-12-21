@@ -1,0 +1,31 @@
+﻿NAMESPACE Kinematics
+    {
+        S7_Optimized := "TRUE";
+        S7_StandardRetain := "FALSE";
+        S7_UnitAccess := "Published";
+        S7_Version := "1.0"
+    }
+    DATA_BLOCK TransformationRuntime
+        VAR
+            Settings : Array[0..1] of UDT_TransformationSettings;
+            State : Array[0..1, 0..1] of UDT_IKState;
+            ResetState : Array[0..1] of Bool;
+            ResetErrors : Bool;
+            { S7_MLC := "MLC_3Up" }
+            ConfigurationRevision : UDInt;
+            AppliedRevision : Array[0..1] of UDInt;
+            AppliedSettings : Array[0..1] of UDT_TransformationSettings;
+            UnitCode : Array[0..1, 0..3] of UDInt;
+            LastStatus : Array[0..1, 0..1] of DInt;
+            ErrorLatched : Array[0..1] of DInt;
+            LastPhysicalResidual : Array[0..1, 0..1, 0..3] of LReal;
+            LastObjectIndex : Int;
+            LastExecutionContext : Int;
+        END_VAR
+
+        ConfigurationRevision := 1;
+        LastObjectIndex := -1;
+        LastExecutionContext := -1;
+
+    END_DATA_BLOCK
+END_NAMESPACE

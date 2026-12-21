@@ -1,0 +1,44 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Unpublished";
+    S7_Version := "0.1"
+}
+FUNCTION "fc_LDDecode" : Void
+    VAR_INPUT
+        tyStatusMap : _.UDT_LeadShineStatusMap;
+    END_VAR
+    VAR_IN_OUT
+        tyLD_Status : _.UDT_LeadShine_Status;
+    END_VAR
+    VAR_TEMP
+        ret : Int;
+        rx : Array[0..7] of Byte;
+    END_VAR
+
+    { S7_Language := "SCL" }
+    NETWORK
+        
+        
+        
+        #ret := DPRD_DAT(LADDR := #tyStatusMap.mapActPos_6064.Hardware_IO, RECORD => #rx);
+        #ret := "fc_BytesDecode"(Data := #rx, Offset := #tyStatusMap.mapActPos_6064.usiByteOffset_dw, Value := #tyLD_Status.diActPos_6064);
+        
+        
+        #ret := DPRD_DAT(LADDR := #tyStatusMap.mapActVel_606C.Hardware_IO, RECORD => #rx);
+        #ret := "fc_BytesDecode"(Data := #rx, Offset := #tyStatusMap.mapActVel_606C.usiByteOffset_dw, Value := #tyLD_Status.diActVel_606C);
+        
+        
+        #ret := DPRD_DAT(LADDR := #tyStatusMap.mapDigitalInput_60FD.Hardware_IO, RECORD => #rx);
+        #ret := "fc_BytesDecode"(Data := #rx, Offset := #tyStatusMap.mapDigitalInput_60FD.usiByteOffset_dw, Value := #tyLD_Status.dwordDigitalInput_60FD);
+        
+        #ret := DPRD_DAT(LADDR := #tyStatusMap.mapErrorCode_603F.Hardware_IO, RECORD => #rx);
+        #ret := "fc_BytesDecode"(Data := #rx, Offset := #tyStatusMap.mapErrorCode_603F.usiByteOffset_dw, Value := #tyLD_Status.uintErrorCode_603F);
+        
+        #ret := DPRD_DAT(LADDR := #tyStatusMap.mapModeOps_6061.Hardware_IO, RECORD => #rx);
+        #ret := "fc_BytesDecode"(Data := #rx, Offset := #tyStatusMap.mapModeOps_6061.usiByteOffset_dw, Value := #tyLD_Status.siModeOps_6061);
+        
+        #ret := DPRD_DAT(LADDR := #tyStatusMap.mapStatusWord_6041.Hardware_IO, RECORD => #rx);
+        #ret := "fc_BytesDecode"(Data := #rx, Offset := #tyStatusMap.mapStatusWord_6041.usiByteOffset_dw, Value := #tyLD_Status.wStatusWord_6041);
+    END_NETWORK
+END_FUNCTION

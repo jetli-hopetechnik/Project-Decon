@@ -1,0 +1,10 @@
+﻿NAMESPACE Profidrive_adapter
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_Hilscher_PN_IO : STRUCT
+            HWIO_GatewayStatus : Array[0..1] of HW_IO;
+            a_bReadOK : Array[0..1] of Bool;
+            a_iReadStatus : Array[0..1] of Int;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

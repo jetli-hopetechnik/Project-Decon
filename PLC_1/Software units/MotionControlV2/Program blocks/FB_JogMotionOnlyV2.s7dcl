@@ -1,0 +1,210 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Published";
+    S7_Version := "1.0"
+}
+FUNCTION_BLOCK "FB_JogMotionOnlyV2"
+    VAR_INPUT
+        Execute : Bool;
+        AxisReady : Bool;
+        JogForward : Bool;
+        JogBackward : Bool;
+        Velocity : LReal := LREAL#100.0;
+        Acceleration : LReal := -1.0;
+        Deceleration : LReal := -1.0;
+        Jerk : LReal := -1.0;
+        PositionControlled : Bool := TRUE;
+    END_VAR
+    VAR_OUTPUT
+        Active : Bool;
+        InVelocity : Bool;
+        Busy : Bool;
+        Done : Bool;
+        CommandAborted : Bool;
+        Error : Bool;
+        ErrorSource : USInt;
+        ErrorId : Word;
+        State : USInt;
+    END_VAR
+    VAR_IN_OUT
+        PositioningAxis : TO_PositioningAxis;
+    END_VAR
+    VAR
+        Self_Mc_MoveJog : MC_MOVEJOG;
+        PreviousExecute : Bool;
+        StateInternal : USInt;
+        JogWasStarted : Bool;
+        LatchedVelocity : LReal;
+        LatchedAcceleration : LReal;
+        LatchedDeceleration : LReal;
+        LatchedJerk : LReal;
+        LatchedPositionControlled : Bool;
+        JogForwardExecute : Bool;
+        JogBackwardExecute : Bool;
+        JogInVelocityInternal : Bool;
+        JogBusyInternal : Bool;
+        JogAbortedInternal : Bool;
+        JogErrorInternal : Bool;
+        JogErrorIdInternal : Word;
+    END_VAR
+    VAR_TEMP
+        ExecuteRising : Bool;
+    END_VAR
+    VAR CONSTANT
+        ST_IDLE : USInt := USINT#0;
+        ST_EXECUTE : USInt := USINT#20;
+        ST_DONE_HOLD : USInt := USINT#70;
+        ST_ERROR_HOLD : USInt := USINT#80;
+        ST_ABORTED_HOLD : USInt := USINT#90;
+        SRC_NONE : USInt := USINT#0;
+        SRC_MC : USInt := USINT#1;
+        SRC_SEQUENCE : USInt := USINT#2;
+        ERR_AXIS_NOT_READY : Word := WORD#16#F231;
+        ERR_DIRECTION_CONFLICT : Word := WORD#16#F232;
+        ERR_VELOCITY_ZERO : Word := WORD#16#F233;
+        ERR_ACCEL_ZERO : Word := WORD#16#F234;
+        ERR_DECEL_ZERO : Word := WORD#16#F235;
+        ERR_EXECUTE_REMOVED : Word := WORD#16#F236;
+        ERR_UNKNOWN_STATE : Word := WORD#16#F23F;
+    END_VAR
+
+    { S7_Language := "SCL" }
+    NETWORK
+        
+           #ExecuteRising := #Execute AND NOT #PreviousExecute;
+           #PreviousExecute := #Execute;
+           CASE #StateInternal OF
+              #ST_IDLE:
+                 #Done := FALSE;
+                 #Error := FALSE;
+                 #CommandAborted := FALSE;
+                 #ErrorSource := #SRC_NONE;
+                 #ErrorId := WORD#16#0000;
+                 #JogWasStarted := FALSE;
+                 IF #ExecuteRising THEN
+                    #LatchedVelocity := #Velocity;
+                    #LatchedAcceleration := #Acceleration;
+                    #LatchedDeceleration := #Deceleration;
+                    #LatchedJerk := #Jerk;
+                    #LatchedPositionControlled := #PositionControlled;
+                    IF NOT #AxisReady THEN
+                       #Error := TRUE;
+                       #ErrorSource := #SRC_SEQUENCE;
+                       #ErrorId := #ERR_AXIS_NOT_READY;
+                       #StateInternal := #ST_ERROR_HOLD;
+                    ELSIF #Velocity = LREAL#0.0 THEN
+                       #Error := TRUE;
+                       #ErrorSource := #SRC_SEQUENCE;
+                       #ErrorId := #ERR_VELOCITY_ZERO;
+                       #StateInternal := #ST_ERROR_HOLD;
+                    ELSIF #Acceleration = LREAL#0.0 THEN
+                       #Error := TRUE;
+                       #ErrorSource := #SRC_SEQUENCE;
+                       #ErrorId := #ERR_ACCEL_ZERO;
+                       #StateInternal := #ST_ERROR_HOLD;
+                    ELSIF #Deceleration = LREAL#0.0 THEN
+                       #Error := TRUE;
+                       #ErrorSource := #SRC_SEQUENCE;
+                       #ErrorId := #ERR_DECEL_ZERO;
+                       #StateInternal := #ST_ERROR_HOLD;
+                    ELSIF #JogForward AND #JogBackward THEN
+                       #Error := TRUE;
+                       #ErrorSource := #SRC_SEQUENCE;
+                       #ErrorId := #ERR_DIRECTION_CONFLICT;
+                       #StateInternal := #ST_ERROR_HOLD;
+                    ELSE
+                       #StateInternal := #ST_EXECUTE;
+                    END_IF;
+                 END_IF;
+              #ST_EXECUTE:
+                 IF #JogErrorInternal THEN
+                    #Error := TRUE;
+                    #ErrorSource := #SRC_MC;
+                    #ErrorId := #JogErrorIdInternal;
+                    #StateInternal := #ST_ERROR_HOLD;
+                 ELSIF #JogAbortedInternal THEN
+                    #CommandAborted := TRUE;
+                    #ErrorSource := #SRC_MC;
+                    #ErrorId := #JogErrorIdInternal;
+                    #StateInternal := #ST_ABORTED_HOLD;
+                 ELSIF NOT #AxisReady THEN
+                    #CommandAborted := TRUE;
+                    #ErrorSource := #SRC_SEQUENCE;
+                    #ErrorId := #ERR_AXIS_NOT_READY;
+                    #StateInternal := #ST_ABORTED_HOLD;
+                 ELSIF #JogForward AND #JogBackward THEN
+                    #Error := TRUE;
+                    #ErrorSource := #SRC_SEQUENCE;
+                    #ErrorId := #ERR_DIRECTION_CONFLICT;
+                    #StateInternal := #ST_ERROR_HOLD;
+                 ELSE
+                    IF #Execute AND (#JogForward OR #JogBackward) THEN
+                       #JogWasStarted := TRUE;
+                    END_IF;
+                    IF #JogWasStarted
+                       AND ((NOT #JogForward) AND (NOT #JogBackward))
+                       AND NOT #JogBusyInternal THEN
+                       #Done := TRUE;
+                       #StateInternal := #ST_DONE_HOLD;
+                    ELSIF NOT #Execute THEN
+                       #CommandAborted := TRUE;
+                       #ErrorSource := #SRC_SEQUENCE;
+                       #ErrorId := #ERR_EXECUTE_REMOVED;
+                       #StateInternal := #ST_ABORTED_HOLD;
+                    END_IF;
+                 END_IF;
+              #ST_DONE_HOLD:
+                 #Done := TRUE;
+                 IF NOT #Execute THEN
+                    #Done := FALSE;
+                    #StateInternal := #ST_IDLE;
+                 END_IF;
+              #ST_ERROR_HOLD:
+                 #Error := TRUE;
+                 IF NOT #Execute THEN
+                    #Error := FALSE;
+                    #ErrorSource := #SRC_NONE;
+                    #ErrorId := WORD#16#0000;
+                    #StateInternal := #ST_IDLE;
+                 END_IF;
+              #ST_ABORTED_HOLD:
+                 #CommandAborted := TRUE;
+                 IF NOT #Execute THEN
+                    #CommandAborted := FALSE;
+                    #ErrorSource := #SRC_NONE;
+                    #ErrorId := WORD#16#0000;
+                    #StateInternal := #ST_IDLE;
+                 END_IF;
+              ELSE
+                 #Error := TRUE;
+                 #ErrorSource := #SRC_SEQUENCE;
+                 #ErrorId := #ERR_UNKNOWN_STATE;
+                 #StateInternal := #ST_ERROR_HOLD;
+           END_CASE;
+        
+           #JogForwardExecute := (#StateInternal = #ST_EXECUTE)
+              AND #Execute AND #JogForward AND NOT #JogBackward;
+           #JogBackwardExecute := (#StateInternal = #ST_EXECUTE)
+              AND #Execute AND #JogBackward AND NOT #JogForward;
+           #Self_Mc_MoveJog(
+              Axis := #PositioningAxis,
+              JogForward := #JogForwardExecute,
+              JogBackward := #JogBackwardExecute,
+              Velocity := #LatchedVelocity,
+              Acceleration := #LatchedAcceleration,
+              Deceleration := #LatchedDeceleration,
+              Jerk := #LatchedJerk,
+              PositionControlled := #LatchedPositionControlled,
+              InVelocity => #JogInVelocityInternal,
+              Busy => #JogBusyInternal,
+              CommandAborted => #JogAbortedInternal,
+              Error => #JogErrorInternal,
+              ErrorId => #JogErrorIdInternal);
+           #Active := #JogBusyInternal;
+           #InVelocity := #JogInVelocityInternal;
+           #Busy := (#StateInternal = #ST_EXECUTE);
+           #State := #StateInternal;
+        
+    END_NETWORK
+END_FUNCTION_BLOCK

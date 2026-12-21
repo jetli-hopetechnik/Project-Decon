@@ -1,0 +1,12 @@
+﻿{
+    S7_Optimized := "TRUE";
+    S7_StandardRetain := "FALSE";
+    S7_UnitAccess := "Unpublished";
+    S7_Version := "0.1"
+}
+DATA_BLOCK DB_Stabilizer
+    VAR
+        { S7_Setpoint := "False" }
+        localStabilizer : _.UDT_Stabilizer;
+    END_VAR
+END_DATA_BLOCK

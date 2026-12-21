@@ -1,0 +1,241 @@
+﻿NAMESPACE Kinematics
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "1.0"
+    }
+    FUNCTION "CraneTransformInverseOptimized" : Void
+        VAR_INPUT
+            CartesianPosition : Array[0..5] of LReal;
+            CartesianVelocity : Array[0..5] of LReal;
+            { S7_MLC := "MLC_3fx" }
+            CartesianAcceleration : Array[0..5] of LReal;
+            InitialJointPosition : Array[0..5] of LReal;
+            RobotDef : Array[0..5] of UDT_AxisDef;
+            AxisConfig : Array[0..5] of UDT_IKAxisConfig;
+            SolverConfig : UDT_IKSolverConfig;
+            { S7_MLC := "MLC_3YH" }
+            LockedAxis : Int;
+        END_VAR
+        VAR_OUTPUT
+            JointPosition : Array[0..5] of LReal;
+            JointVelocity : Array[0..5] of LReal;
+            JointAcceleration : Array[0..5] of LReal;
+            IKResult : UDT_IKResult;
+            StatusCode : DInt;
+            { S7_MLC := "MLC_tk" }
+            PhysicalResidual : Array[0..3] of LReal;
+        END_VAR
+        VAR_TEMP
+            targetPosition : UDT_Vec3;
+            targetAngles : _."UDT_Tait-Bryan";
+            targetRotation : UDT_Quaternion;
+            targetRates : _."UDT_Tait-Bryan";
+            targetAngularAcceleration : _."UDT_Tait-Bryan";
+            targetOmegaKCS : UDT_Vec3;
+            targetAlphaKCS : UDT_Vec3;
+            seriesTF : Array[0..5] of UDT_Transform;
+            jointAxisKCS : Array[0..5] of UDT_Vec3;
+            J : Array[0..5] of UDT_Jacobian;
+            JDot : Array[0..5] of UDT_Jacobian;
+            tcpVelocity : UDT_jointKinematics;
+            differentialWorkspace : UDT_IKDifferentialWorkspace;
+            zeroVelocity : Array[0..5] of LReal;
+            linearVelocityKCS : UDT_Vec3;
+            taskVelocity : Array[0..5] of LReal;
+            taskAcceleration : Array[0..5] of LReal;
+            differentialOK : Bool;
+            differentialSaturated : Bool;
+            residual : LReal;
+            "i" : Int;
+        END_VAR
+        VAR CONSTANT
+            ERR_INVALID_JOINT_TYPE : DInt := -1007;
+            ERR_IK_UNREACHABLE : DInt := -1101;
+            ERR_IK_JOINT_LIMIT : DInt := -1102;
+            ERR_IK_ITERATION_LIMIT : DInt := -1103;
+            ERR_IK_NUMERICAL : DInt := -1104;
+            ERR_IK_CONFIGURATION : DInt := -1105;
+            ERR_IK_VELOCITY_UNREACHABLE : DInt := -1106;
+            ERR_IK_ACCELERATION_UNREACHABLE : DInt := -1107;
+            ERR_INVALID_NUMERIC : DInt := -1009;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+            
+              #StatusCode := 0;
+              ik_result_reset(lambda := #SolverConfig.LambdaInitial, result => #IKResult);
+              FOR #i := 0 TO 3 DO #PhysicalResidual[#i] := 1.0E100; END_FOR;
+              FOR #i := 0 TO 5 DO
+                 #JointPosition[#i] := 0.0; #JointVelocity[#i] := 0.0; #JointAcceleration[#i] := 0.0; #zeroVelocity[#i] := 0.0;
+              END_FOR;
+              FOR #i := 0 TO 5 DO
+                 IF NOT ik_number_valid(value := #CartesianPosition[#i])
+                    OR NOT ik_number_valid(value := #CartesianVelocity[#i])
+                       OR NOT ik_number_valid(value := #CartesianAcceleration[#i])
+                       OR NOT ik_number_valid(value := #InitialJointPosition[#i]) THEN
+                    #StatusCode := #ERR_INVALID_NUMERIC; RETURN;
+                 END_IF;
+                 IF ABS(#InitialJointPosition[#i]) > 1.0E9 THEN #StatusCode := #ERR_INVALID_NUMERIC; RETURN; END_IF;
+                 IF #i >= 3 THEN
+                    IF ABS(#CartesianPosition[#i]) > 1.0E9 THEN #StatusCode := #ERR_INVALID_NUMERIC; RETURN; END_IF;
+                 END_IF;
+                 IF (#RobotDef[#i].JointType <> 0) AND (#RobotDef[#i].JointType <> 1) AND (#RobotDef[#i].JointType <> 2) THEN #StatusCode := #ERR_INVALID_JOINT_TYPE; RETURN; END_IF;
+                 #JointPosition[#i] := #InitialJointPosition[#i];
+              END_FOR;
+            
+              #targetPosition.x := #CartesianPosition[0];
+              #targetPosition.y := #CartesianPosition[1];
+              #targetPosition.z := #CartesianPosition[2];
+              #targetAngles.A := #CartesianPosition[3];
+              #targetAngles.B := #CartesianPosition[4];
+              #targetAngles.C := #CartesianPosition[5];
+            
+              TaitBryan_ZYX_to_Quat(
+                 self := #targetAngles,
+                 res => #targetRotation);
+            
+              ik_solve_position(
+                 targetPosition := #targetPosition,
+                 targetRotation := #targetRotation,
+                 initialJointPosition := #InitialJointPosition,
+                 robotDef := #RobotDef,
+                 axisConfig := #AxisConfig,
+                 solverConfig := #SolverConfig,
+                 jointPosition => #JointPosition,
+                 lockedAxis := #LockedAxis,
+                 result => #IKResult,
+                 acceptedSeries => #seriesTF, acceptedAxisKCS => #jointAxisKCS, acceptedJacobian => #J);
+            
+              IF #IKResult.Status <> 0 THEN
+                 CASE #IKResult.Status OF
+                    1: #StatusCode := #ERR_IK_UNREACHABLE;
+                    2: #StatusCode := #ERR_IK_JOINT_LIMIT;
+                    3: #StatusCode := #ERR_IK_ITERATION_LIMIT;
+                    4: #StatusCode := #ERR_IK_NUMERICAL;
+                    8: #StatusCode := -1108; // Local stagnation
+                 ELSE
+                    #StatusCode := #ERR_IK_CONFIGURATION;
+                 END_CASE;
+                 RETURN;
+              END_IF;
+            
+              // The position stage returns the accepted FK/J. Prepare one common factor.
+              ik_differential_prepare(Jacobian := #J, jointPosition := #JointPosition,
+                 axisConfig := #AxisConfig, solverConfig := #SolverConfig,
+                 damping := #SolverConfig.DifferentialDamping, lockedAxis := #LockedAxis,
+                 workspace := #differentialWorkspace, success => #differentialOK);
+              IF NOT #differentialOK THEN
+                 #IKResult.Status := 4; #IKResult.Converged := FALSE;
+                 #StatusCode := #ERR_IK_NUMERICAL; RETURN;
+              END_IF;
+            
+              #targetRates.A := #CartesianVelocity[3];
+              #targetRates.B := #CartesianVelocity[4];
+              #targetRates.C := #CartesianVelocity[5];
+            
+              ZYX_Rates_to_omegaKCS(
+                 orientation := #targetAngles,
+                 rates := #targetRates,
+                 omegaKCS => #targetOmegaKCS);
+            
+              #taskVelocity[0] := #CartesianVelocity[0];
+              #taskVelocity[1] := #CartesianVelocity[1];
+              #taskVelocity[2] := #CartesianVelocity[2];
+              #taskVelocity[3] := #targetOmegaKCS.x;
+              #taskVelocity[4] := #targetOmegaKCS.y;
+              #taskVelocity[5] := #targetOmegaKCS.z;
+            
+              ik_differential_apply(taskCommand := #taskVelocity, jointPosition := #JointPosition,
+                 jointVelocity := #zeroVelocity, axisConfig := #AxisConfig,
+                 residualTolerance := #SolverConfig.VelocityResidualTolerance, mode := 1, checkAccelerationStop := TRUE,
+                 workspace := #differentialWorkspace, jointSolution => #JointVelocity, residualNorm => #residual,
+                 linearResidual => #PhysicalResidual[0],
+                 angularResidual => #PhysicalResidual[1],
+                 saturated => #differentialSaturated, success => #differentialOK);
+            
+              #IKResult.VelocityResidual := #residual;
+              #IKResult.DifferentialSaturated := #differentialSaturated;
+            
+              IF NOT #differentialOK THEN
+                 #IKResult.Status := 6;
+                 #IKResult.Converged := FALSE;
+                 #StatusCode := #ERR_IK_VELOCITY_UNREACHABLE;
+                 RETURN;
+              END_IF;
+            
+              tf_final_vel(
+                 JointVel := #JointVelocity,
+                 Jacobian := #J,
+                 res => #tcpVelocity);
+            
+              #linearVelocityKCS.x := #tcpVelocity.x;
+              #linearVelocityKCS.y := #tcpVelocity.y;
+              #linearVelocityKCS.z := #tcpVelocity.z;
+            
+              jacobian_dot(
+                 p_FcsKCS := #seriesTF[5].trans,
+                 v_FcsKCS := #linearVelocityKCS,
+                 tf_Series := #seriesTF,
+                 joint_axisdirKCS := #jointAxisKCS,
+                 JointAxisDef := #RobotDef,
+                 JointVel := #JointVelocity,
+                 JacobianDot => #JDot);
+            
+              #targetAngularAcceleration.A := #CartesianAcceleration[3];
+              #targetAngularAcceleration.B := #CartesianAcceleration[4];
+              #targetAngularAcceleration.C := #CartesianAcceleration[5];
+            
+              ZYX_Acc_to_alphaKCS(
+                 orientation := #targetAngles,
+                 rates := #targetRates,
+                 acc := #targetAngularAcceleration,
+                 alphaKCS => #targetAlphaKCS);
+            
+              #taskAcceleration[0] := #CartesianAcceleration[0];
+              #taskAcceleration[1] := #CartesianAcceleration[1];
+              #taskAcceleration[2] := #CartesianAcceleration[2];
+              #taskAcceleration[3] := #targetAlphaKCS.x;
+              #taskAcceleration[4] := #targetAlphaKCS.y;
+              #taskAcceleration[5] := #targetAlphaKCS.z;
+            
+              // qDDot = J# * (taskAcceleration - JDot*qDot).
+              FOR #i := 0 TO 5 DO
+                 #taskAcceleration[0] := #taskAcceleration[0]
+                    - #JDot[#i].dxdot * #JointVelocity[#i];
+                 #taskAcceleration[1] := #taskAcceleration[1]
+                    - #JDot[#i].dydot * #JointVelocity[#i];
+                 #taskAcceleration[2] := #taskAcceleration[2]
+                    - #JDot[#i].dzdot * #JointVelocity[#i];
+                 #taskAcceleration[3] := #taskAcceleration[3]
+                    - #JDot[#i].dwx * #JointVelocity[#i];
+                 #taskAcceleration[4] := #taskAcceleration[4]
+                    - #JDot[#i].dwy * #JointVelocity[#i];
+                 #taskAcceleration[5] := #taskAcceleration[5]
+                    - #JDot[#i].dwz * #JointVelocity[#i];
+              END_FOR;
+            
+              ik_differential_apply(taskCommand := #taskAcceleration, jointPosition := #JointPosition,
+                 jointVelocity := #JointVelocity, axisConfig := #AxisConfig,
+                 residualTolerance := #SolverConfig.AccelerationResidualTolerance, mode := 2, checkAccelerationStop := TRUE,
+                 workspace := #differentialWorkspace, jointSolution => #JointAcceleration, residualNorm => #residual,
+                 linearResidual => #PhysicalResidual[2],
+                 angularResidual => #PhysicalResidual[3],
+                 saturated => #differentialSaturated, success => #differentialOK);
+            
+              #IKResult.AccelerationResidual := #residual;
+              #IKResult.DifferentialSaturated :=
+                 #IKResult.DifferentialSaturated OR #differentialSaturated;
+            
+              IF NOT #differentialOK THEN
+                 #IKResult.Status := 7;
+                 #IKResult.Converged := FALSE;
+                 #StatusCode := #ERR_IK_ACCELERATION_UNREACHABLE;
+                 RETURN;
+              END_IF;
+            
+        END_NETWORK
+    END_FUNCTION
+END_NAMESPACE

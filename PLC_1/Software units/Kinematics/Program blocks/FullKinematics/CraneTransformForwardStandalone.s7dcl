@@ -1,0 +1,170 @@
+﻿NAMESPACE Kinematics
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "1.0"
+    }
+    FUNCTION "CraneTransformForwardStandalone" : Void
+        VAR_INPUT
+            JointPosition : Array[0..5] of LReal;
+            JointVelocity : Array[0..5] of LReal;
+            JointAcceleration : Array[0..5] of LReal;
+            { S7_MLC := "MLC_3xY" }
+            RobotDef : Array[0..5] of UDT_AxisDef;
+        END_VAR
+        VAR_OUTPUT
+            CartesianPosition : Array[0..5] of LReal;
+            CartesianVelocity : Array[0..5] of LReal;
+            CartesianAcceleration : Array[0..5] of LReal;
+            LinkConstellation : DWord;
+            StatusCode : DInt;
+        END_VAR
+        VAR_TEMP
+            gimbalLock : Bool;
+            angles : _."UDT_Tait-Bryan";
+            angleRates : _."UDT_Tait-Bryan";
+            angleAcceleration : _."UDT_Tait-Bryan";
+            seriesTF : Array[0..5] of UDT_Transform;
+            jointAxisKCS : Array[0..5] of UDT_Vec3;
+            J : Array[0..5] of UDT_Jacobian;
+            JDot : Array[0..5] of UDT_Jacobian;
+            tcpVelocity : UDT_jointKinematics;
+            tcpAcceleration : UDT_jointKinematics;
+            omegaKCS : UDT_Vec3;
+            alphaKCS : UDT_Vec3;
+            linearVelocityKCS : UDT_Vec3;
+            "i" : Int;
+        END_VAR
+        VAR CONSTANT
+            ERR_GIMBAL_LOCK : DInt := -1004;
+            ERR_INVALID_JOINT_TYPE : DInt := -1007;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+            
+              #StatusCode := 0;
+              #LinkConstellation := 16#00000000;
+            
+              FOR #i := 0 TO 5 DO
+                 #CartesianPosition[#i] := 0.0; #CartesianVelocity[#i] := 0.0; #CartesianAcceleration[#i] := 0.0;
+              END_FOR;
+              FOR #i := 0 TO 5 DO
+                 IF (#RobotDef[#i].JointType <> 0) AND (#RobotDef[#i].JointType <> 1) AND (#RobotDef[#i].JointType <> 2) THEN #StatusCode := #ERR_INVALID_JOINT_TYPE; RETURN; END_IF;
+                 IF NOT ik_number_valid(value := #JointPosition[#i])
+                    OR NOT ik_number_valid(value := #JointVelocity[#i])
+                       OR NOT ik_number_valid(value := #JointAcceleration[#i]) THEN #StatusCode := -1009; RETURN; END_IF;
+                 IF ABS(#JointPosition[#i]) > 1.0E9 THEN #StatusCode := -1009; RETURN; END_IF;
+              END_FOR;
+              IF NOT ik_model_valid(robotDef := #RobotDef) THEN #StatusCode := -1008; RETURN; END_IF;
+            
+              tf_fowardtransform_pos(
+                 JointPos := #JointPosition,
+                 robot_def := #RobotDef,
+                 tf_Series => #seriesTF,
+                 joint_axisdirKCS => #jointAxisKCS);
+            
+              _."Quat_to_Tait-Bryan"(
+                 self := #seriesTF[5].rot,
+                 gimbalLock => #gimbalLock,
+                 res => #angles);
+            
+              IF #gimbalLock THEN
+                 #StatusCode := #ERR_GIMBAL_LOCK;
+                 RETURN;
+              END_IF;
+            
+              #CartesianPosition[0] := #seriesTF[5].trans.x;
+              #CartesianPosition[1] := #seriesTF[5].trans.y;
+              #CartesianPosition[2] := #seriesTF[5].trans.z;
+              #CartesianPosition[3] := #angles.A;
+              #CartesianPosition[4] := #angles.B;
+              #CartesianPosition[5] := #angles.C;
+            
+              jacobian(
+                 p_FcsKCS := #seriesTF[5].trans,
+                 tf_Series := #seriesTF,
+                 joint_axisdirToKCS := #jointAxisKCS,
+                 JointAxisDef := #RobotDef,
+                 jacobian => #J);
+            
+              tf_final_vel(
+                 JointVel := #JointVelocity,
+                 Jacobian := #J,
+                 res => #tcpVelocity);
+            
+              #omegaKCS.x := #tcpVelocity.theta_x;
+              #omegaKCS.y := #tcpVelocity.theta_y;
+              #omegaKCS.z := #tcpVelocity.theta_z;
+            
+              omegaKCS_to_ZYX_Rates(
+                 omegaKCS := #omegaKCS,
+                 orientation := #angles,
+                 gimbalLock => #gimbalLock,
+                 rates => #angleRates);
+            
+              IF #gimbalLock THEN
+                 #StatusCode := #ERR_GIMBAL_LOCK;
+                 RETURN;
+              END_IF;
+            
+              #CartesianVelocity[0] := #tcpVelocity.x;
+              #CartesianVelocity[1] := #tcpVelocity.y;
+              #CartesianVelocity[2] := #tcpVelocity.z;
+              #CartesianVelocity[3] := #angleRates.A;
+              #CartesianVelocity[4] := #angleRates.B;
+              #CartesianVelocity[5] := #angleRates.C;
+            
+              #linearVelocityKCS.x := #tcpVelocity.x;
+              #linearVelocityKCS.y := #tcpVelocity.y;
+              #linearVelocityKCS.z := #tcpVelocity.z;
+            
+              jacobian_dot(
+                 p_FcsKCS := #seriesTF[5].trans,
+                 v_FcsKCS := #linearVelocityKCS,
+                 tf_Series := #seriesTF,
+                 joint_axisdirKCS := #jointAxisKCS,
+                 JointAxisDef := #RobotDef,
+                 JointVel := #JointVelocity,
+                 JacobianDot => #JDot);
+            
+              tf_final_acc(
+                 JointAcc := #JointAcceleration,
+                 JointVel := #JointVelocity,
+                 Jacobian := #J,
+                 JacobianDot := #JDot,
+                 res => #tcpAcceleration);
+            
+              #alphaKCS.x := #tcpAcceleration.theta_x;
+              #alphaKCS.y := #tcpAcceleration.theta_y;
+              #alphaKCS.z := #tcpAcceleration.theta_z;
+            
+              alphaKCS_to_ZYX_Acc(
+                 alphaKCS := #alphaKCS,
+                 omegaKCS := #omegaKCS,
+                 orientation := #angles,
+                 rates := #angleRates,
+                 gimbalLock => #gimbalLock,
+                 acc => #angleAcceleration);
+            
+              IF #gimbalLock THEN
+                 #StatusCode := #ERR_GIMBAL_LOCK;
+                 RETURN;
+              END_IF;
+            
+              #CartesianAcceleration[0] := #tcpAcceleration.x;
+              #CartesianAcceleration[1] := #tcpAcceleration.y;
+              #CartesianAcceleration[2] := #tcpAcceleration.z;
+              #CartesianAcceleration[3] := #angleAcceleration.A;
+              #CartesianAcceleration[4] := #angleAcceleration.B;
+              #CartesianAcceleration[5] := #angleAcceleration.C;
+            
+              FOR #i := 0 TO 5 DO
+                 IF NOT ik_number_valid(value := #CartesianPosition[#i])
+                    OR NOT ik_number_valid(value := #CartesianVelocity[#i])
+                       OR NOT ik_number_valid(value := #CartesianAcceleration[#i]) THEN #StatusCode := -1009; RETURN; END_IF;
+              END_FOR;
+        END_NETWORK
+    END_FUNCTION
+END_NAMESPACE

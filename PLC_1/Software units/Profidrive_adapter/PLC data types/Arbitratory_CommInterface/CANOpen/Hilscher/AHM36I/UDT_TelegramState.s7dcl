@@ -1,0 +1,10 @@
+﻿NAMESPACE Profidrive_adapter
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_TelegramState : STRUCT
+            bPreviousAck : Bool;
+            bFaultLatched : Bool;
+            dwProfileError : DWord;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

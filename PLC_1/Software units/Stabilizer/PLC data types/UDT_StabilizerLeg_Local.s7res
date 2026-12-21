@@ -1,0 +1,7 @@
+﻿MultiLingualTexts:
+  - id: MLC_4D4
+    en-US: '[NEW] diagnostic code (was wrongly written into the eStatus fields)'
+  - id: MLC_4k3
+    en-US: '[NEW]'
+  - id: MLC_m2
+    en-US: '[NEW]'

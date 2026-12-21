@@ -1,0 +1,5 @@
+﻿MultiLingualTexts:
+  - id: MLC_3LW
+    en-US: Must equal the TO reference speed
+  - id: MLC_32s
+    en-US: Use the complete PD_TEL3 structure

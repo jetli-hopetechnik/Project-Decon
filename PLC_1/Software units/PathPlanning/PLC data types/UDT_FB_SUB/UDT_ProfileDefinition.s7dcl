@@ -1,0 +1,13 @@
+﻿NAMESPACE PathPlanning
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_ProfileDefinition : STRUCT
+            PathVelocity : LReal;
+            PathAcceleration : LReal;
+            PathDeceleration : LReal;
+            OrientationVelocity : LReal;
+            OrientationAcceleration : LReal;
+            OrientationDeceleration : LReal;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

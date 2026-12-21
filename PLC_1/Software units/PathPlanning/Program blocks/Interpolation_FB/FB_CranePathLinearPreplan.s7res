@@ -1,0 +1,39 @@
+﻿MultiLingualTexts:
+  - id: MLC_49y
+    en-US: Keep TRUE until Done or Error; a positive edge starts a new preplan
+  - id: MLC_45K
+    en-US: rad for revolute joints, m for J4
+  - id: MLC_Tk
+    en-US: X,Y,Z,A,B,C; m and rad; ZYX orientation
+  - id: MLC_4k8
+    en-US: m/s; ignored when translation is zero
+  - id: MLC_3a6
+    en-US: m/s^2
+  - id: MLC_5Ae
+    en-US: m/s^2, positive magnitude
+  - id: MLC_XH
+    en-US: rad/s; ignored when rotation is zero
+  - id: MLC_4CC
+    en-US: rad/s^2
+  - id: MLC_52e
+    en-US: rad/s^2, positive magnitude
+  - id: MLC_4a5
+    en-US: Clamped to 4..200; one sample is checked per call
+  - id: MLC_4dN
+    en-US: <= 0.0 disables the guard
+  - id: MLC_3Vk
+    en-US: TRUE only after all validation and preplan samples pass
+  - id: MLC_4UC
+    en-US: TRUE when translation and orientation are both zero
+  - id: MLC_3Fw
+    en-US: 0 none, 1 command validation, 2 sampled preplanning
+  - id: MLC_3Uf
+    en-US: 0 idle, 10 capture/validate, 20 sample, 40 ready, 900 error
+  - id: MLC_4Ls
+    en-US: Frozen handoff used by FB_CranePathLinearCyclic.
+  - id: MLC_4ny
+    en-US: Initial joint state is valid after CommandCaptured becomes TRUE.
+  - id: MLC_sK
+    en-US: Retained across calls while state 20 checks one sample per PLC scan
+  - id: MLC_4yw
+    en-US: These Cartesian values are consumed only when ZeroMotion is TRUE.

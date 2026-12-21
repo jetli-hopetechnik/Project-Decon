@@ -1,0 +1,38 @@
+﻿NAMESPACE Kinematics
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "1.0"
+    }
+    FUNCTION "ik_model_valid" : Bool
+        VAR_INPUT
+            robotDef : Array[0..5] of UDT_AxisDef;
+        END_VAR
+        VAR_TEMP
+            "i" : Int;
+            n2 : LReal;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+              #ik_model_valid := FALSE;
+              FOR #i := 0 TO 5 DO
+                 IF (#robotDef[#i].JointType <> 0) AND (#robotDef[#i].JointType <> 1) AND (#robotDef[#i].JointType <> 2) THEN RETURN; END_IF;
+                 IF NOT ik_number_valid(value := #robotDef[#i].Link_offset.x)
+                    OR NOT ik_number_valid(value := #robotDef[#i].Link_offset.y)
+                       OR NOT ik_number_valid(value := #robotDef[#i].Link_offset.z)
+                       OR NOT ik_number_valid(value := #robotDef[#i].JointAxis_RelToParent.x)
+                       OR NOT ik_number_valid(value := #robotDef[#i].JointAxis_RelToParent.y)
+                       OR NOT ik_number_valid(value := #robotDef[#i].JointAxis_RelToParent.z) THEN RETURN; END_IF;
+                 IF #robotDef[#i].JointType <> 0 THEN
+                    #n2 := #robotDef[#i].JointAxis_RelToParent.x * #robotDef[#i].JointAxis_RelToParent.x
+                       + #robotDef[#i].JointAxis_RelToParent.y * #robotDef[#i].JointAxis_RelToParent.y
+                       + #robotDef[#i].JointAxis_RelToParent.z * #robotDef[#i].JointAxis_RelToParent.z;
+                    IF ABS(#n2 - 1.0) > 1.0E-10 THEN RETURN; END_IF;
+                 END_IF;
+              END_FOR;
+              #ik_model_valid := TRUE;
+        END_NETWORK
+    END_FUNCTION
+END_NAMESPACE

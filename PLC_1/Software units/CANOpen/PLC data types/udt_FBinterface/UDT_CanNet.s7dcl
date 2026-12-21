@@ -1,0 +1,29 @@
+﻿TYPE
+    { S7_UnitAccess := "Unpublished" }
+    UDT_CanNet : STRUCT
+        { S7_MLC := "MLC_33Q" }
+        NetOk : Bool;
+        { S7_MLC := "MLC_4Xg" }
+        BusOff : Bool;
+        { S7_MLC := "MLC_3Ng" }
+        StateValid : Bool;
+        { S7_MLC := "MLC_4nv" }
+        AllNodesNmtOk : Bool;
+        { S7_MLC := "MLC_567" }
+        AllRxUpdated : Bool;
+        { S7_MLC := "MLC_52T" }
+        ResetAck : Bool;
+        { S7_MLC := "MLC_gQ" }
+        CanCtrlState : USInt;
+        { S7_MLC := "MLC_3F8" }
+        LinkState : USInt;
+        { S7_MLC := "MLC_3bT" }
+        ReadCount : UDInt;
+        { S7_MLC := "MLC_v3" }
+        NodeState : Array[0..127] of USInt;
+        { S7_MLC := "MLC_rP" }
+        ResetReq : Array[0..127] of Bool;
+        { S7_MLC := "MLC_3CP" }
+        SlotOwner : Array[0..15] of USInt;
+    END_STRUCT;
+END_TYPE

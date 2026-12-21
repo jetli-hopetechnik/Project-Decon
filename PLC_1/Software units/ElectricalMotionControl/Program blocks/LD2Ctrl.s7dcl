@@ -1,0 +1,26 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Unpublished";
+    S7_Version := "0.1"
+}
+ORGANIZATION_BLOCK "LD2Ctrl"
+    { S7_Language := "SCL" }
+    NETWORK
+        "FB_MotorCtrlLD2_DB"(tyLDInput := "DB_LD2Ctrl".tylocalHorizontalMtr1.Input,
+                             tyLDOutput => "DB_LD2Ctrl".tylocalHorizontalMtr1.Output);
+        
+        "FB_MotorCtrlLD2_DB_1"(tyLDInput := "DB_LD2Ctrl".tylocalHorizontalMtr2.Input,
+                               tyLDOutput => "DB_LD2Ctrl".tylocalHorizontalMtr2.Output);
+        
+        "FB_MotorCtrlLD2_DB_2"(tyLDInput := "DB_LD2Ctrl".tylocalHorizontalMtr3.Input,
+                               tyLDOutput => "DB_LD2Ctrl".tylocalHorizontalMtr3.Output);
+        
+        "FB_MotorCtrlLD2_DB_3"(tyLDInput := "DB_LD2Ctrl".tylocalHorizontalMtr4.Input,
+                               tyLDOutput => "DB_LD2Ctrl".tylocalHorizontalMtr4.Output);
+        
+        "FB_MotorCtrlLD2_DB_4"(tyLDInput := "DB_LD2Ctrl".tylocalHorizontalMtr5.Input,
+                               tyLDOutput => "DB_LD2Ctrl".tylocalHorizontalMtr5.Output);
+        
+    END_NETWORK
+END_ORGANIZATION_BLOCK

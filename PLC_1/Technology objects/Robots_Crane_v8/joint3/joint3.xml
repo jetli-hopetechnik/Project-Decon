@@ -1,0 +1,527 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Document>
+  <Engineering version="V21" />
+  <SW.TechnologicalObjects.TechnologicalInstanceDB ID="0">
+    <AttributeList>
+      <InstanceOfName>TO_PositioningAxis</InstanceOfName>
+      <Interface>
+        <Sections xmlns="http://www.siemens.com/automation/Openness/SW/Interface/v5">
+          <Section Name="Base">
+            <Sections Datatype="TO_SpeedAxis" Version="8.0">
+              <Section Name="Base">
+                <Sections Datatype="TO_Axis" Version="8.0">
+                  <Section Name="Base">
+                    <Sections Datatype="TO_Object" Version="8.0">
+                      <Section Name="Input" />
+                      <Section Name="Output" />
+                      <Section Name="InOut" />
+                      <Section Name="Static" />
+                    </Sections>
+                  </Section>
+                  <Section Name="Input" />
+                  <Section Name="Output" />
+                  <Section Name="InOut" />
+                  <Section Name="Static" />
+                </Sections>
+              </Section>
+              <Section Name="Input" />
+              <Section Name="Output" />
+              <Section Name="InOut" />
+              <Section Name="Static">
+                <Member Name="Actor" Datatype="TO_Struct_Actor" Version="8.0">
+                  <Sections>
+                    <Section Name="None">
+                      <Member Name="Interface" Datatype="TO_Struct_ActorInterface" Version="8.0">
+                        <Sections>
+                          <Section Name="None">
+                            <Member Name="AddressIn" Datatype="VREF" Version="1.0">
+                              <Sections>
+                                <Section Name="None">
+                                  <Member Name="RID" Datatype="DWord">
+                                    <StartValue>16#208070c</StartValue>
+                                  </Member>
+                                  <Member Name="AREA" Datatype="Byte">
+                                    <StartValue>16#8b</StartValue>
+                                  </Member>
+                                  <Member Name="DB_NUMBER" Datatype="UInt">
+                                    <StartValue>7</StartValue>
+                                  </Member>
+                                  <Member Name="OFFSET" Datatype="UDInt">
+                                    <StartValue>2432</StartValue>
+                                  </Member>
+                                </Section>
+                              </Sections>
+                            </Member>
+                            <Member Name="AddressOut" Datatype="VREF" Version="1.0">
+                              <Sections>
+                                <Section Name="None">
+                                  <Member Name="RID" Datatype="DWord">
+                                    <StartValue>16#208070d</StartValue>
+                                  </Member>
+                                  <Member Name="AREA" Datatype="Byte">
+                                    <StartValue>16#8b</StartValue>
+                                  </Member>
+                                  <Member Name="DB_NUMBER" Datatype="UInt">
+                                    <StartValue>7</StartValue>
+                                  </Member>
+                                  <Member Name="OFFSET" Datatype="UDInt">
+                                    <StartValue>2912</StartValue>
+                                  </Member>
+                                </Section>
+                              </Sections>
+                            </Member>
+                          </Section>
+                        </Sections>
+                      </Member>
+                    </Section>
+                  </Sections>
+                </Member>
+                <Member Name="DynamicLimits" Datatype="TO_Struct_DynamicLimits" Version="8.0">
+                  <Sections>
+                    <Section Name="None">
+                      <Member Name="MaxVelocity" Datatype="LReal">
+                        <StartValue>314.1592654</StartValue>
+                      </Member>
+                      <Member Name="Velocity" Datatype="LReal">
+                        <StartValue>17453292522.2222</StartValue>
+                      </Member>
+                      <Member Name="MaxAcceleration" Datatype="LReal">
+                        <StartValue>6283.185308</StartValue>
+                      </Member>
+                      <Member Name="MaxDeceleration" Datatype="LReal">
+                        <StartValue>6283.185308</StartValue>
+                      </Member>
+                      <Member Name="MaxJerk" Datatype="LReal">
+                        <StartValue>125663.70616</StartValue>
+                      </Member>
+                    </Section>
+                  </Sections>
+                </Member>
+                <Member Name="DynamicDefaults" Datatype="TO_Struct_DynamicDefaults" Version="8.0">
+                  <Sections>
+                    <Section Name="None">
+                      <Member Name="Velocity" Datatype="LReal">
+                        <StartValue>62.83185308</StartValue>
+                      </Member>
+                      <Member Name="Acceleration" Datatype="LReal">
+                        <StartValue>1256.6370616</StartValue>
+                      </Member>
+                      <Member Name="Deceleration" Datatype="LReal">
+                        <StartValue>1256.6370616</StartValue>
+                      </Member>
+                      <Member Name="Jerk" Datatype="LReal">
+                        <StartValue>25132.741232</StartValue>
+                      </Member>
+                      <Member Name="EmergencyDeceleration" Datatype="LReal">
+                        <StartValue>6283.185308</StartValue>
+                      </Member>
+                    </Section>
+                  </Sections>
+                </Member>
+              </Section>
+            </Sections>
+          </Section>
+          <Section Name="Input" />
+          <Section Name="Output" />
+          <Section Name="InOut" />
+          <Section Name="Static">
+            <Member Name="Position" Datatype="LReal">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="ActualPosition" Datatype="LReal">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="ActualVelocity" Datatype="LReal">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="ActualAcceleration" Datatype="LReal">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="OperativeSensor" Datatype="UDInt">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="ModuloCycle" Datatype="DInt">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="ActualModuloCycle" Datatype="DInt">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="Clamping" Datatype="TO_Struct_Clamping" Version="8.0">
+              <AttributeList>
+                <BooleanAttribute Name="SetPoint" SystemDefined="true">true</BooleanAttribute>
+              </AttributeList>
+              <Sections>
+                <Section Name="None">
+                  <Member Name="FollowingErrorDeviation" Datatype="LReal">
+                    <StartValue>6.283185308</StartValue>
+                  </Member>
+                  <Member Name="PositionTolerance" Datatype="LReal">
+                    <StartValue>6.283185308</StartValue>
+                  </Member>
+                </Section>
+              </Sections>
+            </Member>
+            <Member Name="Sensor" Datatype="Array[1..4] of TO_Struct_Sensor" Version="8.0">
+              <AttributeList>
+                <BooleanAttribute Name="SetPoint" SystemDefined="true">true</BooleanAttribute>
+              </AttributeList>
+              <Sections>
+                <Section Name="None">
+                  <Member Name="Type" Datatype="DInt">
+                    <Subelement Path="1">
+                      <StartValue>2</StartValue>
+                    </Subelement>
+                  </Member>
+                  <Member Name="Interface" Datatype="TO_Struct_SensorInterface" Version="8.0">
+                    <Sections>
+                      <Section Name="None">
+                        <Member Name="AddressIn" Datatype="VREF" Version="1.0">
+                          <Sections>
+                            <Section Name="None">
+                              <Member Name="RID" Datatype="DWord">
+                                <Subelement Path="1">
+                                  <StartValue>16#2080710</StartValue>
+                                </Subelement>
+                              </Member>
+                              <Member Name="AREA" Datatype="Byte">
+                                <Subelement Path="1">
+                                  <StartValue>16#81</StartValue>
+                                </Subelement>
+                              </Member>
+                              <Member Name="OFFSET" Datatype="UDInt">
+                                <Subelement Path="1">
+                                  <StartValue>576</StartValue>
+                                </Subelement>
+                              </Member>
+                            </Section>
+                          </Sections>
+                        </Member>
+                        <Member Name="AddressOut" Datatype="VREF" Version="1.0">
+                          <Sections>
+                            <Section Name="None">
+                              <Member Name="RID" Datatype="DWord">
+                                <Subelement Path="1">
+                                  <StartValue>16#2080711</StartValue>
+                                </Subelement>
+                              </Member>
+                              <Member Name="AREA" Datatype="Byte">
+                                <Subelement Path="1">
+                                  <StartValue>16#82</StartValue>
+                                </Subelement>
+                              </Member>
+                              <Member Name="OFFSET" Datatype="UDInt">
+                                <Subelement Path="1">
+                                  <StartValue>320</StartValue>
+                                </Subelement>
+                              </Member>
+                            </Section>
+                          </Sections>
+                        </Member>
+                      </Section>
+                    </Sections>
+                  </Member>
+                  <Member Name="Parameter" Datatype="TO_Struct_SensorParameter" Version="8.0">
+                    <Sections>
+                      <Section Name="None">
+                        <Member Name="Resolution" Datatype="LReal">
+                          <Subelement Path="1">
+                            <StartValue>1.74532925222222E-05</StartValue>
+                          </Subelement>
+                          <Subelement Path="2">
+                            <StartValue>1.74532925222222E-05</StartValue>
+                          </Subelement>
+                          <Subelement Path="3">
+                            <StartValue>1.74532925222222E-05</StartValue>
+                          </Subelement>
+                          <Subelement Path="4">
+                            <StartValue>1.74532925222222E-05</StartValue>
+                          </Subelement>
+                        </Member>
+                        <Member Name="StepsPerRevolution" Datatype="UDInt">
+                          <Subelement Path="1">
+                            <StartValue>1</StartValue>
+                          </Subelement>
+                        </Member>
+                        <Member Name="FineResolutionXist1" Datatype="UDInt">
+                          <Subelement Path="1">
+                            <StartValue>0</StartValue>
+                          </Subelement>
+                        </Member>
+                        <Member Name="FineResolutionXist2" Datatype="UDInt">
+                          <Subelement Path="1">
+                            <StartValue>0</StartValue>
+                          </Subelement>
+                        </Member>
+                        <Member Name="DeterminableRevolutions" Datatype="UDInt">
+                          <Subelement Path="1">
+                            <StartValue>8192</StartValue>
+                          </Subelement>
+                        </Member>
+                        <Member Name="DistancePerRevolution" Datatype="LReal">
+                          <Subelement Path="1">
+                            <StartValue>1.74532925222222</StartValue>
+                          </Subelement>
+                          <Subelement Path="2">
+                            <StartValue>1.74532925222222</StartValue>
+                          </Subelement>
+                          <Subelement Path="3">
+                            <StartValue>1.74532925222222</StartValue>
+                          </Subelement>
+                          <Subelement Path="4">
+                            <StartValue>1.74532925222222</StartValue>
+                          </Subelement>
+                        </Member>
+                      </Section>
+                    </Sections>
+                  </Member>
+                </Section>
+              </Sections>
+            </Member>
+            <Member Name="Extrapolation" Datatype="TO_Struct_Extrapolation" Version="8.0">
+              <AttributeList>
+                <BooleanAttribute Name="SetPoint" SystemDefined="true">true</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="Mechanics" Datatype="TO_Struct_Mechanics" Version="8.0">
+              <AttributeList>
+                <BooleanAttribute Name="SetPoint" SystemDefined="true">true</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="Properties" Datatype="TO_Struct_Properties" Version="8.0">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="SetPoint" SystemDefined="true">true</BooleanAttribute>
+              </AttributeList>
+              <Sections>
+                <Section Name="None">
+                  <Member Name="MotionType" Datatype="DInt">
+                    <StartValue>1</StartValue>
+                  </Member>
+                </Section>
+              </Sections>
+            </Member>
+            <Member Name="Modulo" Datatype="TO_Struct_Modulo" Version="8.0">
+              <AttributeList>
+                <BooleanAttribute Name="SetPoint" SystemDefined="true">true</BooleanAttribute>
+              </AttributeList>
+              <Sections>
+                <Section Name="None">
+                  <Member Name="Length" Datatype="LReal">
+                    <StartValue>6.283185308</StartValue>
+                  </Member>
+                </Section>
+              </Sections>
+            </Member>
+            <Member Name="PositionLimits_SW" Datatype="TO_Struct_PositionLimitsSW" Version="8.0">
+              <AttributeList>
+                <BooleanAttribute Name="SetPoint" SystemDefined="true">true</BooleanAttribute>
+              </AttributeList>
+              <Sections>
+                <Section Name="None">
+                  <Member Name="MinPosition" Datatype="LReal">
+                    <StartValue>-17453292522.2222</StartValue>
+                  </Member>
+                  <Member Name="MaxPosition" Datatype="LReal">
+                    <StartValue>17453292522.2222</StartValue>
+                  </Member>
+                </Section>
+              </Sections>
+            </Member>
+            <Member Name="PositionLimits_HW" Datatype="TO_Struct_PositionLimitsHW" Version="8.0">
+              <AttributeList>
+                <BooleanAttribute Name="SetPoint" SystemDefined="true">true</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="Homing" Datatype="TO_Struct_Homing" Version="8.0">
+              <AttributeList>
+                <BooleanAttribute Name="SetPoint" SystemDefined="true">true</BooleanAttribute>
+              </AttributeList>
+              <Sections>
+                <Section Name="None">
+                  <Member Name="ApproachVelocity" Datatype="LReal">
+                    <StartValue>62.83185308</StartValue>
+                  </Member>
+                  <Member Name="ReferencingVelocity" Datatype="LReal">
+                    <StartValue>15.70796327</StartValue>
+                  </Member>
+                </Section>
+              </Sections>
+            </Member>
+            <Member Name="PositionControl" Datatype="TO_Struct_PositionControl" Version="8.0">
+              <AttributeList>
+                <BooleanAttribute Name="SetPoint" SystemDefined="true">true</BooleanAttribute>
+              </AttributeList>
+              <Sections>
+                <Section Name="None">
+                  <Member Name="ControlDifferenceQuantization" Datatype="TO_Struct_PositionDifferenceQuantification" Version="8.0">
+                    <Sections>
+                      <Section Name="None">
+                        <Member Name="Value" Datatype="LReal">
+                          <StartValue>1.74532925222222E-05</StartValue>
+                        </Member>
+                      </Section>
+                    </Sections>
+                  </Member>
+                </Section>
+              </Sections>
+            </Member>
+            <Member Name="TorquePreControl" Datatype="TO_Struct_TorquePreControl" Version="8.0">
+              <AttributeList>
+                <BooleanAttribute Name="SetPoint" SystemDefined="true">true</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="SetpointFilter" Datatype="TO_Struct_SetpointFilter" Version="8.0">
+              <AttributeList>
+                <BooleanAttribute Name="SetPoint" SystemDefined="true">true</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="DynamicAxisModel" Datatype="TO_Struct_DynamicAxisModel" Version="8.0">
+              <AttributeList>
+                <BooleanAttribute Name="SetPoint" SystemDefined="true">true</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="FollowingError" Datatype="TO_Struct_FollowingError" Version="8.0">
+              <AttributeList>
+                <BooleanAttribute Name="SetPoint" SystemDefined="true">true</BooleanAttribute>
+              </AttributeList>
+              <Sections>
+                <Section Name="None">
+                  <Member Name="MinValue" Datatype="LReal">
+                    <StartValue>6.283185308</StartValue>
+                  </Member>
+                  <Member Name="MaxValue" Datatype="LReal">
+                    <StartValue>62.83185308</StartValue>
+                  </Member>
+                  <Member Name="MinVelocity" Datatype="LReal">
+                    <StartValue>6.283185308</StartValue>
+                  </Member>
+                </Section>
+              </Sections>
+            </Member>
+            <Member Name="CrossPlcSynchronousOperation" Datatype="TO_Struct_CrossPlcSynchronousOperation" Version="8.0">
+              <AttributeList>
+                <BooleanAttribute Name="SetPoint" SystemDefined="true">true</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="PositioningMonitoring" Datatype="TO_Struct_PositioningMonitoring" Version="8.0">
+              <AttributeList>
+                <BooleanAttribute Name="SetPoint" SystemDefined="true">true</BooleanAttribute>
+              </AttributeList>
+              <Sections>
+                <Section Name="None">
+                  <Member Name="Window" Datatype="LReal">
+                    <StartValue>6.283185308</StartValue>
+                  </Member>
+                </Section>
+              </Sections>
+            </Member>
+            <Member Name="StandstillSignal" Datatype="TO_Struct_StandstillSignal" Version="8.0">
+              <AttributeList>
+                <BooleanAttribute Name="SetPoint" SystemDefined="true">true</BooleanAttribute>
+              </AttributeList>
+              <Sections>
+                <Section Name="None">
+                  <Member Name="VelocityThreshold" Datatype="LReal">
+                    <StartValue>3.141592654</StartValue>
+                  </Member>
+                </Section>
+              </Sections>
+            </Member>
+            <Member Name="StatusPositioning" Datatype="TO_Struct_StatusPositioning" Version="8.0">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="SetPoint" SystemDefined="true">true</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="StatusServo" Datatype="TO_Struct_StatusServo" Version="8.0">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="SetPoint" SystemDefined="true">true</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="StatusProvidedLeadingValue" Datatype="TO_Struct_StatusProvidedLeadingValue" Version="8.0">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="SetPoint" SystemDefined="true">true</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="StatusSensor" Datatype="Array[1..4] of TO_Struct_StatusSensor" Version="8.0">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="SetPoint" SystemDefined="true">true</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="StatusExtrapolation" Datatype="TO_Struct_StatusExtrapolation" Version="8.0">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="SetPoint" SystemDefined="true">true</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="StatusKinematicsMotion" Datatype="TO_Struct_StatusKinematicsMotion" Version="8.0">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="SetPoint" SystemDefined="true">true</BooleanAttribute>
+              </AttributeList>
+            </Member>
+          </Section>
+        </Sections>
+      </Interface>
+      <Name>joint3</Name>
+      <Namespace />
+      <Number>17</Number>
+      <OfSystemLibElement>TO_PositioningAxis</OfSystemLibElement>
+      <OfSystemLibVersion>8.0</OfSystemLibVersion>
+      <ParameterData>
+        <Parameters xmlns="http://www.siemens.com/automation/Openness/SW/Parameters/v1">
+          <Parameter Name="_Properties.MotionType" Value="1" />
+          <Parameter Name="_Units.LengthUnit" Value="1004" />
+          <Parameter Name="_Units.VelocityUnit" Value="1086" />
+          <Parameter Name="_Actor.Interface.Telegram" Value="3" />
+          <Parameter Name="_Sensor[1].Interface.Telegram" Value="83" />
+          <Parameter Name="_Sensor[1].DataAdaptionOffline" Value="True" />
+          <AdditionalData xmlns="http://www.siemens.com/automation/Openness/SW/Motion/Axis/v2">
+            <Connection Interface="Actor" PathToDBMember="Crane_JointDefinition.Joint_Drive_3.Actor" />
+            <Connection Interface="Sensor[1]" InputAddress="576" OutputAddress="320" SensorIndexInActorTelegram="1" />
+          </AdditionalData>
+        </Parameters>
+      </ParameterData>
+      <ProgrammingLanguage>Motion_DB</ProgrammingLanguage>
+    </AttributeList>
+    <ObjectList>
+      <MultilingualText ID="1" CompositionName="Comment">
+        <ObjectList>
+          <MultilingualTextItem ID="2" CompositionName="Items">
+            <AttributeList>
+              <Culture>en-US</Culture>
+              <Text />
+            </AttributeList>
+          </MultilingualTextItem>
+        </ObjectList>
+      </MultilingualText>
+      <MultilingualText ID="3" CompositionName="Title">
+        <ObjectList>
+          <MultilingualTextItem ID="4" CompositionName="Items">
+            <AttributeList>
+              <Culture>en-US</Culture>
+              <Text />
+            </AttributeList>
+          </MultilingualTextItem>
+        </ObjectList>
+      </MultilingualText>
+    </ObjectList>
+  </SW.TechnologicalObjects.TechnologicalInstanceDB>
+</Document>

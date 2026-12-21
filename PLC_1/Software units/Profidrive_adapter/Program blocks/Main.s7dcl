@@ -1,0 +1,205 @@
+﻿NAMESPACE Profidrive_adapter
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Unpublished";
+        S7_Version := "0.1"
+    }
+    ORGANIZATION_BLOCK "Main"
+        { S7_Language := "SCL" }
+        NETWORK
+            (* EncRecv_TPDO1_DB(HardwareIO := 0,
+                             Position => _udint_out_,
+                             PositionRaw => _udint_out_,
+                             ReadOK => _bool_out_,
+                             ReadStatus => _int_out_);
+            *)
+            
+            
+            
+            (*
+            EncRecv_TPDO1_DB(HardwareIO := _."nt100repns~Enc1_TPDO1");
+            EncRecv_TPDO2_DB(HardwareIO := _."nt100repns~Enc1_TPDO2");
+            EncRecv_TPDO3_DB(HardwareIO := _."nt100repns~Enc1_TPDO3");
+            EncRecv_TPDO4_DB(HardwareIO := _."nt100repns~Enc1_TPDO4");
+            *)
+            Hilscher_Status_DB(a_HardwareIO := AdapterDefinition.Hilscher.SystemParamStatus.HWIO_GatewayStatus,
+                               a_bReadOK => AdapterDefinition.Hilscher.SystemParamStatus.a_bReadOK,
+                               a_iReadStatus => AdapterDefinition.Hilscher.SystemParamStatus.a_iReadStatus,
+                               ty_GWstatus => AdapterDefinition.Hilscher.GWOuptutState);
+            
+            SickAH36I_TPDO_DB(a_HardwareIO := AdapterDefinition.Enc1_CANOpen_AHM36.PN_HWIO.HWIO_TPDO,
+                              a_bReadOK => AdapterDefinition.Enc1_CANOpen_AHM36.PN_HWIO.a_bReadOK,
+                              a_iReadStatus => AdapterDefinition.Enc1_CANOpen_AHM36.PN_HWIO.a_iReadStatus,
+                              TPDO => AdapterDefinition.Enc1_CANOpen_AHM36.TPDO);
+            
+            
+            (* FB_ModuloEncoderToGeneric_DB(liRawAbsoluteCounts := _.AdapterDefinition.Enc1_CANOpen_AHM36.TPDO.Position,
+                                         lrRawVelocity := _.AdapterDefinition.Enc1_CANOpen_AHM36.TPDO.SpeedValue32,
+                                         lrVelocityScale := LREAL#1.0,
+                                         udiAlarms := _.AdapterDefinition.Enc1_CANOpen_AHM36.TPDO.Alarms,
+                                         udiWarnings := _.AdapterDefinition.Enc1_CANOpen_AHM36.TPDO.Warning,
+                                         bCommOK := false,
+                                         bAcceptPositionSample := TRUE,
+                                         bVelocityProvided := FALSE,
+                                         liMeasuringRange := (2**26),
+                                         liMaxDeltaCounts := 0,
+                                         tSampleAge := T#0ms,
+                                         bRebaseTracking := FALSE,
+                                         Enc_Status => _.AdapterDefinition.Enc1_CANOpen_AHM36.Status,
+                                         udiTrackingDiagnostic => _udint_out_); *)
+            //Gateway system runtime input
+            //bPNDataValid
+            
+            //gw config 
+            //ExpectedNodes
+            
+            //Encoder config
+            //liMeasuringRange
+            //bUseVelocity
+            //#MaxDeltaCounts
+            //#RequiredFeedbackAge
+            //#ReferenceVelocityCountsPerSec
+            //#Xist1Shift
+            //#Xist2Shift
+            
+            //encoder runtime  output command
+            //#bResetTelegramState
+            //#bRebaseEncoder (what rebase encoder mean)
+            
+            //encoder runtime input state
+            //#bEncoderCommOK
+            ////#bRequiredPDOsFresh (why must true is an option ?)
+            
+            
+            //Diagnostic output
+            //#EncoderTrackingDiagnostic
+            
+            
+            //Protocol status data
+            ////#EncoderInterfaceStatus (ZSW2 but is should stay 0 as default ?)
+            //Protocol telgram
+            //#Telegram83 
+            
+            AdapterDefinition.Hilscher.GWDiagStatus.DiagStatus := GET_DIAG(
+                MODE := UINT#1,
+                LADDR := _."nt100repns~Head",
+                CNT_DIAG => AdapterDefinition.Hilscher.GWDiagStatus.DiagCount,
+                DIAG := AdapterDefinition.Hilscher.GWDiagStatus.HeadDiag
+            );
+            
+            AdapterDefinition.Hilscher.GWDiagStatus.DiagValid := (AdapterDefinition.Hilscher.GWDiagStatus.DiagStatus = 0);
+                
+            
+            // TRUE when the diagnostic read succeeds
+            // and the gateway head reports GOOD.
+            AdapterDefinition.Hilscher.GWDiagStatus.PN_CommOK := FALSE;
+            
+            IF AdapterDefinition.Hilscher.GWDiagStatus.DiagValid THEN
+                AdapterDefinition.Hilscher.GWDiagStatus.PN_CommOK :=
+                AdapterDefinition.Hilscher.GWDiagStatus.HeadDiag.IOState.%X0;
+            END_IF;
+            
+            AdapterDefinition.Hilscher.GWDiagStatus.ScanStatus := RT_INFO(
+                                             MODE := UINT#25,
+                                             OB := 0,
+                                             INFO := AdapterDefinition.Hilscher.GWDiagStatus.ScanTime
+            );
+            
+            //prepare runtime input
+            //pdo fresh still not know how to implement 
+            AdapterDefinition.Enc1_CANOpen_AHM36.RuntimeInput.bRequiredPDOsFresh := TRUE;
+            AdapterDefinition.Enc1_CANOpen_AHM36.RuntimeInput.zswEncoderInterfaceStatus.ControlRequested := TRUE; //always true as crane may swing without vfd enabled (unlike brake system).
+            //liMaxDeltaCounts is based on runtime scan 
+            AdapterDefinition.Enc1_CANOpen_AHM36.RuntimeInput.liMaxDeltaCounts := AdapterDefinition.Enc1_CANOpen_AHM36.Config.lrMaximumVelocityCountsPerSec *
+            LINT_TO_LREAL(
+                          LTIME_TO_LINT(
+                                        AdapterDefinition.Hilscher.GWDiagStatus.ScanTime
+                          )
+            ) / 1000000.0;
+            //End of MaxDeltaCounts
+            //turn on wG1_STW depend on sensor functionality 
+            
+            AdapterDefinition.Enc1_CANOpen_AHM36.RuntimeInput.wG1_STW := 16#2000; //on absolute function (used for absolute or Home or parking) 
+            AdapterDefinition.Enc1_CANOpen_AHM36.RuntimeInput.bRebaseEncoder := FALSE;
+            IF AdapterDefinition.Enc1_CANOpen_AHM36.RuntimeInput.bResetTelegramState
+                AND   AdapterDefinition.Enc1_CANOpen_AHM36.TelegramState.bFaultLatched
+            THEN
+                AdapterDefinition.Enc1_CANOpen_AHM36.RuntimeInput.wG1_STW := AdapterDefinition.Enc1_CANOpen_AHM36.RuntimeInput.wG1_STW OR 16#8000;
+                AdapterDefinition.Enc1_CANOpen_AHM36.RuntimeInput.bRebaseEncoder := TRUE;
+            END_IF;
+            AdapterDefinition.Enc1_CANOpen_AHM36.RuntimeInput.bControlWordValid := AdapterDefinition.Enc1_CANOpen_AHM36.RuntimeInput.wG1_STW <> 0;
+            
+            
+            AdapterDefinition.Enc1_CANOpen_AHM36.RuntimeInput.bEncoderCommOK := AdapterDefinition.Hilscher.GWDiagStatus.PN_CommOK
+            AND Hilscher_Status_DB.a_bReadOK[0]
+            AND Hilscher_Status_DB.a_bReadOK[1]
+            AND SickAH36I_TPDO_DB.a_bReadOK[0]
+            AND SickAH36I_TPDO_DB.a_bReadOK[1]
+            AND ((NOT AdapterDefinition.Enc1_CANOpen_AHM36.Config.bUseVelocity) OR SickAH36I_TPDO_DB.a_bReadOK[2])
+            AND (Hilscher_Status_DB.ty_GWstatus.Comm_State = UDINT#4)
+            AND (Hilscher_Status_DB.ty_GWstatus.Comm_Error = UDINT#0)
+            AND (Hilscher_Status_DB.ty_GWstatus.Slave_State = UDINT#1 OR Hilscher_Status_DB.ty_GWstatus.Slave_State = UDINT#2)
+            AND (Hilscher_Status_DB.ty_GWstatus.Active_Slave = AdapterDefinition.Hilscher.Config.udiExpectedNodes)
+            AND AdapterDefinition.Enc1_CANOpen_AHM36.RuntimeInput.bRequiredPDOsFresh;
+            
+            
+            
+            FB_ModuloEncoderToGeneric_DB(
+                                         liRawAbsoluteCounts := UDINT_TO_LINT(AdapterDefinition.Enc1_CANOpen_AHM36.TPDO.Position),
+                                         lrRawVelocity := DINT_TO_LREAL(AdapterDefinition.Enc1_CANOpen_AHM36.TPDO.SpeedValue32),
+                                         lrVelocityScale := AdapterDefinition.Enc1_CANOpen_AHM36.Config.lrVelocityNumeratorScale/AdapterDefinition.Enc1_CANOpen_AHM36.Config.lrVelocityDenominatorScale, //rpm to rps
+                                         udiAlarms := UINT_TO_UDINT(AdapterDefinition.Enc1_CANOpen_AHM36.TPDO.Alarms),
+                                         udiWarnings := UINT_TO_UDINT(AdapterDefinition.Enc1_CANOpen_AHM36.TPDO.Warning),
+                                         bCommOK := AdapterDefinition.Enc1_CANOpen_AHM36.RuntimeInput.bEncoderCommOK,
+                                         bAcceptPositionSample := TRUE,
+                                         bVelocityProvided := AdapterDefinition.Enc1_CANOpen_AHM36.Config.bUseVelocity,
+                                         liMeasuringRange := AdapterDefinition.Enc1_CANOpen_AHM36.Config.liMeasuringRange,
+                                         liMaxDeltaCounts :=  AdapterDefinition.Enc1_CANOpen_AHM36.RuntimeInput.liMaxDeltaCounts,
+                                         tSampleAge := AdapterDefinition.Enc1_CANOpen_AHM36.RuntimeInput.tSampleAge,
+                                         bRebaseTracking := AdapterDefinition.Enc1_CANOpen_AHM36.RuntimeInput.bRebaseEncoder, //runtime cmd
+                                         Enc_Status => AdapterDefinition.Enc1_CANOpen_AHM36.Status,
+                                         udiTrackingDiagnostic => AdapterDefinition.Enc1_CANOpen_AHM36.RuntimeOutput.EncoderTrackingDiagnostic
+            );
+            
+            
+            
+            _.Profidrive_PosEncStatus(
+                                      Encoder := AdapterDefinition.Enc1_CANOpen_AHM36.Status,
+                                      EncoderInterfaceStatus := AdapterDefinition.Enc1_CANOpen_AHM36.RuntimeInput.zswEncoderInterfaceStatus,
+                                      
+                                      wG1_STW := AdapterDefinition.Enc1_CANOpen_AHM36.RuntimeInput.wG1_STW,
+                                      bControlWordValid := AdapterDefinition.Enc1_CANOpen_AHM36.RuntimeInput.bControlWordValid,
+                                      
+                                      lrReferenceVelocityCountsPerSec := AdapterDefinition.Enc1_CANOpen_AHM36.Config.lrReferenceVelocityCountsPerSec,
+                                      usXist1Shift := AdapterDefinition.Enc1_CANOpen_AHM36.Config.usiXist1Shift, //6 for 26 bits
+                                      usXist2Shift := AdapterDefinition.Enc1_CANOpen_AHM36.Config.usiXist2Shift, //6 for 26 bits
+                                      liAbsoluteMeasuringRange := AdapterDefinition.Enc1_CANOpen_AHM36.Config.liMeasuringRange,
+                                      
+                                      tMaxSampleAge := AdapterDefinition.Enc1_CANOpen_AHM36.Config.tMaxSampleAge, //should be longer than the 
+                                      bUseVelocity := AdapterDefinition.Enc1_CANOpen_AHM36.Config.bUseVelocity,
+                                      bResetLocalState := AdapterDefinition.Enc1_CANOpen_AHM36.RuntimeInput.bResetTelegramState,
+                                      
+                                      bFeedbackUsable => AdapterDefinition.Enc1_CANOpen_AHM36.RuntimeOutput.bFeedbackUsable,
+                                      bPositionUsable => AdapterDefinition.Enc1_CANOpen_AHM36.RuntimeOutput.bPositionUsable,
+                                      bVelocityUsable => AdapterDefinition.Enc1_CANOpen_AHM36.RuntimeOutput.bVelocityUsable,
+                                      udiSourceFaultCode => AdapterDefinition.Enc1_CANOpen_AHM36.RuntimeOutput.udiSourceFaultCode,
+                                      udiMapperDiagnostic => AdapterDefinition.Enc1_CANOpen_AHM36.RuntimeOutput.udiMapperDiagnostic,
+                                      
+                                      State := AdapterDefinition.Enc1_CANOpen_AHM36.TelegramState,
+                                      Telegram83 := _.Crane_JointDefinition.Joint_Enc_1.Input
+            );
+            
+            //
+            //for sending command only 
+            //
+            
+            SickAH36I_RPDO_DB(a_HardwareIO := AdapterDefinition.Enc1_CANOpen_AHM36.PN_HWIO.HWIO_RPDO,
+                              RPDO := AdapterDefinition.Enc1_CANOpen_AHM36.RPDO,
+                              a_bWriteOK => AdapterDefinition.Enc1_CANOpen_AHM36.PN_HWIO.a_bWriteOK,
+                              a_iWriteStatus => AdapterDefinition.Enc1_CANOpen_AHM36.PN_HWIO.a_iWriteStatus);
+            
+            
+        END_NETWORK
+    END_ORGANIZATION_BLOCK
+END_NAMESPACE

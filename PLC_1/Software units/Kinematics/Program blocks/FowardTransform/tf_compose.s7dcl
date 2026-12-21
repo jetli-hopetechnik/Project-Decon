@@ -1,0 +1,42 @@
+﻿NAMESPACE Kinematics
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "0.1"
+    }
+    FUNCTION "tf_compose" : Void
+        VAR_INPUT
+            parent : UDT_Transform;
+            child : UDT_Transform;
+        END_VAR
+        VAR_OUTPUT
+            res : UDT_Transform;
+        END_VAR
+        VAR_TEMP
+            temp_rot : UDT_Quaternion;
+            rotated_trans : UDT_Vec3;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+              q_multiply(self:=#parent.rot,
+                 others:=#child.rot,
+                 res=>#temp_rot);
+            
+              q_normalize(self:=#temp_rot,
+                 res=>#res.rot);
+            
+              q_rotateV3(
+                 vector := #child.trans,
+                 rot := #parent.rot,
+                 res => #rotated_trans
+                 );
+            
+              // Combine translations
+              #res.trans.x := #parent.trans.x + #rotated_trans.x;
+              #res.trans.y := #parent.trans.y + #rotated_trans.y;
+              #res.trans.z := #parent.trans.z + #rotated_trans.z;
+        END_NETWORK
+    END_FUNCTION
+END_NAMESPACE

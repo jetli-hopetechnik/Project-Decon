@@ -1,0 +1,11 @@
+﻿TYPE
+    { S7_UnitAccess := "Unpublished" }
+    UDT_StabilizerLeg_Out : STRUCT
+        bRotationExt : Bool;
+        bRotationRet : Bool;
+        bHorizontalExt : Bool;
+        bHorizontalRet : Bool;
+        bVerticalExt : Bool;
+        bVerticalRet : Bool;
+    END_STRUCT;
+END_TYPE

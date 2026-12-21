@@ -1,0 +1,35 @@
+﻿NAMESPACE Profidrive_adapter
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "0.1"
+    }
+    FUNCTION_BLOCK "DP_Read"
+        VAR_INPUT
+            HWIO_DPRead : HW_IO;
+        END_VAR
+        VAR_OUTPUT
+            ReadStatus : Int;
+            ReadOk : Bool;
+            a_ReadByte : Array[0..7] of Byte;
+        END_VAR
+        VAR
+            TpdoBytes : Array[0..7] of Byte;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+            
+            
+            
+            #ReadStatus := DPRD_DAT(
+                                    LADDR := #HWIO_DPRead,
+                                    RECORD => #TpdoBytes
+            );
+            
+            #ReadOk := (#ReadStatus = 0);
+            #a_ReadByte := #TpdoBytes;
+        END_NETWORK
+    END_FUNCTION_BLOCK
+END_NAMESPACE

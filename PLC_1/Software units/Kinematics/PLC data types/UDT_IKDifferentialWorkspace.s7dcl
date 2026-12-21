@@ -1,0 +1,13 @@
+﻿NAMESPACE Kinematics
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_IKDifferentialWorkspace : STRUCT
+            Jraw : Array[0..5, 0..5] of LReal;
+            Jscaled : Array[0..5, 0..5] of LReal;
+            "L" : Array[0..5, 0..5] of LReal;
+            RowWeight : Array[0..5] of LReal;
+            LockedAxis : Int := -1;
+            Valid : Bool;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

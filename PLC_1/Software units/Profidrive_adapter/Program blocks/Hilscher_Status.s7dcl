@@ -1,0 +1,64 @@
+﻿NAMESPACE Profidrive_adapter
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Unpublished";
+        S7_Version := "0.1"
+    }
+    FUNCTION_BLOCK "Hilscher_Status"
+        VAR_INPUT
+            a_HardwareIO : Array[0..1] of HW_IO;
+        END_VAR
+        VAR_OUTPUT
+            a_bReadOK : Array[0..1] of Bool;
+            a_iReadStatus : Array[0..1] of Int;
+            ty_GWstatus : UDT_Hilscher_GWOutputState;
+        END_VAR
+        VAR
+            usidx : USInt;
+            a_fbReadByte : Array[0..1] of DP_Read;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+            FOR #usidx := 0 TO 1 DO
+                // Statement section FOR
+                #a_fbReadByte[#usidx](HWIO_DPRead := #a_HardwareIO[#usidx],
+                                         ReadOk => #a_bReadOK[#usidx],
+                                         ReadStatus => #a_iReadStatus[#usidx]
+                );
+            END_FOR;
+            
+            
+            
+            
+            #ty_GWstatus.Comm_State := DWORD_TO_UDINT(
+                                                SHL(IN := BYTE_TO_DWORD(#a_fbReadByte[0].a_ReadByte[3]), N := 24)
+                                                OR SHL(IN := BYTE_TO_DWORD(#a_fbReadByte[0].a_ReadByte[2]), N := 16)
+                                                OR SHL(IN := BYTE_TO_DWORD(#a_fbReadByte[0].a_ReadByte[1]), N := 8)
+                                                OR BYTE_TO_DWORD(#a_fbReadByte[0].a_ReadByte[0])
+            );
+            
+            #ty_GWstatus.Comm_Error := DWORD_TO_UDINT(
+                                                      SHL(IN := BYTE_TO_DWORD(#a_fbReadByte[0].a_ReadByte[7]), N := 24)
+                                                      OR SHL(IN := BYTE_TO_DWORD(#a_fbReadByte[0].a_ReadByte[6]), N := 16)
+                                                      OR SHL(IN := BYTE_TO_DWORD(#a_fbReadByte[0].a_ReadByte[5]), N := 8)
+                                                      OR BYTE_TO_DWORD(#a_fbReadByte[0].a_ReadByte[4])
+            );
+            
+            #ty_GWstatus.Slave_State := DWORD_TO_UDINT(
+                                                       SHL(IN := BYTE_TO_DWORD(#a_fbReadByte[1].a_ReadByte[3]), N := 24)
+                                                       OR SHL(IN := BYTE_TO_DWORD(#a_fbReadByte[1].a_ReadByte[2]), N := 16)
+                                                       OR SHL(IN := BYTE_TO_DWORD(#a_fbReadByte[1].a_ReadByte[1]), N := 8)
+                                                       OR BYTE_TO_DWORD(#a_fbReadByte[1].a_ReadByte[0])
+            );
+            
+            #ty_GWstatus.Active_Slave := DWORD_TO_UDINT(
+                                                      SHL(IN := BYTE_TO_DWORD(#a_fbReadByte[1].a_ReadByte[7]), N := 24)
+                                                      OR SHL(IN := BYTE_TO_DWORD(#a_fbReadByte[1].a_ReadByte[6]), N := 16)
+                                                      OR SHL(IN := BYTE_TO_DWORD(#a_fbReadByte[1].a_ReadByte[5]), N := 8)
+                                                      OR BYTE_TO_DWORD(#a_fbReadByte[1].a_ReadByte[4])
+            );
+        END_NETWORK
+    END_FUNCTION_BLOCK
+END_NAMESPACE

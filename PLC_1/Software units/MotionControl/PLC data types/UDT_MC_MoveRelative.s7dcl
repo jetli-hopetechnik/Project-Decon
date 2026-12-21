@@ -1,0 +1,7 @@
+﻿TYPE
+    { S7_UnitAccess := "Published" }
+    UDT_MC_MoveRelative : STRUCT
+        Command : _.UDT_MC_MoveRelative_Command;
+        Status : _.UDT_MC_MoveRelative_Status;
+    END_STRUCT;
+END_TYPE

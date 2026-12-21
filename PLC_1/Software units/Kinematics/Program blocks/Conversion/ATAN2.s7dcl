@@ -1,0 +1,60 @@
+﻿NAMESPACE Kinematics
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "0.2"
+    }
+    FUNCTION "ATAN2" : LReal
+        VAR_INPUT
+            y : LReal;
+            x : LReal;
+        END_VAR
+        VAR_TEMP
+            angle : LReal;
+        END_VAR
+        VAR CONSTANT
+            "PI" : LReal := 3.14159265358979;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+            
+            // Four-quadrant arctangent. The quotient always has the larger magnitude in
+            // the denominator, so the result is exact for inputs of any scale and no
+            // absolute threshold is needed.
+            IF ABS(#x) >= ABS(#y) THEN
+                IF ABS(#x) <= 0.0 THEN
+                    // ATAN2(0,0) is mathematically undefined.
+                    #angle := 0.0;
+                ELSE
+                    // |angle| <= 45 degrees from the X axis
+                    #angle := ATAN(#y / #x);
+                    IF #x < 0.0 THEN
+                        IF #y >= 0.0 THEN
+                            // Quadrant II
+                            #angle := #angle + #PI;
+                        ELSE
+                            // Quadrant III
+                            #angle := #angle - #PI;
+                        END_IF;
+                    END_IF;
+                END_IF;
+            ELSIF #y > 0.0 THEN
+                // Closer to the +Y axis
+                #angle := #PI * 0.5 - ATAN(#x / #y);
+            ELSE
+                // Closer to the -Y axis
+                #angle := - #PI * 0.5 - ATAN(#x / #y);
+            END_IF;
+            
+            // Keep result inside Siemens-compatible range [-PI, PI)
+            IF #angle >= #PI THEN
+                #angle := #angle - #PI*2.0;
+            END_IF;
+            
+            #ATAN2 := #angle;
+            
+        END_NETWORK
+    END_FUNCTION
+END_NAMESPACE

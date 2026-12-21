@@ -1,0 +1,74 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Unpublished";
+    S7_Version := "0.1"
+}
+FUNCTION "fc_ValuerOutputMap" : Void
+    VAR_INPUT
+        tyFR : _.UDT_StabilizerLeg_Out;
+        tyFL : _.UDT_StabilizerLeg_Out;
+        tyRR : _.UDT_StabilizerLeg_Out;
+        tyRL : _.UDT_StabilizerLeg_Out;
+        bReqLevelZeroCal : Bool;
+    END_VAR
+    VAR_OUTPUT
+        tyMapOut : _.UDT_Map_Output;
+    END_VAR
+    VAR_TEMP
+        bHor : Bool;
+        bRot : Bool;
+        bVert : Bool;
+        bExt : Bool;
+        bRet : Bool;
+        iAxes : Int;
+    END_VAR
+
+    { S7_Language := "SCL" }
+    NETWORK
+        
+         #bHor := #tyFR.bHorizontalExt OR #tyFL.bHorizontalExt OR #tyRR.bHorizontalExt OR #tyRL.bHorizontalExt
+               OR #tyFR.bHorizontalRet OR #tyFL.bHorizontalRet OR #tyRR.bHorizontalRet OR #tyRL.bHorizontalRet;
+         #bRot := #tyFR.bRotationExt OR #tyFL.bRotationExt OR #tyRR.bRotationExt OR #tyRL.bRotationExt
+               OR #tyFR.bRotationRet OR #tyFL.bRotationRet OR #tyRR.bRotationRet OR #tyRL.bRotationRet;
+         #bVert := #tyFR.bVerticalExt OR #tyFL.bVerticalExt OR #tyRR.bVerticalExt OR #tyRL.bVerticalExt
+                OR #tyFR.bVerticalRet OR #tyFL.bVerticalRet OR #tyRR.bVerticalRet OR #tyRL.bVerticalRet;
+        
+         #bExt := #tyFR.bHorizontalExt OR #tyFL.bHorizontalExt OR #tyRR.bHorizontalExt OR #tyRL.bHorizontalExt
+               OR #tyFR.bRotationExt OR #tyFL.bRotationExt OR #tyRR.bRotationExt OR #tyRL.bRotationExt
+               OR #tyFR.bVerticalExt OR #tyFL.bVerticalExt OR #tyRR.bVerticalExt OR #tyRL.bVerticalExt;
+         #bRet := #tyFR.bHorizontalRet OR #tyFL.bHorizontalRet OR #tyRR.bHorizontalRet OR #tyRL.bHorizontalRet
+               OR #tyFR.bRotationRet OR #tyFL.bRotationRet OR #tyRR.bRotationRet OR #tyRL.bRotationRet
+               OR #tyFR.bVerticalRet OR #tyFL.bVerticalRet OR #tyRR.bVerticalRet OR #tyRL.bVerticalRet;
+        
+         #iAxes := BOOL_TO_INT(#bHor) + BOOL_TO_INT(#bRot) + BOOL_TO_INT(#bVert);
+        
+         // Interlock: the VALUER only understands ONE axis and ONE direction at a time
+         #tyMapOut.bCmdConflict := (#iAxes > 1) OR (#bExt AND #bRet);
+         IF #tyMapOut.bCmdConflict THEN
+             #bHor := FALSE;
+             #bRot := FALSE;
+             #bVert := FALSE;
+             #bExt := FALSE;
+             #bRet := FALSE;
+         END_IF;
+        
+         #tyMapOut.bControlChangeover := TRUE;     // B2 always ON for PLC control
+         #tyMapOut.bHorizontalAction := #bHor;
+         #tyMapOut.bRotationAction := #bRot;
+         #tyMapOut.bVerticalAction := #bVert;
+         #tyMapOut.bAutoSelect := #bVert;           // auto-levelling vertical
+         #tyMapOut.bExtendSelect := #bExt;
+         #tyMapOut.bRetractSelect := #bRet;
+        
+         // Individual leg select is only for manual mode (not implemented) -> keep OFF in auto
+         #tyMapOut.bLeftRearSelect := FALSE;
+         #tyMapOut.bLeftFrontSelect := FALSE;
+         #tyMapOut.bRightRearSelect := FALSE;
+         #tyMapOut.bRightFrontSelect := FALSE;
+        
+         // Zero calibration only while nothing moves
+         #tyMapOut.bLevelZeroCal := #bReqLevelZeroCal AND NOT (#bHor OR #bRot OR #bVert);
+        
+    END_NETWORK
+END_FUNCTION

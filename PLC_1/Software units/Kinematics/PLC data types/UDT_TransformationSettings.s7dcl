@@ -1,0 +1,20 @@
+﻿NAMESPACE Kinematics
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_TransformationSettings : STRUCT
+            AngularAxisScale : LReal := 17.4532925199433;
+            LinearAxisScale : LReal := 1.0;
+            HoldJ2 : Bool := TRUE;
+            OnlineMaxIterations : UInt := 20;
+            OnlineMaxBacktracks : USInt := 4;
+            { S7_MLC := "MLC_Kz" }
+            MaxLinearVelocityResidual : LReal := 0.0001;
+            { S7_MLC := "MLC_3mQ" }
+            MaxAngularVelocityResidual : LReal := 0.0001;
+            { S7_MLC := "MLC_3dt" }
+            MaxLinearAccelerationResidual : LReal := 0.001;
+            { S7_MLC := "MLC_3R2" }
+            MaxAngularAccelerationResidual : LReal := 0.001;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

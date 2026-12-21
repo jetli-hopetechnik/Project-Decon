@@ -1,0 +1,809 @@
+﻿NAMESPACE PathPlanning
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "0.1"
+    }
+    FUNCTION_BLOCK "FB_CranePathMoveLinearAbsolute_backup_1"
+        VAR_INPUT
+            { S7_MLC := "MLC_nv" }
+            Execute : Bool;
+            Reset : Bool;
+            { S7_MLC := "MLC_4WF" }
+            CycleTime : LReal := 0.01;
+            { S7_MLC := "MLC_3PV" }
+            StartJointPosition : Array[0..5] of LReal;
+            TargetCartesianPosition : Array[0..5] of LReal;
+            { S7_MLC := "MLC_3ub" }
+            PathVelocity : LReal;
+            { S7_MLC := "MLC_3Gs" }
+            PathAcceleration : LReal;
+            { S7_MLC := "MLC_m7" }
+            PathDeceleration : LReal;
+            { S7_MLC := "MLC_38g" }
+            OrientationVelocity : LReal;
+            { S7_MLC := "MLC_53c" }
+            OrientationAcceleration : LReal;
+            { S7_MLC := "MLC_37A" }
+            OrientationDeceleration : LReal;
+            { S7_MLC := "MLC_3tD" }
+            PreplanSamples : UInt := 32;
+            PreplanMaxJointDelta : Array[0..5] of LReal;
+            { S7_MLC := "MLC_3ae" }
+            CycleMaxJointDelta : Array[0..5] of LReal;
+            PositionLimitMargin : Array[0..5] of LReal;
+            RejectPositionLimitHit : Bool := TRUE;
+            RejectDifferentialSaturation : Bool := TRUE;
+            RobotDef : Array[0..5] of _.Kinematics.UDT_AxisDef;
+            AxisConfig : Array[0..5] of _.Kinematics.UDT_IKAxisConfig;
+            SolverConfig : _.Kinematics.UDT_IKSolverConfig;
+        END_VAR
+        VAR_OUTPUT
+            Busy : Bool;
+            Preplanning : Bool;
+            Active : Bool;
+            Done : Bool;
+            Error : Bool;
+            { S7_MLC := "MLC_4Pm" }
+            OutputValid : Bool;
+            ErrorID : DInt;
+            { S7_MLC := "MLC_58d" }
+            ErrorStage : USInt;
+            { S7_MLC := "MLC_4BP" }
+            State : Int := 0;
+            PathLength : LReal;
+            OrientationAngle : LReal;
+            Duration : LReal := 0.0;
+            ElapsedTime : LReal := 0.0;
+            Progress : LReal;
+            ProgressVelocity : LReal;
+            ProgressAcceleration : LReal;
+            PreplanProgress : LReal;
+            PreplanSampleIndex : UInt;
+            CurrentCartesianPosition : Array[0..5] of LReal;
+            CurrentCartesianVelocity : Array[0..5] of LReal;
+            CurrentCartesianAcceleration : Array[0..5] of LReal;
+            JointPosition : Array[0..5] of LReal;
+            JointVelocity : Array[0..5] of LReal;
+            JointAcceleration : Array[0..5] of LReal;
+            IKResult : _.Kinematics.UDT_IKResult;
+            IKStatusCode : DInt;
+        END_VAR
+        VAR
+            executeOld : Bool;
+            capturedStartJointPosition : Array[0..5] of LReal;
+            preplanSeed : Array[0..5] of LReal;
+            executionSeed : Array[0..5] of LReal;
+            startPosition : _.Kinematics.UDT_Vec3;
+            positionDelta : _.Kinematics.UDT_Vec3;
+            startRotation : _.Kinematics.UDT_Quaternion;
+            targetRotation : _.Kinematics.UDT_Quaternion;
+            rotationVectorKCS : _.Kinematics.UDT_Vec3;
+            profile : UDT_TrapezoidalProfile;
+            preplanIndex : Int;
+            preplanSampleCount : Int;
+            preplanCheckedCount : Int;
+            preplanAccelerationBoundaryChecked : Bool;
+            preplanDecelerationBoundaryChecked : Bool;
+        END_VAR
+        VAR_TEMP
+            risingEdge : Bool;
+            targetAngles : _."UDT_Tait-Bryan";
+            startRotationConjugate : _.Kinematics.UDT_Quaternion;
+            relativeRotation : _.Kinematics.UDT_Quaternion;
+            startSeries : Array[0..5] of _.Kinematics.UDT_Transform;
+            startAxisKCS : Array[0..5] of _.Kinematics.UDT_Vec3;
+            normalizedVelocity : LReal;
+            normalizedAcceleration : LReal;
+            normalizedDeceleration : LReal;
+            sampleTime : LReal;
+            uniformSampleTime : LReal;
+            accelerationBoundaryTime : LReal;
+            decelerationBoundaryTime : LReal;
+            preplanTimeEpsilon : LReal;
+            sampleProgress : LReal;
+            sampleProgressVelocity : LReal;
+            sampleProgressAcceleration : LReal;
+            sampleDone : Bool;
+            sampleGimbalLock : Bool;
+            sampleRotation : _.Kinematics.UDT_Quaternion;
+            sampleOmegaKCS : _.Kinematics.UDT_Vec3;
+            sampleAlphaKCS : _.Kinematics.UDT_Vec3;
+            sampleCartesianPosition : Array[0..5] of LReal;
+            sampleCartesianVelocity : Array[0..5] of LReal;
+            sampleCartesianAcceleration : Array[0..5] of LReal;
+            sampleJointPosition : Array[0..5] of LReal;
+            sampleJointVelocity : Array[0..5] of LReal;
+            sampleJointAcceleration : Array[0..5] of LReal;
+            sampleIKResult : _.Kinematics.UDT_IKResult;
+            sampleIKStatus : DInt;
+            ikConfigurationValid : Bool;
+            jumpViolation : Bool;
+            positionMarginViolation : Bool;
+            "i" : Int;
+        END_VAR
+        VAR CONSTANT
+            EPS : LReal := 1.0E-12;
+            LARGE : LReal := 1.0E+100;
+            ERR_INVALID_CYCLE_TIME : DInt := -1201;
+            ERR_INVALID_PATH_DYNAMICS : DInt := -1202;
+            ERR_INVALID_ORIENTATION_DYNAMICS : DInt := -1203;
+            ERR_INVALID_TRAPEZOID : DInt := -1204;
+            ERR_IK_CONFIGURATION : DInt := -1105;
+            ERR_PREPLAN_GIMBAL_LOCK : DInt := -1205;
+            ERR_PREPLAN_LIMIT_MARGIN : DInt := -1206;
+            ERR_PREPLAN_JOINT_JUMP : DInt := -1207;
+            ERR_CONFLICTING_LIMIT_MODE : DInt := -1208;
+            ERR_INVALID_LIMIT_MARGIN : DInt := -1209;
+            ERR_EXECUTION_GIMBAL_LOCK : DInt := -1210;
+            ERR_EXECUTION_LIMIT_MARGIN : DInt := -1211;
+            ERR_EXECUTION_JOINT_JUMP : DInt := -1212;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+              #risingEdge := #Execute AND NOT #executeOld;
+              #executeOld := #Execute;
+              #OutputValid := FALSE;
+            
+              IF #Reset THEN
+                 #State := 0;
+                 #Busy := FALSE;
+                 #Preplanning := FALSE;
+                 #Active := FALSE;
+                 #Done := FALSE;
+                 #Error := FALSE;
+                 #OutputValid := FALSE;
+                 #ErrorID := 0;
+                 #ErrorStage := 0;
+                 #IKStatusCode := 0;
+                 #ElapsedTime := 0.0;
+                 #Progress := 0.0;
+                 #ProgressVelocity := 0.0;
+                 #ProgressAcceleration := 0.0;
+                 #PreplanProgress := 0.0;
+                 #PreplanSampleIndex := 0;
+                 RETURN;
+              END_IF;
+            
+              CASE #State OF
+                 0:
+                    // IDLE
+                    #Busy := FALSE;
+                    #Preplanning := FALSE;
+                    #Active := FALSE;
+                    #Done := FALSE;
+                    #Error := FALSE;
+                    #ErrorID := 0;
+                    #ErrorStage := 0;
+                    #IKStatusCode := 0;
+            
+                    IF #risingEdge THEN
+                       #Busy := TRUE;
+                       #ElapsedTime := 0.0;
+                       #Progress := 0.0;
+                       #PreplanProgress := 0.0;
+                       #PreplanSampleIndex := 0;
+                       #State := 10;
+                    END_IF;
+            
+                 10:
+                    // CAPTURE AND BUILD THE COMMON NORMALIZED TRAPEZOID
+                    IF #CycleTime <= #EPS THEN
+                       #ErrorID := #ERR_INVALID_CYCLE_TIME;
+                       #ErrorStage := 1;
+                       #Error := TRUE;
+                       #Busy := FALSE;
+                       #State := 900;
+                       RETURN;
+                    END_IF;
+            
+                    _.Kinematics.ik_configuration_valid(
+                       robotDef := #RobotDef,
+                       axisConfig := #AxisConfig,
+                       solverConfig := #SolverConfig,
+                       valid => #ikConfigurationValid);
+                    IF NOT #ikConfigurationValid THEN
+                       #ErrorID := #ERR_IK_CONFIGURATION;
+                       #ErrorStage := 1;
+                       #Error := TRUE;
+                       #Busy := FALSE;
+                       #State := 900;
+                       RETURN;
+                    END_IF;
+            
+                    // A continuous rotary axis is unbounded. Treating that same axis as
+                    // hard-limited silently disables its limits in the existing IK, so
+                    // reject the contradictory configuration here.
+                    FOR #i := 0 TO 5 DO
+                       IF #AxisConfig[#i].LimitsEnabled
+                          AND #AxisConfig[#i].Continuous THEN
+                          #ErrorID := #ERR_CONFLICTING_LIMIT_MODE;
+                          #ErrorStage := 1;
+                          #Error := TRUE;
+                          #Busy := FALSE;
+                          #State := 900;
+                          RETURN;
+                       END_IF;
+            
+                       IF (#PositionLimitMargin[#i] < 0.0)
+                          OR (#AxisConfig[#i].LimitsEnabled
+                              AND NOT #AxisConfig[#i].Continuous
+                              AND ((#AxisConfig[#i].MinPosition
+                                    + #PositionLimitMargin[#i])
+                                   > (#AxisConfig[#i].MaxPosition
+                                      - #PositionLimitMargin[#i]))) THEN
+                          #ErrorID := #ERR_INVALID_LIMIT_MARGIN;
+                          #ErrorStage := 1;
+                          #Error := TRUE;
+                          #Busy := FALSE;
+                          #State := 900;
+                          RETURN;
+                       END_IF;
+                    END_FOR;
+            
+                    FOR #i := 0 TO 5 DO
+                       #capturedStartJointPosition[#i] := #StartJointPosition[#i];
+                       #preplanSeed[#i] := #StartJointPosition[#i];
+                       #executionSeed[#i] := #StartJointPosition[#i];
+                       #JointPosition[#i] := #StartJointPosition[#i];
+                       #JointVelocity[#i] := 0.0;
+                       #JointAcceleration[#i] := 0.0;
+                    END_FOR;
+            
+                    // FK provides a guaranteed-consistent starting flange pose and avoids
+                    // extracting the start quaternion through Euler angles.
+                    _.Kinematics.tf_fowardtransform_pos(
+                       JointPos := #capturedStartJointPosition,
+                       robot_def := #RobotDef,
+                       tf_Series => #startSeries,
+                       joint_axisdirKCS => #startAxisKCS);
+                    #startPosition := #startSeries[5].trans;
+                    #startRotation := #startSeries[5].rot;
+            
+                    #targetAngles.A := #TargetCartesianPosition[3];
+                    #targetAngles.B := #TargetCartesianPosition[4];
+                    #targetAngles.C := #TargetCartesianPosition[5];
+                    _.Kinematics.TaitBryan_ZYX_to_Quat(
+                       self := #targetAngles,
+                       res => #targetRotation);
+            
+                    #positionDelta.x :=
+                       #TargetCartesianPosition[0] - #startPosition.x;
+                    #positionDelta.y :=
+                       #TargetCartesianPosition[1] - #startPosition.y;
+                    #positionDelta.z :=
+                       #TargetCartesianPosition[2] - #startPosition.z;
+                    #PathLength := SQRT(
+                       #positionDelta.x * #positionDelta.x
+                       + #positionDelta.y * #positionDelta.y
+                       + #positionDelta.z * #positionDelta.z);
+            
+                    // Relative spatial rotation qTarget * inverse(qStart). q_toRotVec
+                    // selects the quaternion sign that produces the shortest rotation.
+                    _.Kinematics.q_conjugate(
+                       self := #startRotation,
+                       res => #startRotationConjugate);
+                    _.Kinematics.q_multiply(
+                       self := #targetRotation,
+                       others := #startRotationConjugate,
+                       res => #relativeRotation);
+                    _.Kinematics.q_toRotVec(
+                       self := #relativeRotation,
+                       res => #rotationVectorKCS);
+                    #OrientationAngle := SQRT(
+                       #rotationVectorKCS.x * #rotationVectorKCS.x
+                       + #rotationVectorKCS.y * #rotationVectorKCS.y
+                       + #rotationVectorKCS.z * #rotationVectorKCS.z);
+            
+                    IF (#PathLength <= #EPS) AND (#OrientationAngle <= #EPS) THEN
+                       // Zero-distance command. The captured start setpoint is already the
+                       // requested output and no IK iteration is required.
+                       #positionMarginViolation := FALSE;
+                       FOR #i := 0 TO 5 DO
+                          IF #AxisConfig[#i].LimitsEnabled
+                             AND NOT #AxisConfig[#i].Continuous
+                             AND ((#capturedStartJointPosition[#i]
+                                   < (#AxisConfig[#i].MinPosition
+                                      + #PositionLimitMargin[#i]))
+                                  OR (#capturedStartJointPosition[#i]
+                                      > (#AxisConfig[#i].MaxPosition
+                                         - #PositionLimitMargin[#i]))
+                                  OR (#RejectPositionLimitHit
+                                      AND ((#capturedStartJointPosition[#i]
+                                            <= #AxisConfig[#i].MinPosition)
+                                           OR (#capturedStartJointPosition[#i]
+                                               >= #AxisConfig[#i].MaxPosition)))) THEN
+                             #positionMarginViolation := TRUE;
+                          END_IF;
+                          #CurrentCartesianPosition[#i] :=
+                             #TargetCartesianPosition[#i];
+                          #CurrentCartesianVelocity[#i] := 0.0;
+                          #CurrentCartesianAcceleration[#i] := 0.0;
+                       END_FOR;
+                       IF #positionMarginViolation THEN
+                          #ErrorID := #ERR_PREPLAN_LIMIT_MARGIN;
+                          #ErrorStage := 2;
+                          #Error := TRUE;
+                          #Busy := FALSE;
+                          #State := 900;
+                          RETURN;
+                       END_IF;
+            
+                       #IKResult.Status := 0;
+                       #IKResult.Converged := TRUE;
+                       #IKResult.UsedAnalyticSeed := FALSE;
+                       #IKResult.AnalyticModelCompatible := FALSE;
+                       #IKResult.HitPositionLimit := FALSE;
+                       #IKResult.DifferentialSaturated := FALSE;
+                       #IKResult.Iterations := 0;
+                       #IKResult.PositionError := 0.0;
+                       #IKResult.OrientationError := 0.0;
+                       #IKResult.WeightedCost := 0.0;
+                       #IKResult.VelocityResidual := 0.0;
+                       #IKResult.AccelerationResidual := 0.0;
+                       #IKResult.FinalLambda := #SolverConfig.LambdaInitial;
+                       #IKStatusCode := 0;
+                       #Duration := 0.0;
+                       #ElapsedTime := 0.0;
+                       #Progress := 1.0;
+                       #ProgressVelocity := 0.0;
+                       #ProgressAcceleration := 0.0;
+                       #Busy := FALSE;
+                       #Done := TRUE;
+                       #OutputValid := TRUE;
+                       #State := 40;
+                       RETURN;
+                    END_IF;
+            
+                    #normalizedVelocity := #LARGE;
+                    #normalizedAcceleration := #LARGE;
+                    #normalizedDeceleration := #LARGE;
+            
+                    IF #PathLength > #EPS THEN
+                       IF (#PathVelocity <= #EPS)
+                          OR (#PathAcceleration <= #EPS)
+                          OR (#PathDeceleration <= #EPS) THEN
+                          #ErrorID := #ERR_INVALID_PATH_DYNAMICS;
+                          #ErrorStage := 1;
+                          #Error := TRUE;
+                          #Busy := FALSE;
+                          #State := 900;
+                          RETURN;
+                       END_IF;
+                       #normalizedVelocity :=
+                          MIN(IN1 := #normalizedVelocity,
+                              IN2 := #PathVelocity / #PathLength);
+                       #normalizedAcceleration :=
+                          MIN(IN1 := #normalizedAcceleration,
+                              IN2 := #PathAcceleration / #PathLength);
+                       #normalizedDeceleration :=
+                          MIN(IN1 := #normalizedDeceleration,
+                              IN2 := #PathDeceleration / #PathLength);
+                    END_IF;
+            
+                    IF #OrientationAngle > #EPS THEN
+                       IF (#OrientationVelocity <= #EPS)
+                          OR (#OrientationAcceleration <= #EPS)
+                          OR (#OrientationDeceleration <= #EPS) THEN
+                          #ErrorID := #ERR_INVALID_ORIENTATION_DYNAMICS;
+                          #ErrorStage := 1;
+                          #Error := TRUE;
+                          #Busy := FALSE;
+                          #State := 900;
+                          RETURN;
+                       END_IF;
+                       #normalizedVelocity :=
+                          MIN(IN1 := #normalizedVelocity,
+                              IN2 := #OrientationVelocity / #OrientationAngle);
+                       #normalizedAcceleration :=
+                          MIN(IN1 := #normalizedAcceleration,
+                              IN2 := #OrientationAcceleration / #OrientationAngle);
+                       #normalizedDeceleration :=
+                          MIN(IN1 := #normalizedDeceleration,
+                              IN2 := #OrientationDeceleration / #OrientationAngle);
+                    END_IF;
+            
+                    Crane_TrapPlanNormalized(
+                       MaxVelocity := #normalizedVelocity,
+                       Acceleration := #normalizedAcceleration,
+                       Deceleration := #normalizedDeceleration,
+                       Profile => #profile);
+                    IF NOT #profile.Valid THEN
+                       #ErrorID := #ERR_INVALID_TRAPEZOID;
+                       #ErrorStage := 1;
+                       #Error := TRUE;
+                       #Busy := FALSE;
+                       #State := 900;
+                       RETURN;
+                    END_IF;
+            
+                    #Duration := #profile.TotalTime;
+                    IF #PreplanSamples < 4 THEN
+                       #preplanSampleCount := 4;
+                    ELSIF #PreplanSamples > 200 THEN
+                       #preplanSampleCount := 200;
+                    ELSE
+                       #preplanSampleCount := UINT_TO_INT(#PreplanSamples);
+                    END_IF;
+                    #preplanIndex := 0;
+                    #preplanCheckedCount := 0;
+                    #preplanAccelerationBoundaryChecked := FALSE;
+                    #preplanDecelerationBoundaryChecked := FALSE;
+                    #Preplanning := TRUE;
+                    #Active := FALSE;
+                    #State := 20;
+            
+                 20:
+                    // INCREMENTAL PREPLANNING: ONE IK SAMPLE PER PLC CALL
+                    #Busy := TRUE;
+                    #Preplanning := TRUE;
+                    #Active := FALSE;
+            
+                    // Merge the uniform grid with both exact profile transitions. This
+                    // catches peak progress velocity and both acceleration signs without
+                    // disturbing the chronological warm-start history of the IK.
+                    #uniformSampleTime := #LARGE;
+                    IF #preplanIndex <= #preplanSampleCount THEN
+                       #uniformSampleTime :=
+                          #Duration * INT_TO_LREAL(#preplanIndex)
+                          / INT_TO_LREAL(#preplanSampleCount);
+                    END_IF;
+            
+                    #accelerationBoundaryTime := #LARGE;
+                    IF NOT #preplanAccelerationBoundaryChecked THEN
+                       #accelerationBoundaryTime := #profile.AccelerationTime;
+                    END_IF;
+            
+                    #decelerationBoundaryTime := #LARGE;
+                    IF NOT #preplanDecelerationBoundaryChecked THEN
+                       #decelerationBoundaryTime :=
+                          #profile.AccelerationTime
+                          + #profile.ConstantVelocityTime;
+                    END_IF;
+            
+                    #sampleTime := MIN(
+                       IN1 := #uniformSampleTime,
+                       IN2 := MIN(
+                          IN1 := #accelerationBoundaryTime,
+                          IN2 := #decelerationBoundaryTime));
+                    #preplanTimeEpsilon :=
+                       1.0E-10 * MAX(IN1 := 1.0, IN2 := #Duration);
+            
+                    Crane_TrapEvaluateNormalized(
+                       Profile := #profile,
+                       "Time" := #sampleTime,
+                       Progress => #sampleProgress,
+                       ProgressVelocity => #sampleProgressVelocity,
+                       ProgressAcceleration => #sampleProgressAcceleration,
+                       Done => #sampleDone);
+            
+                    Crane_BuildLinearCartesianState(
+                       StartPosition := #startPosition,
+                       PositionDelta := #positionDelta,
+                       StartRotation := #startRotation,
+                       RotationVectorKCS := #rotationVectorKCS,
+                       Progress := #sampleProgress,
+                       ProgressVelocity := #sampleProgressVelocity,
+                       ProgressAcceleration := #sampleProgressAcceleration,
+                       CartesianPosition => #sampleCartesianPosition,
+                       CartesianVelocity => #sampleCartesianVelocity,
+                       CartesianAcceleration => #sampleCartesianAcceleration,
+                       Rotation => #sampleRotation,
+                       OmegaKCS => #sampleOmegaKCS,
+                       AlphaKCS => #sampleAlphaKCS,
+                       GimbalLock => #sampleGimbalLock);
+            
+                    IF #sampleGimbalLock THEN
+                       #ErrorID := #ERR_PREPLAN_GIMBAL_LOCK;
+                       #ErrorStage := 2;
+                       #Error := TRUE;
+                       #Busy := FALSE;
+                       #Preplanning := FALSE;
+                       #State := 900;
+                       RETURN;
+                    END_IF;
+            
+                    _.Kinematics.CraneTransformInverseStandalone(
+                       CartesianPosition := #sampleCartesianPosition,
+                       CartesianVelocity := #sampleCartesianVelocity,
+                       CartesianAcceleration := #sampleCartesianAcceleration,
+                       InitialJointPosition := #preplanSeed,
+                       RobotDef := #RobotDef,
+                       AxisConfig := #AxisConfig,
+                       SolverConfig := #SolverConfig,
+                       JointPosition => #sampleJointPosition,
+                       JointVelocity => #sampleJointVelocity,
+                       JointAcceleration => #sampleJointAcceleration,
+                       IKResult => #sampleIKResult,
+                       StatusCode => #sampleIKStatus);
+                    #IKResult := #sampleIKResult;
+                    #IKStatusCode := #sampleIKStatus;
+            
+                    IF #sampleIKStatus <> 0 THEN
+                       // Preserve the detailed -1101..-1107 status produced by the
+                       // existing inverse-kinematics wrapper.
+                       #ErrorID := #sampleIKStatus;
+                       #ErrorStage := 2;
+                       #Error := TRUE;
+                       #Busy := FALSE;
+                       #Preplanning := FALSE;
+                       #State := 900;
+                       RETURN;
+                    END_IF;
+            
+                    IF (#RejectPositionLimitHit AND #sampleIKResult.HitPositionLimit)
+                       OR (#RejectDifferentialSaturation
+                           AND #sampleIKResult.DifferentialSaturated) THEN
+                       #ErrorID := #ERR_PREPLAN_LIMIT_MARGIN;
+                       #ErrorStage := 2;
+                       #Error := TRUE;
+                       #Busy := FALSE;
+                       #Preplanning := FALSE;
+                       #State := 900;
+                       RETURN;
+                    END_IF;
+            
+                    #positionMarginViolation := FALSE;
+                    FOR #i := 0 TO 5 DO
+                       IF #AxisConfig[#i].LimitsEnabled
+                          AND NOT #AxisConfig[#i].Continuous
+                          AND (#PositionLimitMargin[#i] > 0.0)
+                          AND ((#sampleJointPosition[#i]
+                                < (#AxisConfig[#i].MinPosition
+                                   + #PositionLimitMargin[#i]))
+                               OR (#sampleJointPosition[#i]
+                                   > (#AxisConfig[#i].MaxPosition
+                                      - #PositionLimitMargin[#i]))) THEN
+                          #positionMarginViolation := TRUE;
+                       END_IF;
+                    END_FOR;
+                    IF #positionMarginViolation THEN
+                       #ErrorID := #ERR_PREPLAN_LIMIT_MARGIN;
+                       #ErrorStage := 2;
+                       #Error := TRUE;
+                       #Busy := FALSE;
+                       #Preplanning := FALSE;
+                       #State := 900;
+                       RETURN;
+                    END_IF;
+            
+                    #jumpViolation := FALSE;
+                    FOR #i := 0 TO 5 DO
+                       IF (#PreplanMaxJointDelta[#i] > 0.0)
+                          AND (ABS(#sampleJointPosition[#i] - #preplanSeed[#i])
+                               > #PreplanMaxJointDelta[#i]) THEN
+                          #jumpViolation := TRUE;
+                       END_IF;
+                    END_FOR;
+                    IF #jumpViolation THEN
+                       #ErrorID := #ERR_PREPLAN_JOINT_JUMP;
+                       #ErrorStage := 2;
+                       #Error := TRUE;
+                       #Busy := FALSE;
+                       #Preplanning := FALSE;
+                       #State := 900;
+                       RETURN;
+                    END_IF;
+            
+                    FOR #i := 0 TO 5 DO
+                       #preplanSeed[#i] := #sampleJointPosition[#i];
+                    END_FOR;
+                    #PreplanProgress := #sampleTime / #Duration;
+                    #PreplanSampleIndex :=
+                       INT_TO_UINT(#preplanCheckedCount + 1);
+            
+                    IF ABS(#uniformSampleTime - #sampleTime)
+                       <= #preplanTimeEpsilon THEN
+                       #preplanIndex := #preplanIndex + 1;
+                    END_IF;
+                    IF ABS(#profile.AccelerationTime - #sampleTime)
+                       <= #preplanTimeEpsilon THEN
+                       #preplanAccelerationBoundaryChecked := TRUE;
+                    END_IF;
+                    IF ABS((#profile.AccelerationTime
+                            + #profile.ConstantVelocityTime) - #sampleTime)
+                       <= #preplanTimeEpsilon THEN
+                       #preplanDecelerationBoundaryChecked := TRUE;
+                    END_IF;
+                    #preplanCheckedCount := #preplanCheckedCount + 1;
+            
+                    IF (#preplanIndex > #preplanSampleCount)
+                       AND #preplanAccelerationBoundaryChecked
+                       AND #preplanDecelerationBoundaryChecked THEN
+                       // Planning and execution use separate warm-start histories.
+                       FOR #i := 0 TO 5 DO
+                          #executionSeed[#i] := #capturedStartJointPosition[#i];
+                       END_FOR;
+                       #ElapsedTime := 0.0;
+                       #Progress := 0.0;
+                       #PreplanProgress := 1.0;
+                       #Preplanning := FALSE;
+                       #Active := TRUE;
+                       #State := 30;
+                    END_IF;
+            
+                 30:
+                    // CYCLIC PATH GENERATION AND INVERSE KINEMATICS
+                    #Busy := TRUE;
+                    #Preplanning := FALSE;
+                    #Active := TRUE;
+                    #Done := FALSE;
+            
+                    Crane_TrapEvaluateNormalized(
+                       Profile := #profile,
+                       "Time" := #ElapsedTime,
+                       Progress => #sampleProgress,
+                       ProgressVelocity => #sampleProgressVelocity,
+                       ProgressAcceleration => #sampleProgressAcceleration,
+                       Done => #sampleDone);
+            
+                    Crane_BuildLinearCartesianState(
+                       StartPosition := #startPosition,
+                       PositionDelta := #positionDelta,
+                       StartRotation := #startRotation,
+                       RotationVectorKCS := #rotationVectorKCS,
+                       Progress := #sampleProgress,
+                       ProgressVelocity := #sampleProgressVelocity,
+                       ProgressAcceleration := #sampleProgressAcceleration,
+                       CartesianPosition => #sampleCartesianPosition,
+                       CartesianVelocity => #sampleCartesianVelocity,
+                       CartesianAcceleration => #sampleCartesianAcceleration,
+                       Rotation => #sampleRotation,
+                       OmegaKCS => #sampleOmegaKCS,
+                       AlphaKCS => #sampleAlphaKCS,
+                       GimbalLock => #sampleGimbalLock);
+            
+                    IF #sampleGimbalLock THEN
+                       #ErrorID := #ERR_EXECUTION_GIMBAL_LOCK;
+                       #ErrorStage := 3;
+                       #Error := TRUE;
+                       #Busy := FALSE;
+                       #Active := FALSE;
+                       #State := 900;
+                       RETURN;
+                    END_IF;
+            
+                    _.Kinematics.CraneTransformInverseStandalone(
+                       CartesianPosition := #sampleCartesianPosition,
+                       CartesianVelocity := #sampleCartesianVelocity,
+                       CartesianAcceleration := #sampleCartesianAcceleration,
+                       InitialJointPosition := #executionSeed,
+                       RobotDef := #RobotDef,
+                       AxisConfig := #AxisConfig,
+                       SolverConfig := #SolverConfig,
+                       JointPosition => #sampleJointPosition,
+                       JointVelocity => #sampleJointVelocity,
+                       JointAcceleration => #sampleJointAcceleration,
+                       IKResult => #sampleIKResult,
+                       StatusCode => #sampleIKStatus);
+                    #IKResult := #sampleIKResult;
+                    #IKStatusCode := #sampleIKStatus;
+            
+                    IF #sampleIKStatus <> 0 THEN
+                       #ErrorID := #sampleIKStatus;
+                       #ErrorStage := 3;
+                       #Error := TRUE;
+                       #Busy := FALSE;
+                       #Active := FALSE;
+                       #State := 900;
+                       RETURN;
+                    END_IF;
+            
+                    IF (#RejectPositionLimitHit AND #sampleIKResult.HitPositionLimit)
+                       OR (#RejectDifferentialSaturation
+                           AND #sampleIKResult.DifferentialSaturated) THEN
+                       #ErrorID := #ERR_EXECUTION_LIMIT_MARGIN;
+                       #ErrorStage := 3;
+                       #Error := TRUE;
+                       #Busy := FALSE;
+                       #Active := FALSE;
+                       #State := 900;
+                       RETURN;
+                    END_IF;
+            
+                    #positionMarginViolation := FALSE;
+                    FOR #i := 0 TO 5 DO
+                       IF #AxisConfig[#i].LimitsEnabled
+                          AND NOT #AxisConfig[#i].Continuous
+                          AND (#PositionLimitMargin[#i] > 0.0)
+                          AND ((#sampleJointPosition[#i]
+                                < (#AxisConfig[#i].MinPosition
+                                   + #PositionLimitMargin[#i]))
+                               OR (#sampleJointPosition[#i]
+                                   > (#AxisConfig[#i].MaxPosition
+                                      - #PositionLimitMargin[#i]))) THEN
+                          #positionMarginViolation := TRUE;
+                       END_IF;
+                    END_FOR;
+                    IF #positionMarginViolation THEN
+                       #ErrorID := #ERR_EXECUTION_LIMIT_MARGIN;
+                       #ErrorStage := 3;
+                       #Error := TRUE;
+                       #Busy := FALSE;
+                       #Active := FALSE;
+                       #State := 900;
+                       RETURN;
+                    END_IF;
+            
+                    #jumpViolation := FALSE;
+                    FOR #i := 0 TO 5 DO
+                       IF (#CycleMaxJointDelta[#i] > 0.0)
+                          AND (ABS(#sampleJointPosition[#i] - #executionSeed[#i])
+                               > #CycleMaxJointDelta[#i]) THEN
+                          #jumpViolation := TRUE;
+                       END_IF;
+                    END_FOR;
+                    IF #jumpViolation THEN
+                       #ErrorID := #ERR_EXECUTION_JOINT_JUMP;
+                       #ErrorStage := 3;
+                       #Error := TRUE;
+                       #Busy := FALSE;
+                       #Active := FALSE;
+                       #State := 900;
+                       RETURN;
+                    END_IF;
+            
+                    // Publish only a completely accepted Cartesian and joint state.
+                    FOR #i := 0 TO 5 DO
+                       #CurrentCartesianPosition[#i] := #sampleCartesianPosition[#i];
+                       #CurrentCartesianVelocity[#i] := #sampleCartesianVelocity[#i];
+                       #CurrentCartesianAcceleration[#i] :=
+                          #sampleCartesianAcceleration[#i];
+                       #JointPosition[#i] := #sampleJointPosition[#i];
+                       #JointVelocity[#i] := #sampleJointVelocity[#i];
+                       #JointAcceleration[#i] := #sampleJointAcceleration[#i];
+                       #executionSeed[#i] := #sampleJointPosition[#i];
+                    END_FOR;
+                    #Progress := #sampleProgress;
+                    #ProgressVelocity := #sampleProgressVelocity;
+                    #ProgressAcceleration := #sampleProgressAcceleration;
+                    #OutputValid := TRUE;
+            
+                    IF #sampleDone THEN
+                       #Busy := FALSE;
+                       #Active := FALSE;
+                       #Done := TRUE;
+                       #State := 40;
+                    ELSE
+                       #ElapsedTime := #ElapsedTime + #CycleTime;
+                       IF #ElapsedTime > #Duration THEN
+                          #ElapsedTime := #Duration;
+                       END_IF;
+                    END_IF;
+            
+                 40:
+                    // DONE. Keep the final accepted setpoint valid.
+                    #Busy := FALSE;
+                    #Preplanning := FALSE;
+                    #Active := FALSE;
+                    #Done := TRUE;
+                    #OutputValid := TRUE;
+                    IF NOT #Execute THEN
+                       #Done := FALSE;
+                       #State := 0;
+                    END_IF;
+            
+                 900:
+                    // ERROR. Outputs retain the last accepted values but are marked invalid.
+                    #Busy := FALSE;
+                    #Preplanning := FALSE;
+                    #Active := FALSE;
+                    #Done := FALSE;
+                    #Error := TRUE;
+                    #OutputValid := FALSE;
+            
+                 ELSE
+                    #ErrorID := #ERR_INVALID_TRAPEZOID;
+                    #ErrorStage := 1;
+                    #Error := TRUE;
+                    #Busy := FALSE;
+                    #Preplanning := FALSE;
+                    #Active := FALSE;
+                    #State := 900;
+              END_CASE;
+            
+        END_NETWORK
+    END_FUNCTION_BLOCK
+END_NAMESPACE

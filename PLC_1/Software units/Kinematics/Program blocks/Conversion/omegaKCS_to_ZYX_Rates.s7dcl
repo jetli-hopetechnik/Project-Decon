@@ -1,0 +1,63 @@
+﻿NAMESPACE Kinematics
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "0.1"
+    }
+    FUNCTION "omegaKCS_to_ZYX_Rates" : Void
+        VAR_INPUT
+            omegaKCS : UDT_Vec3;
+            orientation : _."UDT_Tait-Bryan";
+        END_VAR
+        VAR_OUTPUT
+            gimbalLock : Bool;
+            rates : _."UDT_Tait-Bryan";
+        END_VAR
+        VAR_TEMP
+            sinA : LReal;
+            cosA : LReal;
+            sinB : LReal;
+            cosB : LReal;
+            common : LReal;
+        END_VAR
+        VAR CONSTANT
+            minCosB : LReal := 1.0E-08;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+            #sinA := SIN(#orientation.A);
+            #cosA := COS(#orientation.A);
+            
+            #sinB := SIN(#orientation.B);
+            #cosB := COS(#orientation.B);
+            
+            // This component remains valid outside and near gimbal lock
+            #rates.B :=
+            - #sinA * #omegaKCS.x
+            + #cosA * #omegaKCS.y;
+            
+            #common :=
+            #cosA * #omegaKCS.x
+            + #sinA * #omegaKCS.y;
+            
+            IF ABS(#cosB) <= #minCosB THEN
+                // At B = ±90 degrees, A-dot and C-dot cannot
+                // be determined independently.
+                #rates.A := 0.0;
+                #rates.C := 0.0;
+                #gimbalLock := TRUE;
+                RETURN;
+            END_IF;
+            
+            #rates.C := #common / #cosB;
+            
+            #rates.A :=
+            #omegaKCS.z
+            + (#sinB / #cosB) * #common;
+            
+            #gimbalLock := FALSE;
+        END_NETWORK
+    END_FUNCTION
+END_NAMESPACE

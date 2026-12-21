@@ -1,0 +1,7 @@
+﻿TYPE
+    { S7_UnitAccess := "Published" }
+    UDT_MC_MoveVelocity : STRUCT
+        Command : _.UDT_MC_MoveVelocity_Command;
+        Status : _.UDT_MC_MoveVelocity_Status;
+    END_STRUCT;
+END_TYPE

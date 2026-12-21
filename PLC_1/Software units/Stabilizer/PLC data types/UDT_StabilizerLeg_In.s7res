@@ -1,0 +1,15 @@
+﻿MultiLingualTexts:
+  - id: MLC_3ER
+    en-US: '"stowed pose" sensor (DI12..DI15)'
+  - id: MLC_5Bc
+    en-US: '"ground faced" sensor (DI8..DI11)'
+  - id: MLC_3YX
+    en-US: 'NOTE: no DI allocated - unused'
+  - id: MLC_av
+    en-US: now derived from lrPressure > limit OR pressure sensor fault
+  - id: MLC_3Rs
+    en-US: '[NEW] scaled AI4..AI7'
+  - id: MLC_TT
+    en-US: '[NEW]'
+  - id: MLC_3XU
+    en-US: '[NEW]'

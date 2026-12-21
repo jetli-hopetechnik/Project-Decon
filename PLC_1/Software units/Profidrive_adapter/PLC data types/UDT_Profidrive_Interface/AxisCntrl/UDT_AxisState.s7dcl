@@ -1,0 +1,29 @@
+﻿NAMESPACE Profidrive_adapter
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_AxisState : STRUCT
+            Connected : Bool;
+            PositionValid : Bool;
+            VelocityValid : Bool;
+            StatusValid : Bool;
+            Fault : Bool;
+            Warning : Bool;
+            BrakeReleased : Bool;
+            TemperatureC : SInt;
+            MosTemperatureC : SInt;
+            BusVoltageV : LReal;
+            TorqueCurrentA : LReal;
+            PositionDeg : LReal;
+            VelocityDps : LReal;
+            PositionCounts_0p01deg : DInt;
+            VelocityCounts_1dps : Int;
+            ErrorState : Word;
+            LastRxCommand : Byte;
+            RxFrameCounter : UDInt;
+            PositionAgeMs : UDInt;
+            VelocityAgeMs : UDInt;
+            StatusAgeMs : UDInt;
+            SlaveLifeSign : USInt;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

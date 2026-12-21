@@ -1,0 +1,16 @@
+﻿{
+    S7_Optimized := "TRUE";
+    S7_StandardRetain := "FALSE";
+    S7_UnitAccess := "Unpublished";
+    S7_Version := "0.1"
+}
+DATA_BLOCK DB_CanComm
+    VAR
+        { S7_Setpoint := "False" }
+        tyCAN : _.UDT_CAN;
+    END_VAR
+
+        tyCAN.tyCANNode[0].tyInput.tyNodeParam.usiNodeId := 2;
+        tyCAN.tyCANNode[0].tyInput.tyNodeParam.HwIO := _."CANModule~n2_LD2";
+
+END_DATA_BLOCK

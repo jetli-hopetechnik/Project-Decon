@@ -1,0 +1,9 @@
+﻿NAMESPACE PathPlanning
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_PathMovAbsLinear : STRUCT
+            Input : UDT_PathMovAbsLinear_In;
+            Output : UDT_PathMovAbsLinear_Out;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

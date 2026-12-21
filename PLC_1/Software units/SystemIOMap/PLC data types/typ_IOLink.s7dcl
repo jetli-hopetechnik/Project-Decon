@@ -1,0 +1,7 @@
+﻿TYPE
+    { S7_UnitAccess := "Unpublished" }
+    typ_IOLink : STRUCT
+        hwIO : HW_IO;
+        port_size : Array[0..7] of USInt;
+    END_STRUCT;
+END_TYPE

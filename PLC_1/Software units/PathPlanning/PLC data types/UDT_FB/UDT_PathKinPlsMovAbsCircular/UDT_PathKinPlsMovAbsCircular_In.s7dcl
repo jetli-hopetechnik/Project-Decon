@@ -1,0 +1,24 @@
+﻿NAMESPACE PathPlanning
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_PathKinPlsMovAbsCircular_In : STRUCT
+            bExecute : Bool;
+            diCircMode : DInt;
+            a_lrAuxPoint : Array[1..3] of LReal;
+            a_lrEndpoint : Array[1..6] of LReal;
+            diPathChoice : DInt;
+            diCirclePlane : DInt;
+            lrRadius : LReal;
+            lrArc : LReal;
+            lrVelocity : LReal;
+            lrAcceleration : LReal;
+            lrDecceleration : LReal;
+            lrJerk : LReal;
+            diCoordSystem : DInt;
+            diBufferMode : DInt;
+            a_lrTransitionParameter : Array[1..5] of LReal;
+            diDirectionA : DInt;
+            diDynamicAdaption : DInt;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

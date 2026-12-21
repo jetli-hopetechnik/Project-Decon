@@ -1,0 +1,418 @@
+﻿NAMESPACE Kinematics
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "0.2"
+    }
+    FUNCTION "ik_analytic_seed" : Void
+        VAR_INPUT
+            targetPosition : UDT_Vec3;
+            targetRotation : UDT_Quaternion;
+            referenceJointPosition : Array[0..5] of LReal;
+            robotDef : Array[0..5] of UDT_AxisDef;
+            axisConfig : Array[0..5] of UDT_IKAxisConfig;
+            solverConfig : UDT_IKSolverConfig;
+        END_VAR
+        VAR_OUTPUT
+            compatible : Bool;
+            found : Bool;
+            seedJointPosition : Array[0..5] of LReal;
+        END_VAR
+        VAR_TEMP
+            qTarget : UDT_Quaternion;
+            candidate : Array[0..5] of LReal;
+            targetRelative : UDT_Vec3;
+            r00 : LReal;
+            r01 : LReal;
+            r02 : LReal;
+            r10 : LReal;
+            r11 : LReal;
+            r12 : LReal;
+            r20 : LReal;
+            r21 : LReal;
+            r22 : LReal;
+            l00 : LReal;
+            l01 : LReal;
+            l02 : LReal;
+            l10 : LReal;
+            l11 : LReal;
+            l12 : LReal;
+            l20 : LReal;
+            l21 : LReal;
+            l22 : LReal;
+            e00 : LReal;
+            e01 : LReal;
+            e02 : LReal;
+            e10 : LReal;
+            e11 : LReal;
+            e12 : LReal;
+            e20 : LReal;
+            e21 : LReal;
+            e22 : LReal;
+            orientationMismatch : LReal;
+            radius : LReal;
+            yawBase : LReal;
+            yaw : LReal;
+            cosYaw : LReal;
+            sinYaw : LReal;
+            rho : LReal;
+            lateral : LReal;
+            thetaRaw : LReal;
+            theta : LReal;
+            thetaReference : LReal;
+            spinRaw : LReal;
+            spin : LReal;
+            spinReference : LReal;
+            cosTheta : LReal;
+            sinTheta : LReal;
+            cosSpin : LReal;
+            sinSpin : LReal;
+            q1Raw : LReal;
+            q2Start : LReal;
+            q2End : LReal;
+            q2 : LReal;
+            q3Raw : LReal;
+            q4Raw : LReal;
+            q5Raw : LReal;
+            alpha : LReal;
+            cosAlpha : LReal;
+            sinAlpha : LReal;
+            betaRaw : LReal;
+            beta : LReal;
+            betaReference : LReal;
+            xPlanar : LReal;
+            zPlanar : LReal;
+            firstLinkX : LReal;
+            firstLinkZ : LReal;
+            wx : LReal;
+            wz : LReal;
+            dBase : LReal;
+            zCombined : LReal;
+            radicand : LReal;
+            root : LReal;
+            dValue : LReal;
+            score : LReal;
+            bestScore : LReal;
+            scale : LReal;
+            delta : LReal;
+            preferredDelta : LReal;
+            range : LReal;
+            margin : LReal;
+            normalizedMargin : LReal;
+            tolerance : LReal;
+            s1 : LReal;
+            s2 : LReal;
+            s3 : LReal;
+            s4 : LReal;
+            s5 : LReal;
+            s6 : LReal;
+            q1Valid : Bool;
+            q3Valid : Bool;
+            q5Valid : Bool;
+            q6Valid : Bool;
+            candidateValid : Bool;
+            yawBranch : Int;
+            sample : Int;
+            sampleCount : Int;
+            dBranch : Int;
+            "i" : Int;
+        END_VAR
+        VAR CONSTANT
+            "PI" : LReal := 3.14159265358979;
+            SCORE_LARGE : LReal := 1.0E+100;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+            
+              #compatible := FALSE;
+              #found := FALSE;
+              #bestScore := #SCORE_LARGE;
+              FOR #i := 0 TO 5 DO
+                 #seedJointPosition[#i] := #referenceJointPosition[#i];
+                 #candidate[#i] := #referenceJointPosition[#i];
+              END_FOR;
+            
+              #tolerance := MAX(
+                 IN1 := ABS(#solverConfig.StructuralTolerance),
+                 IN2 := 1.0E-9);
+            
+              // Closed-form seed is valid only for Rz-Ry-Ry-Px-Ry-Rz with a planar
+              // offset chain after the base joint. Any other geometry uses generic LM.
+              // The structural test is shared with the solver and the OB.
+              #compatible := ik_crane_model_compatible(
+                 robotDef := #robotDef,
+                 structuralTolerance := #solverConfig.StructuralTolerance);
+              IF NOT #compatible THEN
+                 RETURN;
+              END_IF;
+            
+              #s1 := 1.0;
+              #s2 := 1.0;
+              #s3 := 1.0;
+              #s4 := 1.0;
+              #s5 := 1.0;
+              #s6 := 1.0;
+              IF #robotDef[0].JointAxis_RelToParent.z < 0.0 THEN #s1 := -1.0; END_IF;
+              IF #robotDef[1].JointAxis_RelToParent.y < 0.0 THEN #s2 := -1.0; END_IF;
+              IF #robotDef[2].JointAxis_RelToParent.y < 0.0 THEN #s3 := -1.0; END_IF;
+              IF #robotDef[3].JointAxis_RelToParent.x < 0.0 THEN #s4 := -1.0; END_IF;
+              IF #robotDef[4].JointAxis_RelToParent.y < 0.0 THEN #s5 := -1.0; END_IF;
+              IF #robotDef[5].JointAxis_RelToParent.z < 0.0 THEN #s6 := -1.0; END_IF;
+            
+              q_normalize(self := #targetRotation, res => #qTarget);
+              #r00 := 1.0 - 2.0 * (#qTarget.y * #qTarget.y + #qTarget.z * #qTarget.z);
+              #r01 := 2.0 * (#qTarget.x * #qTarget.y - #qTarget.w * #qTarget.z);
+              #r02 := 2.0 * (#qTarget.x * #qTarget.z + #qTarget.w * #qTarget.y);
+              #r10 := 2.0 * (#qTarget.x * #qTarget.y + #qTarget.w * #qTarget.z);
+              #r11 := 1.0 - 2.0 * (#qTarget.x * #qTarget.x + #qTarget.z * #qTarget.z);
+              #r12 := 2.0 * (#qTarget.y * #qTarget.z - #qTarget.w * #qTarget.x);
+              #r20 := 2.0 * (#qTarget.x * #qTarget.z - #qTarget.w * #qTarget.y);
+              #r21 := 2.0 * (#qTarget.y * #qTarget.z + #qTarget.w * #qTarget.x);
+              #r22 := 1.0 - 2.0 * (#qTarget.x * #qTarget.x + #qTarget.y * #qTarget.y);
+            
+              #targetRelative.x := #targetPosition.x - #robotDef[0].Link_offset.x;
+              #targetRelative.y := #targetPosition.y - #robotDef[0].Link_offset.y;
+              #targetRelative.z := #targetPosition.z - #robotDef[0].Link_offset.z;
+              #radius := SQRT(
+                 #targetRelative.x * #targetRelative.x
+                 + #targetRelative.y * #targetRelative.y);
+            
+              IF #radius > #tolerance THEN
+                 #yawBase := _.Kinematics.ATAN2(y := #targetRelative.y, x := #targetRelative.x);
+              ELSE
+                 #yawBase := #s1 * #referenceJointPosition[0];
+              END_IF;
+            
+              #thetaReference :=
+                 #s2 * #referenceJointPosition[1]
+                 + #s3 * #referenceJointPosition[2]
+                 + #s5 * #referenceJointPosition[4];
+              #spinReference := #s6 * #referenceJointPosition[5];
+              #betaReference :=
+                 #s2 * #referenceJointPosition[1]
+                 + #s3 * #referenceJointPosition[2];
+            
+              #sampleCount := UINT_TO_INT(MIN(IN1 := #solverConfig.AnalyticSamples, IN2 := UINT#257));
+              #sampleCount := MAX(IN1 := #sampleCount, IN2 := 3);
+              #sampleCount := MIN(IN1 := #sampleCount, IN2 := 257);
+            
+              IF #axisConfig[1].LimitsEnabled AND NOT #axisConfig[1].Continuous THEN
+                 #q2Start := #axisConfig[1].MinPosition;
+                 #q2End := #axisConfig[1].MaxPosition;
+              ELSE
+                 #q2Start := #referenceJointPosition[1] - #PI;
+                 #q2End := #referenceJointPosition[1] + #PI;
+              END_IF;
+            
+              FOR #yawBranch := 0 TO 1 DO
+                 IF #yawBranch = 0 THEN
+                    #yaw := #yawBase;
+                 ELSE
+                    #yaw := #yawBase + #PI;
+                 END_IF;
+            
+                 #q1Raw := #yaw / #s1;
+                 ik_revolute_candidate(
+                    value := #q1Raw,
+                    reference := #referenceJointPosition[0],
+                    axisConfig := #axisConfig[0],
+                    adjusted => #candidate[0],
+                    valid => #q1Valid);
+            
+                 IF #q1Valid THEN
+                    #cosYaw := COS(#yaw);
+                    #sinYaw := SIN(#yaw);
+            
+                    // Rlocal = Rz(-yaw) * Rtarget.
+                    #l00 := #cosYaw * #r00 + #sinYaw * #r10;
+                    #l01 := #cosYaw * #r01 + #sinYaw * #r11;
+                    #l02 := #cosYaw * #r02 + #sinYaw * #r12;
+                    #l10 := -#sinYaw * #r00 + #cosYaw * #r10;
+                    #l11 := -#sinYaw * #r01 + #cosYaw * #r11;
+                    #l12 := -#sinYaw * #r02 + #cosYaw * #r12;
+                    #l20 := #r20;
+                    #l21 := #r21;
+                    #l22 := #r22;
+            
+                    #thetaRaw := _.Kinematics.ATAN2(y := #l02, x := #l22);
+                    #theta := ik_wrapNear(
+                       value := #thetaRaw,
+                       reference := #thetaReference);
+                    #spinRaw := _.Kinematics.ATAN2(y := #l10, x := #l11);
+                    #spin := ik_wrapNear(
+                       value := #spinRaw,
+                       reference := #spinReference);
+            
+                    ik_revolute_candidate(
+                       value := #spin / #s6,
+                       reference := #referenceJointPosition[5],
+                       axisConfig := #axisConfig[5],
+                       adjusted => #candidate[5],
+                       valid => #q6Valid);
+            
+                    IF #q6Valid THEN
+                       #cosTheta := COS(#theta);
+                       #sinTheta := SIN(#theta);
+                       #cosSpin := COS(#spin);
+                       #sinSpin := SIN(#spin);
+            
+                       // Measure how closely the requested orientation belongs to the
+                       // structural Rz(yaw)*Ry(theta)*Rz(spin) orientation manifold.
+                       #e00 := #cosTheta * #cosSpin;
+                       #e01 := -#cosTheta * #sinSpin;
+                       #e02 := #sinTheta;
+                       #e10 := #sinSpin;
+                       #e11 := #cosSpin;
+                       #e12 := 0.0;
+                       #e20 := -#sinTheta * #cosSpin;
+                       #e21 := #sinTheta * #sinSpin;
+                       #e22 := #cosTheta;
+                       #orientationMismatch :=
+                          (#l00 - #e00) * (#l00 - #e00)
+                          + (#l01 - #e01) * (#l01 - #e01)
+                          + (#l02 - #e02) * (#l02 - #e02)
+                          + (#l10 - #e10) * (#l10 - #e10)
+                          + (#l11 - #e11) * (#l11 - #e11)
+                          + (#l12 - #e12) * (#l12 - #e12)
+                          + (#l20 - #e20) * (#l20 - #e20)
+                          + (#l21 - #e21) * (#l21 - #e21)
+                          + (#l22 - #e22) * (#l22 - #e22);
+            
+                       #rho :=
+                          #cosYaw * #targetRelative.x
+                          + #sinYaw * #targetRelative.y;
+                       #lateral :=
+                          -#sinYaw * #targetRelative.x
+                          + #cosYaw * #targetRelative.y;
+            
+                       // Remove the J2 offset and the final J6 offset, the latter being
+                       // expressed at the total pitch theta.
+                       #xPlanar := #rho - #robotDef[1].Link_offset.x
+                          - (#robotDef[5].Link_offset.x * #cosTheta
+                          + #robotDef[5].Link_offset.z * #sinTheta);
+                       #zPlanar := #targetRelative.z - #robotDef[1].Link_offset.z
+                          - (-#robotDef[5].Link_offset.x * #sinTheta
+                          + #robotDef[5].Link_offset.z * #cosTheta);
+            
+                       #dBase :=
+                          #robotDef[3].Link_offset.x
+                          + #robotDef[4].Link_offset.x;
+                       #zCombined :=
+                          #robotDef[3].Link_offset.z
+                          + #robotDef[4].Link_offset.z;
+            
+                       FOR #sample := 0 TO #sampleCount - 1 DO
+                          #q2 := #q2Start
+                             + (#q2End - #q2Start) * INT_TO_LREAL(#sample)
+                             / INT_TO_LREAL(#sampleCount - 1);
+                          #alpha := #s2 * #q2;
+                          #cosAlpha := COS(#alpha);
+                          #sinAlpha := SIN(#alpha);
+            
+                          #firstLinkX :=
+                             #robotDef[2].Link_offset.x * #cosAlpha
+                             + #robotDef[2].Link_offset.z * #sinAlpha;
+                          #firstLinkZ :=
+                             -#robotDef[2].Link_offset.x * #sinAlpha
+                             + #robotDef[2].Link_offset.z * #cosAlpha;
+                          #wx := #xPlanar - #firstLinkX;
+                          #wz := #zPlanar - #firstLinkZ;
+                          #radicand :=
+                             #wx * #wx + #wz * #wz - #zCombined * #zCombined;
+            
+                          IF #radicand >= -#tolerance * #tolerance THEN
+                             #root := SQRT(MAX(IN1 := 0.0, IN2 := #radicand));
+                             FOR #dBranch := 0 TO 1 DO
+                                IF #dBranch = 0 THEN
+                                   #dValue := #root;
+                                ELSE
+                                   #dValue := -#root;
+                                END_IF;
+            
+                                #betaRaw :=
+                                   _.Kinematics.ATAN2(y := #zCombined, x := #dValue)
+                                   - _.Kinematics.ATAN2(y := #wz, x := #wx);
+                                #beta := ik_wrapNear(
+                                   value := #betaRaw,
+                                   reference := #betaReference);
+                                #q3Raw := (#beta - #alpha) / #s3;
+                                #q4Raw := (#dValue - #dBase) / #s4;
+                                #q5Raw := (#theta - #beta) / #s5;
+            
+                                ik_revolute_candidate(
+                                   value := #q3Raw,
+                                   reference := #referenceJointPosition[2],
+                                   axisConfig := #axisConfig[2],
+                                   adjusted => #candidate[2],
+                                   valid => #q3Valid);
+                                ik_revolute_candidate(
+                                   value := #q5Raw,
+                                   reference := #referenceJointPosition[4],
+                                   axisConfig := #axisConfig[4],
+                                   adjusted => #candidate[4],
+                                   valid => #q5Valid);
+            
+                                #candidate[1] := #q2;
+                                #candidate[3] := #q4Raw;
+                                #candidateValid := #q3Valid AND #q5Valid;
+                                IF #axisConfig[3].LimitsEnabled
+                                   AND NOT #axisConfig[3].Continuous THEN
+                                   #candidateValid := #candidateValid
+                                      AND (#candidate[3] >= #axisConfig[3].MinPosition - #tolerance)
+                                      AND (#candidate[3] <= #axisConfig[3].MaxPosition + #tolerance);
+                                END_IF;
+            
+                                IF #candidateValid THEN
+                                   #score := 100.0 * (
+                                      #lateral * #lateral + #orientationMismatch);
+                                   FOR #i := 0 TO 5 DO
+                                      #scale := MAX(
+                                         IN1 := ABS(#axisConfig[#i].Scale),
+                                         IN2 := 1.0E-9);
+                                      #delta :=
+                                         (#candidate[#i] - #referenceJointPosition[#i]) / #scale;
+                                      #preferredDelta :=
+                                         (#candidate[#i] - #axisConfig[#i].PreferredPosition) / #scale;
+                                      #score := #score + #delta * #delta
+                                         + 1.0E-3 * #preferredDelta * #preferredDelta;
+            
+                                      IF #axisConfig[#i].LimitsEnabled
+                                         AND NOT #axisConfig[#i].Continuous THEN
+                                         #range :=
+                                            #axisConfig[#i].MaxPosition
+                                            - #axisConfig[#i].MinPosition;
+                                         IF #range > 1.0E-12 THEN
+                                            #margin := MIN(
+                                               IN1 := #candidate[#i] - #axisConfig[#i].MinPosition,
+                                               IN2 := #axisConfig[#i].MaxPosition - #candidate[#i]);
+                                            #normalizedMargin := MAX(
+                                               IN1 := 0.0,
+                                               IN2 := #margin / #range);
+                                            #score := #score
+                                               + 1.0E-3
+                                               / ((#normalizedMargin + 1.0E-2)
+                                               * (#normalizedMargin + 1.0E-2));
+                                         END_IF;
+                                      END_IF;
+                                   END_FOR;
+            
+                                   IF #score < #bestScore THEN
+                                      #bestScore := #score;
+                                      #found := TRUE;
+                                      FOR #i := 0 TO 5 DO
+                                         #seedJointPosition[#i] := #candidate[#i];
+                                      END_FOR;
+                                   END_IF;
+                                END_IF;
+                             END_FOR;
+                          END_IF;
+                       END_FOR;
+                    END_IF;
+                 END_IF;
+              END_FOR;
+            
+        END_NETWORK
+    END_FUNCTION
+END_NAMESPACE

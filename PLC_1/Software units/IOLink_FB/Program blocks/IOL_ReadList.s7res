@@ -1,0 +1,33 @@
+﻿MultiLingualTexts:
+  - id: MLC_gt
+    en-US: 'Rising edge: read the whole list'
+  - id: MLC_M6
+    en-US: HW identifier of the IO-Link master / first submodule
+  - id: MLC_4AL
+    en-US: IO-Link port of the device
+  - id: MLC_3zJ
+    en-US: Timeout per single read
+  - id: MLC_39R
+    en-US: 'LIOLink_Device: wait time before the answer is fetched'
+  - id: MLC_3YA
+    en-US: 'TRUE: all (not skipped) entries read successfully'
+  - id: MLC_3Sp
+    en-US: 'TRUE: at least one entry failed or array error'
+  - id: MLC_3jL
+    en-US: '16#0000 ok, 16#70xx running, 16#81xx see constants'
+  - id: MLC_rx
+    en-US: Number of entries that could not be read
+  - id: MLC_yS
+    en-US: Array position (in requests) of first failed entry, -1 = none
+  - id: MLC_3rE
+    en-US: LIOLink diagnostics of the first failed entry
+  - id: MLC_3QK
+    en-US: 'IN : index + subindex + skip per entry'
+  - id: MLC_4pa
+    en-US: 'OUT: len + data + status per entry'
+  - id: MLC_nN
+    en-US: results position = requests position + offset
+  - id: MLC_3U5
+    en-US: results has fewer elements than requests
+  - id: MLC_4AW
+    en-US: one or more entries could not be read

@@ -1,0 +1,22 @@
+﻿TYPE
+    { S7_UnitAccess := "Unpublished" }
+    UDT_LeadShine_StatusWord : STRUCT
+        bRdyToSwitchOn : Bool;
+        bSwitchedOn : Bool;
+        bEnabledOps : Bool;
+        bFault : Bool;
+        bEnabledVolt : Bool;
+        bQuickStopLow : Bool;
+        bSwitchOnDisabled : Bool;
+        bReserved7 : Bool;
+        bAbnormalStop : Bool;
+        bRmtBusCtrled : Bool;
+        bTargetOpsReached : Bool;
+        bActivatedInternalLmt : Bool;
+        bAckNewSetPtPPHM : Bool;
+        bErrPPHM : Bool;
+        { S7_MLC := "MLC_3vh" }
+        bSpeedParamZero : Bool;
+        bAllowAcptNewTraj : Bool;
+    END_STRUCT;
+END_TYPE

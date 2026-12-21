@@ -1,0 +1,31 @@
+﻿TYPE
+    { S7_UnitAccess := "Unpublished" }
+    UDT_Map_Output : STRUCT
+        { S7_MLC := "MLC_gZ" }
+        bLeftRearSelect : Bool;
+        { S7_MLC := "MLC_yb" }
+        bLeftFrontSelect : Bool;
+        { S7_MLC := "MLC_4kf" }
+        bRightRearSelect : Bool;
+        { S7_MLC := "MLC_3Tp" }
+        bRightFrontSelect : Bool;
+        { S7_MLC := "MLC_43X" }
+        bRotationAction : Bool;
+        { S7_MLC := "MLC_pT" }
+        bHorizontalAction : Bool;
+        { S7_MLC := "MLC_3Qy" }
+        bVerticalAction : Bool;
+        { S7_MLC := "MLC_ru" }
+        bExtendSelect : Bool;
+        { S7_MLC := "MLC_ar" }
+        bRetractSelect : Bool;
+        { S7_MLC := "MLC_42k" }
+        bAutoSelect : Bool;
+        { S7_MLC := "MLC_Pm" }
+        bLevelZeroCal : Bool;
+        { S7_MLC := "MLC_3Ac" }
+        bControlChangeover : Bool;
+        { S7_MLC := "MLC_55T" }
+        bCmdConflict : Bool;
+    END_STRUCT;
+END_TYPE

@@ -1,0 +1,135 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Unpublished";
+    S7_Version := "0.1"
+}
+ORGANIZATION_BLOCK "radar"
+    { S7_Language := "SCL" }
+    NETWORK
+        "fb_radar_ParamCtrl_DB"(//bReqInitialRead := false,
+                                //bReqRealTimeUpdate := false,
+                                iPortNo := "DB_Radar".iPort,
+                                tTimeOut := "DB_Radar".tTimeout,
+                                hwio := "DB_Radar"."Hw_io",
+                                tyRadarParamSet := "DB_Radar".ty_RadarParamSet,
+                                tyRadarParamGet => "DB_Radar".ty_RadarParamGet,
+                                bParamCtrlDone => "DB_Radar".bParamCtrlDone,
+                                bParamCtrlErr => "DB_Radar".bParamCtrlErr,
+                                wParamCtrlStatus => "DB_Radar".wParamCtrlStatus,
+                                diParamCtrlFailedPos => "DB_Radar".diParamCtrlFailedPos,
+                                ParamtypeDiagnostic => "DB_Radar".ParamtypeDiagnostic);
+        
+        "fb_radar_ParamCtrl_DB_1"(//bReqInitialRead := false,
+                                //bReqRealTimeUpdate := false,
+                                iPortNo := "DB_Radar_1".iPort,
+                                tTimeOut := "DB_Radar_1".tTimeout,
+                                hwio := "DB_Radar_1"."Hw_io",
+                                tyRadarParamSet := "DB_Radar_1".ty_RadarParamSet,
+                                tyRadarParamGet => "DB_Radar_1".ty_RadarParamGet,
+                                bParamCtrlDone => "DB_Radar_1".bParamCtrlDone,
+                                bParamCtrlErr => "DB_Radar_1".bParamCtrlErr,
+                                wParamCtrlStatus => "DB_Radar_1".wParamCtrlStatus,
+                                diParamCtrlFailedPos => "DB_Radar_1".diParamCtrlFailedPos,
+                                ParamtypeDiagnostic => "DB_Radar_1".ParamtypeDiagnostic);
+        
+        
+        "fb_radar_ParamCtrl_DB_2"(//bReqInitialRead := false,
+                                //bReqRealTimeUpdate := false,
+                                iPortNo := "DB_Radar_2".iPort,
+                                tTimeOut := "DB_Radar_2".tTimeout,
+                                hwio := "DB_Radar_2"."Hw_io",
+                                tyRadarParamSet := "DB_Radar_2".ty_RadarParamSet,
+                                tyRadarParamGet => "DB_Radar_2".ty_RadarParamGet,
+                                bParamCtrlDone => "DB_Radar_2".bParamCtrlDone,
+                                bParamCtrlErr => "DB_Radar_2".bParamCtrlErr,
+                                wParamCtrlStatus => "DB_Radar_2".wParamCtrlStatus,
+                                diParamCtrlFailedPos => "DB_Radar_2".diParamCtrlFailedPos,
+                                ParamtypeDiagnostic => "DB_Radar_2".ParamtypeDiagnostic);
+        
+        
+        "fb_radar_ParamCtrl_DB_3"(//bReqInitialRead := false,
+                                //bReqRealTimeUpdate := false,
+                                iPortNo := "DB_Radar_3".iPort,
+                                tTimeOut := "DB_Radar_3".tTimeout,
+                                hwio := "DB_Radar_3"."Hw_io",
+                                tyRadarParamSet := "DB_Radar_3".ty_RadarParamSet,
+                                tyRadarParamGet => "DB_Radar_3".ty_RadarParamGet,
+                                bParamCtrlDone => "DB_Radar_3".bParamCtrlDone,
+                                bParamCtrlErr => "DB_Radar_3".bParamCtrlErr,
+                                wParamCtrlStatus => "DB_Radar_3".wParamCtrlStatus,
+                                diParamCtrlFailedPos => "DB_Radar_3".diParamCtrlFailedPos,
+                                ParamtypeDiagnostic => "DB_Radar_3".ParamtypeDiagnostic);
+        
+        
+        "fb_radar_ParamCtrl_DB_4"(//bReqInitialRead := false,
+                                //bReqRealTimeUpdate := false,
+                                  iPortNo := "DB_Radar_4".iPort,
+                                  tTimeOut := "DB_Radar_4".tTimeout,
+                                  hwio := "DB_Radar_4"."Hw_io",
+                                  tyRadarParamSet := "DB_Radar_4".ty_RadarParamSet,
+                                  tyRadarParamGet => "DB_Radar_4".ty_RadarParamGet,
+                                  bParamCtrlDone => "DB_Radar_4".bParamCtrlDone,
+                                  bParamCtrlErr => "DB_Radar_4".bParamCtrlErr,
+                                  wParamCtrlStatus => "DB_Radar_4".wParamCtrlStatus,
+                                  diParamCtrlFailedPos => "DB_Radar_4".diParamCtrlFailedPos,
+                                  ParamtypeDiagnostic => "DB_Radar_4".ParamtypeDiagnostic);
+        
+        
+        "fb_radar_ParamCtrl_DB_5"(//bReqInitialRead := false,
+                                //bReqRealTimeUpdate := false,
+                                  iPortNo := "DB_Radar_5".iPort,
+                                  tTimeOut := "DB_Radar_5".tTimeout,
+                                  hwio := "DB_Radar_5"."Hw_io",
+                                  tyRadarParamSet := "DB_Radar_5".ty_RadarParamSet,
+                                  tyRadarParamGet => "DB_Radar_5".ty_RadarParamGet,
+                                  bParamCtrlDone => "DB_Radar_5".bParamCtrlDone,
+                                  bParamCtrlErr => "DB_Radar_5".bParamCtrlErr,
+                                  wParamCtrlStatus => "DB_Radar_5".wParamCtrlStatus,
+                                  diParamCtrlFailedPos => "DB_Radar_5".diParamCtrlFailedPos,
+                                  ParamtypeDiagnostic => "DB_Radar_5".ParamtypeDiagnostic);
+        
+        
+        "fb_radar_ParamCtrl_DB_6"(//bReqInitialRead := false,
+                                //bReqRealTimeUpdate := false,
+                                  iPortNo := "DB_Radar_6".iPort,
+                                  tTimeOut := "DB_Radar_6".tTimeout,
+                                  hwio := "DB_Radar_6"."Hw_io",
+                                  tyRadarParamSet := "DB_Radar_6".ty_RadarParamSet,
+                                  tyRadarParamGet => "DB_Radar_6".ty_RadarParamGet,
+                                  bParamCtrlDone => "DB_Radar_6".bParamCtrlDone,
+                                  bParamCtrlErr => "DB_Radar_6".bParamCtrlErr,
+                                  wParamCtrlStatus => "DB_Radar_6".wParamCtrlStatus,
+                                  diParamCtrlFailedPos => "DB_Radar_6".diParamCtrlFailedPos,
+                                  ParamtypeDiagnostic => "DB_Radar_6".ParamtypeDiagnostic);
+        
+        
+        "fb_radar_ParamCtrl_DB_7"(//bReqInitialRead := false,
+                                //bReqRealTimeUpdate := false,
+                                  iPortNo := "DB_Radar_7".iPort,
+                                  tTimeOut := "DB_Radar_7".tTimeout,
+                                  hwio := "DB_Radar_7"."Hw_io",
+                                  tyRadarParamSet := "DB_Radar_7".ty_RadarParamSet,
+                                  tyRadarParamGet => "DB_Radar_7".ty_RadarParamGet,
+                                  bParamCtrlDone => "DB_Radar_7".bParamCtrlDone,
+                                  bParamCtrlErr => "DB_Radar_7".bParamCtrlErr,
+                                  wParamCtrlStatus => "DB_Radar_7".wParamCtrlStatus,
+                                  diParamCtrlFailedPos => "DB_Radar_7".diParamCtrlFailedPos,
+                                  ParamtypeDiagnostic => "DB_Radar_7".ParamtypeDiagnostic);
+        
+        
+        "fb_radar_ParamCtrl_DB_8"(//bReqInitialRead := false,
+                                //bReqRealTimeUpdate := false,
+                                  iPortNo := "DB_Radar_8".iPort,
+                                  tTimeOut := "DB_Radar_8".tTimeout,
+                                  hwio := "DB_Radar_8"."Hw_io",
+                                  tyRadarParamSet := "DB_Radar_8".ty_RadarParamSet,
+                                  tyRadarParamGet => "DB_Radar_8".ty_RadarParamGet,
+                                  bParamCtrlDone => "DB_Radar_8".bParamCtrlDone,
+                                  bParamCtrlErr => "DB_Radar_8".bParamCtrlErr,
+                                  wParamCtrlStatus => "DB_Radar_8".wParamCtrlStatus,
+                                  diParamCtrlFailedPos => "DB_Radar_8".diParamCtrlFailedPos,
+                                  ParamtypeDiagnostic => "DB_Radar_8".ParamtypeDiagnostic);
+        
+    END_NETWORK
+END_ORGANIZATION_BLOCK

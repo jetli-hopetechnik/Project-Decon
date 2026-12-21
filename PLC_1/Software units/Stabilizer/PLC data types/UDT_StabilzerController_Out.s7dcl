@@ -1,0 +1,17 @@
+﻿TYPE
+    { S7_UnitAccess := "Unpublished" }
+    UDT_StabilzerController_Out : STRUCT
+        bFLSelect : Bool;
+        bFRSelect : Bool;
+        bRLSelect : Bool;
+        bRRSelect : Bool;
+        bRotationAct : Bool;
+        bHorizontalAct : Bool;
+        bVerticalAct : Bool;
+        bExtendAct : Bool;
+        bRetractAct : Bool;
+        bAutoSelect : Bool;
+        bZeroCalib : Bool;
+        bControlChgOvr : Bool;
+    END_STRUCT;
+END_TYPE

@@ -1,0 +1,17 @@
+﻿MultiLingualTexts:
+  - id: MLC_cv
+    en-US: EnablePermission is a live machine/safety permissive. AutoPower sets the controller's retained power demand when a motion/home command is accepted.
+  - id: MLC_48w
+    en-US: Priority path. A positive edge pre-empts preparation, normal motion, or a completed MoveVelocity job. Release StopRequest to acknowledge it.
+  - id: MLC_PQ
+    en-US: MC_Power configuration.
+  - id: MLC_3ax
+    en-US: MC_Home configuration. Modes that establish/change the coordinate relationship require AllowCoordinateRebase=TRUE.
+  - id: MLC_ic
+    en-US: Shared move parameters. Position/Velocity/Acceleration in this command are latched for normal moves. MotionIn uses the separate live Stream UDT.
+  - id: MLC_4Qy
+    en-US: Jog direction inputs remain live while the Jog transaction is active.
+  - id: MLC_3cS
+    en-US: MC_Stop configuration.
+  - id: MLC_43a
+    en-US: MotionIn validation/configuration; values are latched at acceptance.

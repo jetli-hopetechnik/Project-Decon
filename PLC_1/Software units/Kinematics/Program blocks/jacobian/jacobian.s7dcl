@@ -1,0 +1,72 @@
+﻿NAMESPACE Kinematics
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "0.1"
+    }
+    FUNCTION "jacobian" : Void
+        VAR_INPUT
+            p_FcsKCS : UDT_Vec3;
+            tf_Series : Array[0..5] of UDT_Transform;
+            joint_axisdirToKCS : Array[0..5] of UDT_Vec3;
+            JointAxisDef : Array[0..5] of UDT_AxisDef;
+        END_VAR
+        VAR_OUTPUT
+            jacobian : Array[0..5] of UDT_Jacobian;
+        END_VAR
+        VAR_TEMP
+            joint_To_TCS : UDT_Vec3;
+            jointpos_transSpd : UDT_Vec3;
+            cntr : Int;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+              FOR #cntr := 0 TO 5 DO
+                 // Statement section FOR
+            
+                 IF #JointAxisDef[#cntr].JointType = 2 THEN         //prismatic joints
+            
+                    #jacobian[#cntr].dxdot := #joint_axisdirToKCS[#cntr].x;
+                    #jacobian[#cntr].dydot := #joint_axisdirToKCS[#cntr].y;
+                    #jacobian[#cntr].dzdot := #joint_axisdirToKCS[#cntr].z;
+            
+                    #jacobian[#cntr].dwx := 0.0;
+                    #jacobian[#cntr].dwy := 0.0;
+                    #jacobian[#cntr].dwz := 0.0;
+                 ELSIF #JointAxisDef[#cntr].JointType = 1 THEN
+                    v3_sub(self := #p_FcsKCS,
+                       others := #tf_Series[#cntr].trans,
+                       res => #joint_To_TCS);
+            
+                    v3_cross(self := #joint_axisdirToKCS[#cntr],
+                       others := #joint_To_TCS,
+                       res => #jointpos_transSpd);
+            
+                    #jacobian[#cntr].dxdot := #jointpos_transSpd.x;
+                    #jacobian[#cntr].dydot := #jointpos_transSpd.y;
+                    #jacobian[#cntr].dzdot := #jointpos_transSpd.z;
+            
+                    #jacobian[#cntr].dwx :=#joint_axisdirToKCS[#cntr].x;
+                    #jacobian[#cntr].dwy := #joint_axisdirToKCS[#cntr].y;
+                    #jacobian[#cntr].dwz := #joint_axisdirToKCS[#cntr].z;
+                    ;
+            
+                 ELSE
+                    #jacobian[#cntr].dxdot := 0.0;
+                    #jacobian[#cntr].dydot := 0.0;
+                    #jacobian[#cntr].dzdot := 0.0;
+            
+                    #jacobian[#cntr].dwx := 0.0;
+                    #jacobian[#cntr].dwy := 0.0;
+                    #jacobian[#cntr].dwz := 0.0;
+                    ;
+                 END_IF;
+            
+                 ;
+              END_FOR;
+            
+        END_NETWORK
+    END_FUNCTION
+END_NAMESPACE

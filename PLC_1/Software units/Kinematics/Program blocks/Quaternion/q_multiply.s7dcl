@@ -1,0 +1,26 @@
+﻿NAMESPACE Kinematics
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "0.1"
+    }
+    FUNCTION "q_multiply" : Void
+        VAR_INPUT
+            self : UDT_Quaternion;
+            others : UDT_Quaternion;
+        END_VAR
+        VAR_OUTPUT
+            res : UDT_Quaternion;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+              #res.w := #self.w*#others.w - #self.x*#others.x - #self.y*#others.y - #self.z*#others.z ;
+              #res.x := #self.w*#others.x + #self.x*#others.w + #self.y*#others.z - #self.z*#others.y ;
+              #res.y := #self.w*#others.y - #self.x*#others.z + #self.y*#others.w + #self.z*#others.x ;
+              #res.z := #self.w*#others.z + #self.x*#others.y - #self.y*#others.x + #self.z*#others.w ;
+            
+        END_NETWORK
+    END_FUNCTION
+END_NAMESPACE

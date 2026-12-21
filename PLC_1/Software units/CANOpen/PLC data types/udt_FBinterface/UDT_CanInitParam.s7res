@@ -1,0 +1,7 @@
+﻿MultiLingualTexts:
+  - id: MLC_3fC
+    en-US: 'object index, e.g. 16#6081'
+  - id: MLC_4Ef
+    en-US: 1, 2 or 4 bytes. 0 = entry not used
+  - id: MLC_3jY
+    en-US: written little-endian, as CANopen expects

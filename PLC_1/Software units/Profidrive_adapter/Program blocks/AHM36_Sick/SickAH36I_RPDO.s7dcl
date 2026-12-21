@@ -1,0 +1,51 @@
+﻿NAMESPACE Profidrive_adapter
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "0.1"
+    }
+    FUNCTION_BLOCK "SickAH36I_RPDO"
+        VAR_INPUT
+            a_HardwareIO : Array[0..0] of HW_IO;
+            RPDO : UDT_AHM36I_RPDOState;
+        END_VAR
+        VAR_OUTPUT
+            a_bWriteOK : Array[0..0] of Bool;
+            a_iWriteStatus : Array[0..0] of Int;
+        END_VAR
+        VAR
+            usidx : USInt;
+            ControlWord : UInt;
+            { S7_Setpoint := "False" }
+            a_fbWriteByte : Array[0..0] of DP_Write;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+            
+            #ControlWord.%X12 := #RPDO.TriggerPresetFunction;
+            #ControlWord.%X11  := #RPDO.TriggerShiftPositive;
+            #ControlWord.%X10 := #RPDO.TriggerShiftNegative;
+            #ControlWord.%X0 := #RPDO.TriggerPresetZero;
+            
+            #a_fbWriteByte[0].a_writebyte[0] :=
+            WORD_TO_BYTE(#ControlWord AND W#16#00FF);
+            
+            #a_fbWriteByte[0].a_writebyte[1] :=
+            WORD_TO_BYTE(SHR(IN := #ControlWord, N := 8));
+            
+            
+            
+            FOR #usidx := 0 TO 0 DO
+                // Statement section FOR
+                #a_fbWriteByte[#usidx](HWIO_DPWrite := #a_HardwareIO[#usidx],
+                                          WriteOk => #a_bWriteOK[#usidx],
+                                          WriteStatus => #a_iWriteStatus[#usidx]
+                );
+            END_FOR;
+            
+            
+        END_NETWORK
+    END_FUNCTION_BLOCK
+END_NAMESPACE

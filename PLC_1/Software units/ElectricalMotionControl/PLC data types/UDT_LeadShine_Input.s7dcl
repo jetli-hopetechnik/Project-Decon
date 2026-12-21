@@ -1,0 +1,13 @@
+﻿TYPE
+    { S7_UnitAccess := "Unpublished" }
+    UDT_LeadShine_Input : STRUCT
+        eAct : eActionLeadShine;
+        { S7_Setpoint := "False" }
+        tyProfile : _.UDT_LeadShine_MotionProfile;
+        { S7_Setpoint := "False" }
+        tyMotorParam : _.UDT_LeadShine_Param;
+        { S7_Setpoint := "False" }
+        tyCmdMapParam : _.UDT_LeadShineCmdMap;
+        tyStatusMapParam : _.UDT_LeadShineStatusMap;
+    END_STRUCT;
+END_TYPE

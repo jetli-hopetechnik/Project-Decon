@@ -1,0 +1,147 @@
+﻿NAMESPACE Profidrive_adapter
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "0.1"
+    }
+    FUNCTION_BLOCK "SickAH36I_TPDO"
+        VAR_INPUT
+            a_HardwareIO : Array[0..3] of HW_IO;
+        END_VAR
+        VAR_OUTPUT
+            a_bReadOK : Array[0..3] of Bool;
+            a_iReadStatus : Array[0..3] of Int;
+            TPDO : UDT_AHM36I_TPDOState;
+        END_VAR
+        VAR
+            usidx : USInt;
+            a_fbReadByte : Array[0..3] of DP_Read;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+            
+            FOR #usidx := 0 TO 3 DO
+                // Statement section FOR
+                #a_fbReadByte[#usidx](HWIO_DPRead := #a_HardwareIO[#usidx],
+                                         ReadOk => #a_bReadOK[#usidx],
+                                         ReadStatus => #a_iReadStatus[#usidx]
+                );
+            END_FOR;
+            
+            
+            //parsing below
+            
+            #TPDO.Position := DWORD_TO_UDINT(
+                                        SHL(IN := BYTE_TO_DWORD(#a_fbReadByte[0].a_ReadByte[3]), N := 24)
+                                        OR SHL(IN := BYTE_TO_DWORD(#a_fbReadByte[0].a_ReadByte[2]), N := 16)
+                                        OR SHL(IN := BYTE_TO_DWORD(#a_fbReadByte[0].a_ReadByte[1]), N := 8)
+                                        OR BYTE_TO_DWORD(#a_fbReadByte[0].a_ReadByte[0])
+            );
+            
+            
+            #TPDO.PositionRaw := DWORD_TO_UDINT(
+                                           SHL(IN := BYTE_TO_DWORD(#a_fbReadByte[0].a_ReadByte[7]), N := 24)
+                                           OR SHL(IN := BYTE_TO_DWORD(#a_fbReadByte[0].a_ReadByte[6]), N := 16)
+                                           OR SHL(IN := BYTE_TO_DWORD(#a_fbReadByte[0].a_ReadByte[5]), N := 8)
+                                           OR BYTE_TO_DWORD(#a_fbReadByte[0].a_ReadByte[4])
+            );
+            
+            
+            
+            
+            //parsing below
+            
+            #TPDO.ErrorRegister := BYTE_TO_USINT(
+                                            #a_fbReadByte[1].a_ReadByte[0]
+            );
+            
+            
+            
+            #TPDO.Alarms := WORD_TO_UINT(
+                                    SHL(IN := BYTE_TO_WORD(#a_fbReadByte[1].a_ReadByte[2]), N := 8)
+                                    OR BYTE_TO_WORD(#a_fbReadByte[1].a_ReadByte[1])
+            );
+            
+            #TPDO.Warning := WORD_TO_UINT(
+                                     SHL(IN := BYTE_TO_WORD(#a_fbReadByte[1].a_ReadByte[4]), N := 8)
+                                     OR BYTE_TO_WORD(#a_fbReadByte[1].a_ReadByte[3])
+            );
+            
+            #TPDO.TimeCounter_SEC := WORD_TO_UINT(
+                                             SHL(IN := BYTE_TO_WORD(#a_fbReadByte[1].a_ReadByte[6]), N := 8)
+                                             OR BYTE_TO_WORD(#a_fbReadByte[1].a_ReadByte[5])
+            );
+            
+            
+            
+            
+            //parsing below
+            #TPDO.SpeedValue32 := DWORD_TO_DINT(
+                                           SHL(IN := BYTE_TO_DWORD(#a_fbReadByte[2].a_ReadByte[3]), N := 24)
+                                           OR SHL(IN := BYTE_TO_DWORD(#a_fbReadByte[2].a_ReadByte[2]), N := 16)
+                                           OR SHL(IN := BYTE_TO_DWORD(#a_fbReadByte[2].a_ReadByte[1]), N := 8)
+                                           OR BYTE_TO_DWORD(#a_fbReadByte[2].a_ReadByte[0])
+            );
+            
+            
+            
+            
+            #TPDO.SpeedValue := WORD_TO_INT(
+                                       SHL(IN := BYTE_TO_WORD(#a_fbReadByte[2].a_ReadByte[5]), N := 8)
+                                       OR BYTE_TO_WORD(#a_fbReadByte[2].a_ReadByte[4])
+            );
+            
+            #TPDO.Temperature := WORD_TO_INT(
+                                        SHL(IN := BYTE_TO_WORD(#a_fbReadByte[2].a_ReadByte[7]), N := 8)
+                                        OR BYTE_TO_WORD(#a_fbReadByte[2].a_ReadByte[6])
+            );
+            
+            
+            //parsing below
+            #TPDO.CAM_State1 := BYTE_TO_USINT(
+                                         #a_fbReadByte[3].a_ReadByte[0]
+            );
+            
+            #TPDO.Cam_State2 := BYTE_TO_USINT(
+                                         #a_fbReadByte[3].a_ReadByte[1]
+            );
+            
+            
+            
+            
+            #TPDO.StateA_Sensor := WORD_TO_UINT(
+                                           SHL(IN := BYTE_TO_WORD(#a_fbReadByte[3].a_ReadByte[3]), N := 8)
+                                           OR BYTE_TO_WORD(#a_fbReadByte[3].a_ReadByte[2])
+            );
+            
+            #TPDO.StateB := WORD_TO_UINT(
+                                    SHL(IN := BYTE_TO_WORD(#a_fbReadByte[3].a_ReadByte[5]), N := 8)
+                                    OR BYTE_TO_WORD(#a_fbReadByte[3].a_ReadByte[4])
+            );
+            
+            
+            #TPDO.StateC := WORD_TO_UINT(
+                                    SHL(IN := BYTE_TO_WORD(#a_fbReadByte[3].a_ReadByte[7]), N := 8)
+                                    OR BYTE_TO_WORD(#a_fbReadByte[3].a_ReadByte[6])
+            );
+            
+            (* #ControlWord AND W#16#00FF *)
+            (* SHR(IN:=_dword_in_, N:=_usint_in_) *)
+            (* #ty_EncoderStatus.liPosition := UDINT_TO_LINT(#Position);
+            #ty_EncoderStatus.liAbsoluteCounts := UDINT_TO_LINT(#PositionRaw);
+            #ty_EncoderStatus.lrVelocityCountsPerSec := #SpeedValue32*(2**14)/60; //rpm/60*ppr
+            
+            #ty_EncoderStatus.bAbsoluteValid := #ty_EncoderStatus.liPosition <= 2 ** 26;
+            #ty_EncoderStatus.bPositionValid := #ty_EncoderStatus.liPosition <= 2 ** 26;
+            #ty_EncoderStatus.bVelocityValid := #ty_EncoderStatus.lrVelocityCountsPerSec <= (2 ** 14);
+            
+            #ty_EncoderStatus.udiFaultCode := UINT_TO_UDINT(#Alarms);
+            #ty_EncoderStatus.tSampleAge := UINT_TO_TIME(#TimeCounter_SEC);
+            #ty_EncoderStatus.bFault := (#Alarms<>0);
+            #ty_EncoderStatus.bWarning := (#Warning<>0);
+            #ty_EncoderStatus.bCommOK := UDINT_TO_LINT(#PositionRaw); *)
+        END_NETWORK
+    END_FUNCTION_BLOCK
+END_NAMESPACE

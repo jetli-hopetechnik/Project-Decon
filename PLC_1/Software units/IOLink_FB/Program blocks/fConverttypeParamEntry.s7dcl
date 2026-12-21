@@ -1,0 +1,44 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Published";
+    S7_Version := "0.1"
+}
+FUNCTION "fConverttypeParamEntry" : Bool
+    VAR_INPUT
+        src : _.IOL_IndexValue;
+    END_VAR
+    VAR_IN_OUT
+        "entry" : _.IOL_typeParamEntry;
+    END_VAR
+    VAR_TEMP
+        tempDW : DWord;
+        tempI : Int;
+        tempShift : USInt;
+    END_VAR
+
+    { S7_Language := "SCL" }
+    NETWORK
+        
+            #entry.index := #src.iIdx;
+            #entry.subindex := #src.iSubIdx;
+        
+            IF #src.usiLen < 1 OR #src.usiLen > 4 THEN       // DInt holds at most 4 bytes
+                #entry.len := 0;                             // IOL_WriteList rejects len 0 (16#8103)
+                #fConverttypeParamEntry := FALSE;
+                RETURN;
+            END_IF;
+        
+            #tempDW := DINT_TO_DWORD(#src.diValue);          // same bits, no value change
+        
+            // data[0] = most significant of the usiLen bytes
+            FOR #tempI := 0 TO #src.usiLen - 1 DO
+                #tempShift := INT_TO_USINT(8 * (#src.usiLen - 1 - #tempI));
+                #entry.data[#tempI] := DWORD_TO_BYTE(SHR(IN := #tempDW, N := #tempShift));
+            END_FOR;
+        
+            #entry.len := #src.usiLen;
+            #fConverttypeParamEntry := TRUE;
+        
+    END_NETWORK
+END_FUNCTION

@@ -1,0 +1,8 @@
+﻿TYPE
+    { S7_UnitAccess := "Published" }
+    UDT_AxisControllerV2 : STRUCT
+        Command : _.UDT_AxisControllerV2_Command;
+        Stream : _.UDT_AxisControllerV2_Stream;
+        Status : _.UDT_AxisControllerV2_Status;
+    END_STRUCT;
+END_TYPE

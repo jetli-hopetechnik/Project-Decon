@@ -1,0 +1,49 @@
+﻿TYPE
+    { S7_UnitAccess := "Published" }
+    UDT_AxisControllerV2_Command : STRUCT
+        Execute : Bool := FALSE;
+        RequestId : UDInt := UDINT#0;
+        { S7_MLC := "MLC_cv" }
+        eAct : USInt := USINT#0;
+        EnablePermission : Bool := FALSE;
+        AutoPower : Bool := TRUE;
+        AutoReset : Bool := TRUE;
+        AutoHome : Bool := FALSE;
+        { S7_MLC := "MLC_48w" }
+        RequireReferenced : Bool := FALSE;
+        { S7_MLC := "MLC_PQ" }
+        StopRequest : Bool := FALSE;
+        PowerStartMode : DInt := DINT#1;
+        { S7_MLC := "MLC_3ax" }
+        PowerStopMode : DInt := DINT#0;
+        HomePosition : LReal := LREAL#0.0;
+        HomeMode : Int := INT#7;
+        { S7_MLC := "MLC_ic" }
+        AllowCoordinateRebase : Bool := FALSE;
+        Position : LReal := LREAL#0.0;
+        Distance : LReal := LREAL#0.0;
+        Velocity : LReal := LREAL#0.0;
+        Acceleration : LReal := -1.0;
+        Deceleration : LReal := -1.0;
+        Jerk : LReal := -1.0;
+        Direction : Int := INT#1;
+        Current : Bool := FALSE;
+        { S7_MLC := "MLC_4Qy" }
+        PositionControlled : Bool := TRUE;
+        JogForward : Bool := FALSE;
+        { S7_MLC := "MLC_3cS" }
+        JogBackward : Bool := FALSE;
+        StopCommandMode : DInt := DINT#3;
+        StopDeceleration : LReal := -1.0;
+        StopJerk : LReal := -1.0;
+        { S7_MLC := "MLC_43a" }
+        StopAbortAcceleration : Bool := FALSE;
+        CheckStartAlignment : Bool := TRUE;
+        StartPositionTolerance : LReal := LREAL#0.1;
+        StartVelocityTolerance : LReal := LREAL#0.1;
+        StartAccelerationTolerance : LReal := LREAL#0.1;
+        RequireStationaryFinish : Bool := TRUE;
+        FinishVelocityTolerance : LReal := LREAL#0.001;
+        FinishAccelerationTolerance : LReal := LREAL#0.001;
+    END_STRUCT;
+END_TYPE

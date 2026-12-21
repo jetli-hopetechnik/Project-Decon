@@ -1,0 +1,37 @@
+﻿TYPE
+    { S7_UnitAccess := "Published" }
+    UDT_MotionInPosition_Cmd : STRUCT
+        { S7_MLC := "MLC_nG" }
+        Execute : Bool;
+        { S7_MLC := "MLC_438" }
+        EnablePermission : Bool;
+        { S7_MLC := "MLC_3yQ" }
+        StreamRelease : Bool := TRUE;
+        Position : LReal;
+        Velocity : LReal;
+        { S7_MLC := "MLC_Qb" }
+        Acceleration : LReal;
+        SetpointValid : Bool;
+        ProfileDone : Bool;
+        ProfileError : Bool;
+        { S7_MLC := "MLC_4qt" }
+        ProfileErrorId : Word;
+        StartMode : DInt := DINT#1;
+        { S7_MLC := "MLC_44N" }
+        StopMode : DInt := DINT#0;
+        AutoReset : Bool := TRUE;
+        AutoHome : Bool := FALSE;
+        HomePosition : LReal := LREAL#0.0;
+        HomeMode : Int := INT#7;
+        { S7_MLC := "MLC_4A9" }
+        AllowCoordinateRebase : Bool := FALSE;
+        CheckStartAlignment : Bool := TRUE;
+        StartPositionTolerance : LReal := LREAL#0.1;
+        StartVelocityTolerance : LReal := LREAL#0.1;
+        { S7_MLC := "MLC_3gN" }
+        StartAccelerationTolerance : LReal := LREAL#0.1;
+        RequireStationaryFinish : Bool := TRUE;
+        FinishVelocityTolerance : LReal := LREAL#0.001;
+        FinishAccelerationTolerance : LReal := LREAL#0.001;
+    END_STRUCT;
+END_TYPE

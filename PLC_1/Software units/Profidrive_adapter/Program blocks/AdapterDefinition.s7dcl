@@ -1,0 +1,37 @@
+﻿NAMESPACE Profidrive_adapter
+    {
+        S7_Optimized := "TRUE";
+        S7_StandardRetain := "FALSE";
+        S7_UnitAccess := "Published";
+        S7_Version := "0.1"
+    }
+    DATA_BLOCK AdapterDefinition
+        VAR
+            { S7_Setpoint := "False" }
+            Hilscher : UDT_Hilscher_interface;
+            { S7_Setpoint := "False" }
+            Enc1_CANOpen_AHM36 : UDT_AHM36I_interface;
+            { S7_Setpoint := "False" }
+            Mtr1_CAN_XV4 : UDT_XV4_interface;
+            { S7_Setpoint := "False" }
+            MotorEnc1 : PD_TEL83;
+        END_VAR
+
+            Hilscher.Config.udiExpectedNodes := 1;
+            Hilscher.SystemParamStatus.HWIO_GatewayStatus[0] := _."nt100repns~GW_CommState1";
+            Hilscher.SystemParamStatus.HWIO_GatewayStatus[1] := _."nt100repns~GW_CommState2";
+            Enc1_CANOpen_AHM36.PN_HWIO.HWIO_RPDO[0] := _."nt100repns~Enc1_RPDO1";
+            Enc1_CANOpen_AHM36.PN_HWIO.HWIO_TPDO[0] := _."nt100repns~Enc1_TPDO1";
+            Enc1_CANOpen_AHM36.PN_HWIO.HWIO_TPDO[1] := _."nt100repns~Enc1_TPDO2";
+            Enc1_CANOpen_AHM36.PN_HWIO.HWIO_TPDO[2] := _."nt100repns~Enc1_TPDO3";
+            Enc1_CANOpen_AHM36.PN_HWIO.HWIO_TPDO[3] := _."nt100repns~Enc1_TPDO4";
+            Enc1_CANOpen_AHM36.Config.bUseVelocity := true;
+            Enc1_CANOpen_AHM36.Config.liMeasuringRange := LINT#67108864;
+            Enc1_CANOpen_AHM36.Config.lrVelocityNumeratorScale := 16384.0;
+            Enc1_CANOpen_AHM36.Config.lrVelocityDenominatorScale := 60.0;
+            Enc1_CANOpen_AHM36.Config.lrReferenceVelocityCountsPerSec := 819200.0;
+            Enc1_CANOpen_AHM36.Config.lrMaximumVelocityCountsPerSec := 1638400.0;
+            Enc1_CANOpen_AHM36.Config.tMaxSampleAge := T#100ms;
+
+    END_DATA_BLOCK
+END_NAMESPACE

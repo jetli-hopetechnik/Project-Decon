@@ -1,0 +1,17 @@
+﻿MultiLingualTexts:
+  - id: MLC_4vZ
+    en-US: 'FB_CanNode: node Operational and initialised, Receive data valid'
+  - id: MLC_4wM
+    en-US: 'FB_CanNode: Online and no unacknowledged comm error'
+  - id: MLC_4tk
+    en-US: 'device FB: run one SDO, keep TRUE until ObjDone or ObjError'
+  - id: MLC_4P9
+    en-US: 'device FB: TRUE = write, FALSE = read'
+  - id: MLC_rZ
+    en-US: 1..4 bytes
+  - id: MLC_35U
+    en-US: 'FB_CanNode: finished, ObjValue valid for reads'
+  - id: MLC_4W3
+    en-US: 'FB_CanNode: failed or node not online'
+  - id: MLC_42B
+    en-US: SDO abort code or record STATUS

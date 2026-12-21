@@ -1,0 +1,17 @@
+﻿MultiLingualTexts:
+  - id: MLC_3aR
+    en-US: Hard position limits are valid and shall be enforced
+  - id: MLC_3pp
+    en-US: Revolute axis may cross +/-PI without a hard position limit
+  - id: MLC_3M9
+    en-US: 'Internal unit: rad for revolute, configured length for prismatic'
+  - id: MLC_4DE
+    en-US: First-start and analytic branch preference
+  - id: MLC_4uv
+    en-US: Numerical normalization in the same unit as position
+  - id: MLC_RT
+    en-US: Maximum LM position update per iteration
+  - id: MLC_4tJ
+    en-US: Internal unit/s
+  - id: MLC_wu
+    en-US: Internal unit/s^2

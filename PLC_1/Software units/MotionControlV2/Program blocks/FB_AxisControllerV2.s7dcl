@@ -1,0 +1,782 @@
+﻿{
+    S7_EditorMode := "SCL";
+    S7_Optimized := "TRUE";
+    S7_UnitAccess := "Published";
+    S7_Version := "1.0"
+}
+FUNCTION_BLOCK "FB_AxisControllerV2"
+    VAR_IN_OUT
+        AxisIO : _.UDT_AxisControllerV2;
+        PositioningAxis : TO_PositioningAxis;
+    END_VAR
+    VAR
+        AxisLifecycle : _.FB_AxisLifecycleV2;
+        JogChild : _.FB_JogMotionOnlyV2;
+        MoveAbsoluteChild : _.FB_MoveAbsoluteMotionOnlyV2;
+        MoveRelativeChild : _.FB_MoveRelativeMotionOnlyV2;
+        MoveVelocityChild : _.FB_MoveVelocityMotionOnlyV2;
+        StopChild : _.FB_StopMotionOnlyV2;
+        MotionInChild : _.FB_MotionInPositionMotionOnlyV2;
+        PreviousExecute : Bool;
+        PreviousStopRequest : Bool;
+        LastSeenRequestId : UDInt;
+        StateInternal : USInt;
+        ActiveActionInternal : USInt;
+        LatchedCommand : _.UDT_AxisControllerV2_Command;
+        PowerDemandInternal : Bool := FALSE;
+        RequireReferencedInternal : Bool;
+        StopWasPriority : Bool;
+        DoneLatched : Bool;
+        ErrorLatched : Bool;
+        AbortedLatched : Bool;
+        ErrorSourceLatched : USInt;
+        ChildErrorSourceLatched : USInt;
+        ErrorIdLatched : Word;
+        LifecycleAxisPowered : Bool;
+        LifecycleAxisReferenced : Bool;
+        LifecycleAxisStandstill : Bool;
+        LifecycleReady : Bool;
+        LifecycleBusy : Bool;
+        LifecycleDone : Bool;
+        LifecycleError : Bool;
+        LifecycleErrorSource : USInt;
+        LifecycleErrorId : Word;
+        LifecycleState : USInt;
+        LifecyclePowerError : Bool;
+        LifecyclePowerErrorId : Word;
+        JogActive : Bool;
+        JogInVelocity : Bool;
+        JogBusy : Bool;
+        JogDone : Bool;
+        JogAborted : Bool;
+        JogError : Bool;
+        JogErrorSource : USInt;
+        JogErrorId : Word;
+        JogState : USInt;
+        MoveAbsoluteActive : Bool;
+        MoveAbsoluteBusy : Bool;
+        MoveAbsoluteDone : Bool;
+        MoveAbsoluteAborted : Bool;
+        MoveAbsoluteError : Bool;
+        MoveAbsoluteErrorSource : USInt;
+        MoveAbsoluteErrorId : Word;
+        MoveAbsoluteState : USInt;
+        MoveRelativeActive : Bool;
+        MoveRelativeBusy : Bool;
+        MoveRelativeDone : Bool;
+        MoveRelativeAborted : Bool;
+        MoveRelativeError : Bool;
+        MoveRelativeErrorSource : USInt;
+        MoveRelativeErrorId : Word;
+        MoveRelativeState : USInt;
+        MoveVelocityActive : Bool;
+        MoveVelocityInVelocity : Bool;
+        MoveVelocityBusy : Bool;
+        MoveVelocityDone : Bool;
+        MoveVelocityAborted : Bool;
+        MoveVelocityError : Bool;
+        MoveVelocityErrorSource : USInt;
+        MoveVelocityErrorId : Word;
+        MoveVelocityState : USInt;
+        StopActive : Bool;
+        StopBusy : Bool;
+        StopDone : Bool;
+        StopAborted : Bool;
+        StopError : Bool;
+        StopErrorSource : USInt;
+        StopErrorId : Word;
+        StopState : USInt;
+        MotionInProfileResetRequest : Bool;
+        MotionInProfileStartRequest : Bool;
+        MotionInReadyForStream : Bool;
+        MotionInWaitingForSetpoint : Bool;
+        MotionInStreamActive : Bool;
+        MotionInActive : Bool;
+        MotionInBusy : Bool;
+        MotionInDone : Bool;
+        MotionInAborted : Bool;
+        MotionInError : Bool;
+        MotionInErrorSource : USInt;
+        MotionInErrorId : Word;
+        MotionInState : USInt;
+        MotionInAppliedPosition : LReal;
+        MotionInAppliedVelocity : LReal;
+        MotionInAppliedAcceleration : LReal;
+    END_VAR
+    VAR_TEMP
+        NewCommand : Bool;
+        StopRising : Bool;
+        TerminalAcknowledge : Bool;
+        StopAcceptedThisScan : Bool;
+        LifecyclePrepareRequest : Bool;
+        LifecycleResetRequest : Bool;
+        LifecycleHomeRequest : Bool;
+        LifecycleAcknowledge : Bool;
+        MotionActiveFeedback : Bool;
+        JogExecute : Bool;
+        MoveAbsoluteExecute : Bool;
+        MoveRelativeExecute : Bool;
+        MoveVelocityExecute : Bool;
+        StopExecute : Bool;
+        MotionInExecute : Bool;
+    END_VAR
+    VAR CONSTANT
+        ACTION_IDLE : USInt := USINT#0;
+        ACTION_POWER_ON : USInt := USINT#10;
+        ACTION_POWER_OFF : USInt := USINT#20;
+        ACTION_RESET : USInt := USINT#30;
+        ACTION_HOME : USInt := USINT#40;
+        ACTION_JOG : USInt := USINT#50;
+        ACTION_MOVE_ABSOLUTE : USInt := USINT#60;
+        ACTION_MOVE_RELATIVE : USInt := USINT#70;
+        ACTION_MOVE_VELOCITY : USInt := USINT#80;
+        ACTION_STOP : USInt := USINT#90;
+        ACTION_MOTION_IN_POSITION : USInt := USINT#100;
+        ST_IDLE : USInt := USINT#0;
+        ST_PREPARE : USInt := USINT#10;
+        ST_ACTIVE : USInt := USINT#20;
+        ST_POWER_OFF_WAIT : USInt := USINT#30;
+        ST_STOP : USInt := USINT#40;
+        ST_DONE_HOLD : USInt := USINT#70;
+        ST_ERROR_HOLD : USInt := USINT#80;
+        ST_ABORTED_HOLD : USInt := USINT#90;
+        SRC_NONE : USInt := USINT#0;
+        SRC_CONTROLLER : USInt := USINT#1;
+        SRC_LIFECYCLE : USInt := USINT#2;
+        SRC_JOG : USInt := USINT#3;
+        SRC_MOVE_ABSOLUTE : USInt := USINT#4;
+        SRC_MOVE_RELATIVE : USInt := USINT#5;
+        SRC_MOVE_VELOCITY : USInt := USINT#6;
+        SRC_STOP : USInt := USINT#7;
+        SRC_MOTION_IN : USInt := USINT#8;
+        ERR_COMMAND_WHILE_BUSY : Word := WORD#16#F401;
+        ERR_UNKNOWN_ACTION : Word := WORD#16#F402;
+        ERR_STOP_REQUEST_HELD : Word := WORD#16#F403;
+        ERR_INVALID_CONTROLLER_STATE : Word := WORD#16#F4FF;
+    END_VAR
+
+    { S7_Language := "SCL" }
+    NETWORK
+        
+           // One-scan event outputs.
+           #AxisIO.Status.CommandAccepted := FALSE;
+           #AxisIO.Status.CommandRejected := FALSE;
+           #StopAcceptedThisScan := FALSE;
+        
+           #NewCommand := #AxisIO.Command.Execute
+              AND ((NOT #PreviousExecute)
+                 OR (#AxisIO.Command.RequestId <> #LastSeenRequestId));
+           #StopRising := #AxisIO.Command.StopRequest AND NOT #PreviousStopRequest;
+           #PreviousExecute := #AxisIO.Command.Execute;
+           #PreviousStopRequest := #AxisIO.Command.StopRequest;
+        
+           // Terminal acknowledgement. A priority Stop is acknowledged by releasing
+           // StopRequest; a normal eAct transaction is acknowledged by Execute=FALSE.
+           #TerminalAcknowledge := FALSE;
+           IF (#StateInternal = #ST_DONE_HOLD)
+              OR (#StateInternal = #ST_ERROR_HOLD)
+              OR (#StateInternal = #ST_ABORTED_HOLD) THEN
+              IF (#ActiveActionInternal = #ACTION_STOP) AND #StopWasPriority THEN
+                 #TerminalAcknowledge := NOT #AxisIO.Command.StopRequest;
+              ELSE
+                 #TerminalAcknowledge := NOT #AxisIO.Command.Execute;
+              END_IF;
+              IF #TerminalAcknowledge THEN
+                 #DoneLatched := FALSE;
+                 #ErrorLatched := FALSE;
+                 #AbortedLatched := FALSE;
+                 #ErrorSourceLatched := #SRC_NONE;
+                 #ChildErrorSourceLatched := USINT#0;
+                 #ErrorIdLatched := WORD#16#0000;
+                 #ActiveActionInternal := #ACTION_IDLE;
+                 #StopWasPriority := FALSE;
+                 #StateInternal := #ST_IDLE;
+              END_IF;
+           END_IF;
+        
+           // Priority Stop can pre-empt preparation, active motion, or a terminal
+           // MoveVelocity command whose underlying velocity job is still active.
+           IF #StopRising
+              AND NOT ((#ActiveActionInternal = #ACTION_STOP)
+                 AND ((#StateInternal = #ST_STOP) OR (#StateInternal = #ST_DONE_HOLD))) THEN
+              #LatchedCommand := #AxisIO.Command;
+              #ActiveActionInternal := #ACTION_STOP;
+              #RequireReferencedInternal := FALSE;
+              #StopWasPriority := TRUE;
+              #DoneLatched := FALSE;
+              #ErrorLatched := FALSE;
+              #AbortedLatched := FALSE;
+              #ErrorSourceLatched := #SRC_NONE;
+              #ChildErrorSourceLatched := USINT#0;
+              #ErrorIdLatched := WORD#16#0000;
+              #StateInternal := #ST_STOP;
+              #AxisIO.Status.CommandAccepted := TRUE;
+              #AxisIO.Status.RejectedAction := USINT#0;
+              #AxisIO.Status.RejectId := WORD#16#0000;
+              #StopAcceptedThisScan := TRUE;
+           END_IF;
+        
+           // Normal transaction acceptance/rejection.
+           IF #NewCommand THEN
+              #LastSeenRequestId := #AxisIO.Command.RequestId;
+              IF NOT #StopAcceptedThisScan THEN
+                 IF #AxisIO.Command.StopRequest THEN
+                    #AxisIO.Status.CommandRejected := TRUE;
+                    #AxisIO.Status.RejectedAction := #AxisIO.Command.eAct;
+                    #AxisIO.Status.RejectId := #ERR_STOP_REQUEST_HELD;
+                 ELSIF #StateInternal <> #ST_IDLE THEN
+                    #AxisIO.Status.CommandRejected := TRUE;
+                    #AxisIO.Status.RejectedAction := #AxisIO.Command.eAct;
+                    #AxisIO.Status.RejectId := #ERR_COMMAND_WHILE_BUSY;
+                 ELSE
+                    #LatchedCommand := #AxisIO.Command;
+                    #ActiveActionInternal := #AxisIO.Command.eAct;
+                    #StopWasPriority := FALSE;
+                    #DoneLatched := FALSE;
+                    #ErrorLatched := FALSE;
+                    #AbortedLatched := FALSE;
+                    #ErrorSourceLatched := #SRC_NONE;
+                    #ChildErrorSourceLatched := USINT#0;
+                    #ErrorIdLatched := WORD#16#0000;
+                    #AxisIO.Status.CommandAccepted := TRUE;
+                    #AxisIO.Status.RejectedAction := USINT#0;
+                    #AxisIO.Status.RejectId := WORD#16#0000;
+        
+                    CASE #AxisIO.Command.eAct OF
+                       #ACTION_IDLE:
+                          #DoneLatched := TRUE;
+                          #StateInternal := #ST_DONE_HOLD;
+                       #ACTION_POWER_ON:
+                          #PowerDemandInternal := TRUE;
+                          #RequireReferencedInternal := FALSE;
+                          #StateInternal := #ST_PREPARE;
+                       #ACTION_POWER_OFF:
+                          #PowerDemandInternal := FALSE;
+                          #RequireReferencedInternal := FALSE;
+                          #StateInternal := #ST_POWER_OFF_WAIT;
+                       #ACTION_RESET:
+                          #RequireReferencedInternal := FALSE;
+                          #StateInternal := #ST_PREPARE;
+                       #ACTION_HOME:
+                          IF #AxisIO.Command.AutoPower THEN
+                             #PowerDemandInternal := TRUE;
+                          END_IF;
+                          #RequireReferencedInternal := TRUE;
+                          #StateInternal := #ST_PREPARE;
+                       #ACTION_JOG:
+                          IF #AxisIO.Command.AutoPower THEN
+                             #PowerDemandInternal := TRUE;
+                          END_IF;
+                          #RequireReferencedInternal := #AxisIO.Command.RequireReferenced;
+                          #StateInternal := #ST_PREPARE;
+                       #ACTION_MOVE_ABSOLUTE:
+                          IF #AxisIO.Command.AutoPower THEN
+                             #PowerDemandInternal := TRUE;
+                          END_IF;
+                          #RequireReferencedInternal := TRUE;
+                          #StateInternal := #ST_PREPARE;
+                       #ACTION_MOVE_RELATIVE:
+                          IF #AxisIO.Command.AutoPower THEN
+                             #PowerDemandInternal := TRUE;
+                          END_IF;
+                          #RequireReferencedInternal := #AxisIO.Command.RequireReferenced;
+                          #StateInternal := #ST_PREPARE;
+                       #ACTION_MOVE_VELOCITY:
+                          IF #AxisIO.Command.AutoPower THEN
+                             #PowerDemandInternal := TRUE;
+                          END_IF;
+                          #RequireReferencedInternal := #AxisIO.Command.RequireReferenced;
+                          #StateInternal := #ST_PREPARE;
+                       #ACTION_STOP:
+                          #RequireReferencedInternal := FALSE;
+                          #StateInternal := #ST_STOP;
+                       #ACTION_MOTION_IN_POSITION:
+                          IF #AxisIO.Command.AutoPower THEN
+                             #PowerDemandInternal := TRUE;
+                          END_IF;
+                          #RequireReferencedInternal := TRUE;
+                          #StateInternal := #ST_PREPARE;
+                       ELSE
+                          #ErrorLatched := TRUE;
+                          #ErrorSourceLatched := #SRC_CONTROLLER;
+                          #ChildErrorSourceLatched := USINT#0;
+                          #ErrorIdLatched := #ERR_UNKNOWN_ACTION;
+                          #StateInternal := #ST_ERROR_HOLD;
+                    END_CASE;
+                 END_IF;
+              END_IF;
+           END_IF;
+        
+           // Lifecycle request synthesis. Normal motion keeps PrepareRequest active so
+           // a loss of power/reference is visible while the child is executing.
+           #LifecyclePrepareRequest := ((#StateInternal = #ST_PREPARE)
+                 OR (#StateInternal = #ST_ACTIVE))
+              AND ((#ActiveActionInternal = #ACTION_POWER_ON)
+                 OR (#ActiveActionInternal = #ACTION_JOG)
+                 OR (#ActiveActionInternal = #ACTION_MOVE_ABSOLUTE)
+                 OR (#ActiveActionInternal = #ACTION_MOVE_RELATIVE)
+                 OR (#ActiveActionInternal = #ACTION_MOVE_VELOCITY)
+                 OR (#ActiveActionInternal = #ACTION_MOTION_IN_POSITION));
+           #LifecycleResetRequest := (#StateInternal = #ST_PREPARE)
+              AND (#ActiveActionInternal = #ACTION_RESET);
+           #LifecycleHomeRequest := (#StateInternal = #ST_PREPARE)
+              AND (#ActiveActionInternal = #ACTION_HOME);
+           #LifecycleAcknowledge := (#StateInternal = #ST_IDLE);
+           #MotionActiveFeedback := #JogActive
+              OR #MoveAbsoluteActive
+              OR #MoveRelativeActive
+              OR #MoveVelocityActive
+              OR #MotionInActive
+              OR #StopActive;
+        
+           #AxisLifecycle(
+              PowerDemand := #PowerDemandInternal,
+              EnablePermission := #AxisIO.Command.EnablePermission,
+              PrepareRequest := #LifecyclePrepareRequest,
+              ResetRequest := #LifecycleResetRequest,
+              HomeRequest := #LifecycleHomeRequest,
+              RequireReferenced := #RequireReferencedInternal,
+              AutoReset := #LatchedCommand.AutoReset,
+              AutoHome := #LatchedCommand.AutoHome,
+              AllowCoordinateRebase := #LatchedCommand.AllowCoordinateRebase,
+              MotionActive := #MotionActiveFeedback,
+              Acknowledge := #LifecycleAcknowledge,
+              HomePosition := #LatchedCommand.HomePosition,
+              HomeMode := #LatchedCommand.HomeMode,
+              PowerStartMode := #LatchedCommand.PowerStartMode,
+              PowerStopMode := #LatchedCommand.PowerStopMode,
+              AxisPowered => #LifecycleAxisPowered,
+              AxisReferenced => #LifecycleAxisReferenced,
+              AxisStandstill => #LifecycleAxisStandstill,
+              Ready => #LifecycleReady,
+              Busy => #LifecycleBusy,
+              Done => #LifecycleDone,
+              Error => #LifecycleError,
+              ErrorSource => #LifecycleErrorSource,
+              ErrorId => #LifecycleErrorId,
+              State => #LifecycleState,
+              PowerErrorActive => #LifecyclePowerError,
+              PowerErrorId => #LifecyclePowerErrorId,
+              PositioningAxis := #PositioningAxis);
+        
+           // Every stateful child is called every scan. Arbitration creates mutually
+           // exclusive Execute levels. Stop stays asserted through its Done hold.
+           #JogExecute := (#StateInternal = #ST_ACTIVE)
+              AND (#ActiveActionInternal = #ACTION_JOG);
+           #MoveAbsoluteExecute := (#StateInternal = #ST_ACTIVE)
+              AND (#ActiveActionInternal = #ACTION_MOVE_ABSOLUTE);
+           #MoveRelativeExecute := (#StateInternal = #ST_ACTIVE)
+              AND (#ActiveActionInternal = #ACTION_MOVE_RELATIVE);
+           #MoveVelocityExecute := (#StateInternal = #ST_ACTIVE)
+              AND (#ActiveActionInternal = #ACTION_MOVE_VELOCITY);
+           #MotionInExecute := (#StateInternal = #ST_ACTIVE)
+              AND (#ActiveActionInternal = #ACTION_MOTION_IN_POSITION);
+           #StopExecute := (#ActiveActionInternal = #ACTION_STOP)
+              AND ((#StateInternal = #ST_STOP) OR (#StateInternal = #ST_DONE_HOLD));
+        
+           #JogChild(
+              Execute := #JogExecute,
+              AxisReady := #LifecycleReady,
+              JogForward := #AxisIO.Command.Execute AND #AxisIO.Command.JogForward,
+              JogBackward := #AxisIO.Command.Execute AND #AxisIO.Command.JogBackward,
+              Velocity := #LatchedCommand.Velocity,
+              Acceleration := #LatchedCommand.Acceleration,
+              Deceleration := #LatchedCommand.Deceleration,
+              Jerk := #LatchedCommand.Jerk,
+              PositionControlled := #LatchedCommand.PositionControlled,
+              Active => #JogActive,
+              InVelocity => #JogInVelocity,
+              Busy => #JogBusy,
+              Done => #JogDone,
+              CommandAborted => #JogAborted,
+              Error => #JogError,
+              ErrorSource => #JogErrorSource,
+              ErrorId => #JogErrorId,
+              State => #JogState,
+              PositioningAxis := #PositioningAxis);
+        
+           #MoveAbsoluteChild(
+              Execute := #MoveAbsoluteExecute,
+              AxisReady := #LifecycleReady,
+              Position := #LatchedCommand.Position,
+              Velocity := #LatchedCommand.Velocity,
+              Acceleration := #LatchedCommand.Acceleration,
+              Deceleration := #LatchedCommand.Deceleration,
+              Jerk := #LatchedCommand.Jerk,
+              Direction := #LatchedCommand.Direction,
+              Active => #MoveAbsoluteActive,
+              Busy => #MoveAbsoluteBusy,
+              Done => #MoveAbsoluteDone,
+              CommandAborted => #MoveAbsoluteAborted,
+              Error => #MoveAbsoluteError,
+              ErrorSource => #MoveAbsoluteErrorSource,
+              ErrorId => #MoveAbsoluteErrorId,
+              State => #MoveAbsoluteState,
+              PositioningAxis := #PositioningAxis);
+        
+           #MoveRelativeChild(
+              Execute := #MoveRelativeExecute,
+              AxisReady := #LifecycleReady,
+              Distance := #LatchedCommand.Distance,
+              Velocity := #LatchedCommand.Velocity,
+              Acceleration := #LatchedCommand.Acceleration,
+              Deceleration := #LatchedCommand.Deceleration,
+              Jerk := #LatchedCommand.Jerk,
+              Active => #MoveRelativeActive,
+              Busy => #MoveRelativeBusy,
+              Done => #MoveRelativeDone,
+              CommandAborted => #MoveRelativeAborted,
+              Error => #MoveRelativeError,
+              ErrorSource => #MoveRelativeErrorSource,
+              ErrorId => #MoveRelativeErrorId,
+              State => #MoveRelativeState,
+              PositioningAxis := #PositioningAxis);
+        
+           #MoveVelocityChild(
+              Execute := #MoveVelocityExecute,
+              AxisReady := #LifecycleReady,
+              Velocity := #LatchedCommand.Velocity,
+              Acceleration := #LatchedCommand.Acceleration,
+              Deceleration := #LatchedCommand.Deceleration,
+              Jerk := #LatchedCommand.Jerk,
+              Direction := #LatchedCommand.Direction,
+              Current := #LatchedCommand.Current,
+              PositionControlled := #LatchedCommand.PositionControlled,
+              Active => #MoveVelocityActive,
+              InVelocity => #MoveVelocityInVelocity,
+              Busy => #MoveVelocityBusy,
+              Done => #MoveVelocityDone,
+              CommandAborted => #MoveVelocityAborted,
+              Error => #MoveVelocityError,
+              ErrorSource => #MoveVelocityErrorSource,
+              ErrorId => #MoveVelocityErrorId,
+              State => #MoveVelocityState,
+              PositioningAxis := #PositioningAxis);
+        
+           #StopChild(
+              Execute := #StopExecute,
+              AxisPowered := #LifecycleAxisPowered,
+              Mode := #LatchedCommand.StopCommandMode,
+              Deceleration := #LatchedCommand.StopDeceleration,
+              Jerk := #LatchedCommand.StopJerk,
+              AbortAcceleration := #LatchedCommand.StopAbortAcceleration,
+              Active => #StopActive,
+              Busy => #StopBusy,
+              Done => #StopDone,
+              CommandAborted => #StopAborted,
+              Error => #StopError,
+              ErrorSource => #StopErrorSource,
+              ErrorId => #StopErrorId,
+              State => #StopState,
+              PositioningAxis := #PositioningAxis);
+        
+           #MotionInChild(
+              Execute := #MotionInExecute,
+              AxisReady := #LifecycleReady,
+              StreamRelease := #AxisIO.Stream.StreamRelease,
+              Position := #AxisIO.Stream.Position,
+              Velocity := #AxisIO.Stream.Velocity,
+              Acceleration := #AxisIO.Stream.Acceleration,
+              SetpointValid := #AxisIO.Stream.SetpointValid,
+              ProfileDone := #AxisIO.Stream.ProfileDone,
+              ProfileError := #AxisIO.Stream.ProfileError,
+              ProfileErrorId := #AxisIO.Stream.ProfileErrorId,
+              CheckStartAlignment := #LatchedCommand.CheckStartAlignment,
+              StartPositionTolerance := #LatchedCommand.StartPositionTolerance,
+              StartVelocityTolerance := #LatchedCommand.StartVelocityTolerance,
+              StartAccelerationTolerance := #LatchedCommand.StartAccelerationTolerance,
+              RequireStationaryFinish := #LatchedCommand.RequireStationaryFinish,
+              FinishVelocityTolerance := #LatchedCommand.FinishVelocityTolerance,
+              FinishAccelerationTolerance := #LatchedCommand.FinishAccelerationTolerance,
+              ProfileResetRequest => #MotionInProfileResetRequest,
+              ProfileStartRequest => #MotionInProfileStartRequest,
+              ReadyForStream => #MotionInReadyForStream,
+              WaitingForSetpoint => #MotionInWaitingForSetpoint,
+              StreamActive => #MotionInStreamActive,
+              Active => #MotionInActive,
+              Busy => #MotionInBusy,
+              Done => #MotionInDone,
+              CommandAborted => #MotionInAborted,
+              Error => #MotionInError,
+              ErrorSource => #MotionInErrorSource,
+              ErrorId => #MotionInErrorId,
+              State => #MotionInState,
+              AppliedPosition => #MotionInAppliedPosition,
+              AppliedVelocity => #MotionInAppliedVelocity,
+              AppliedAcceleration => #MotionInAppliedAcceleration,
+              PositioningAxis := #PositioningAxis);
+        
+           // Evaluate children after their cyclic calls. Public results are latched at
+           // this controller level, so child outputs may safely clear on the next scan.
+           CASE #StateInternal OF
+              #ST_IDLE:
+                 ;
+        
+              #ST_PREPARE:
+                 IF #LifecycleError THEN
+                    #ErrorLatched := TRUE;
+                    #ErrorSourceLatched := #SRC_LIFECYCLE;
+                    #ChildErrorSourceLatched := #LifecycleErrorSource;
+                    #ErrorIdLatched := #LifecycleErrorId;
+                    #StateInternal := #ST_ERROR_HOLD;
+                 ELSE
+                    CASE #ActiveActionInternal OF
+                       #ACTION_POWER_ON:
+                          IF #LifecycleReady THEN
+                             #DoneLatched := TRUE;
+                             #StateInternal := #ST_DONE_HOLD;
+                          END_IF;
+                       #ACTION_RESET, #ACTION_HOME:
+                          IF #LifecycleDone THEN
+                             #DoneLatched := TRUE;
+                             #StateInternal := #ST_DONE_HOLD;
+                          END_IF;
+                       #ACTION_JOG, #ACTION_MOVE_ABSOLUTE, #ACTION_MOVE_RELATIVE,
+                       #ACTION_MOVE_VELOCITY, #ACTION_MOTION_IN_POSITION:
+                          IF #LifecycleReady THEN
+                             #StateInternal := #ST_ACTIVE;
+                          END_IF;
+                       ELSE
+                          #ErrorLatched := TRUE;
+                          #ErrorSourceLatched := #SRC_CONTROLLER;
+                          #ChildErrorSourceLatched := USINT#0;
+                          #ErrorIdLatched := #ERR_UNKNOWN_ACTION;
+                          #StateInternal := #ST_ERROR_HOLD;
+                    END_CASE;
+                 END_IF;
+        
+              #ST_ACTIVE:
+                 IF #LifecycleError THEN
+                    #ErrorLatched := TRUE;
+                    #ErrorSourceLatched := #SRC_LIFECYCLE;
+                    #ChildErrorSourceLatched := #LifecycleErrorSource;
+                    #ErrorIdLatched := #LifecycleErrorId;
+                    #StateInternal := #ST_ERROR_HOLD;
+                 ELSE
+                    CASE #ActiveActionInternal OF
+                       #ACTION_JOG:
+                          IF #JogError THEN
+                             #ErrorLatched := TRUE;
+                             #ErrorSourceLatched := #SRC_JOG;
+                             #ChildErrorSourceLatched := #JogErrorSource;
+                             #ErrorIdLatched := #JogErrorId;
+                             #StateInternal := #ST_ERROR_HOLD;
+                          ELSIF #JogAborted THEN
+                             #AbortedLatched := TRUE;
+                             #ErrorSourceLatched := #SRC_JOG;
+                             #ChildErrorSourceLatched := #JogErrorSource;
+                             #ErrorIdLatched := #JogErrorId;
+                             #StateInternal := #ST_ABORTED_HOLD;
+                          ELSIF #JogDone THEN
+                             #DoneLatched := TRUE;
+                             #StateInternal := #ST_DONE_HOLD;
+                          END_IF;
+        
+                       #ACTION_MOVE_ABSOLUTE:
+                          IF #MoveAbsoluteError THEN
+                             #ErrorLatched := TRUE;
+                             #ErrorSourceLatched := #SRC_MOVE_ABSOLUTE;
+                             #ChildErrorSourceLatched := #MoveAbsoluteErrorSource;
+                             #ErrorIdLatched := #MoveAbsoluteErrorId;
+                             #StateInternal := #ST_ERROR_HOLD;
+                          ELSIF #MoveAbsoluteAborted THEN
+                             #AbortedLatched := TRUE;
+                             #ErrorSourceLatched := #SRC_MOVE_ABSOLUTE;
+                             #ChildErrorSourceLatched := #MoveAbsoluteErrorSource;
+                             #ErrorIdLatched := #MoveAbsoluteErrorId;
+                             #StateInternal := #ST_ABORTED_HOLD;
+                          ELSIF #MoveAbsoluteDone THEN
+                             #DoneLatched := TRUE;
+                             #StateInternal := #ST_DONE_HOLD;
+                          END_IF;
+        
+                       #ACTION_MOVE_RELATIVE:
+                          IF #MoveRelativeError THEN
+                             #ErrorLatched := TRUE;
+                             #ErrorSourceLatched := #SRC_MOVE_RELATIVE;
+                             #ChildErrorSourceLatched := #MoveRelativeErrorSource;
+                             #ErrorIdLatched := #MoveRelativeErrorId;
+                             #StateInternal := #ST_ERROR_HOLD;
+                          ELSIF #MoveRelativeAborted THEN
+                             #AbortedLatched := TRUE;
+                             #ErrorSourceLatched := #SRC_MOVE_RELATIVE;
+                             #ChildErrorSourceLatched := #MoveRelativeErrorSource;
+                             #ErrorIdLatched := #MoveRelativeErrorId;
+                             #StateInternal := #ST_ABORTED_HOLD;
+                          ELSIF #MoveRelativeDone THEN
+                             #DoneLatched := TRUE;
+                             #StateInternal := #ST_DONE_HOLD;
+                          END_IF;
+        
+                       #ACTION_MOVE_VELOCITY:
+                          IF #MoveVelocityError THEN
+                             #ErrorLatched := TRUE;
+                             #ErrorSourceLatched := #SRC_MOVE_VELOCITY;
+                             #ChildErrorSourceLatched := #MoveVelocityErrorSource;
+                             #ErrorIdLatched := #MoveVelocityErrorId;
+                             #StateInternal := #ST_ERROR_HOLD;
+                          ELSIF #MoveVelocityAborted THEN
+                             #AbortedLatched := TRUE;
+                             #ErrorSourceLatched := #SRC_MOVE_VELOCITY;
+                             #ChildErrorSourceLatched := #MoveVelocityErrorSource;
+                             #ErrorIdLatched := #MoveVelocityErrorId;
+                             #StateInternal := #ST_ABORTED_HOLD;
+                          ELSIF #MoveVelocityDone THEN
+                             #DoneLatched := TRUE;
+                             #StateInternal := #ST_DONE_HOLD;
+                          END_IF;
+        
+                       #ACTION_MOTION_IN_POSITION:
+                          IF #MotionInError THEN
+                             #ErrorLatched := TRUE;
+                             #ErrorSourceLatched := #SRC_MOTION_IN;
+                             #ChildErrorSourceLatched := #MotionInErrorSource;
+                             #ErrorIdLatched := #MotionInErrorId;
+                             #StateInternal := #ST_ERROR_HOLD;
+                          ELSIF #MotionInAborted THEN
+                             #AbortedLatched := TRUE;
+                             #ErrorSourceLatched := #SRC_MOTION_IN;
+                             #ChildErrorSourceLatched := #MotionInErrorSource;
+                             #ErrorIdLatched := #MotionInErrorId;
+                             #StateInternal := #ST_ABORTED_HOLD;
+                          ELSIF #MotionInDone THEN
+                             #DoneLatched := TRUE;
+                             #StateInternal := #ST_DONE_HOLD;
+                          END_IF;
+        
+                       ELSE
+                          #ErrorLatched := TRUE;
+                          #ErrorSourceLatched := #SRC_CONTROLLER;
+                          #ChildErrorSourceLatched := USINT#0;
+                          #ErrorIdLatched := #ERR_UNKNOWN_ACTION;
+                          #StateInternal := #ST_ERROR_HOLD;
+                    END_CASE;
+                 END_IF;
+        
+              #ST_POWER_OFF_WAIT:
+                 IF NOT #LifecycleAxisPowered THEN
+                    #DoneLatched := TRUE;
+                    #StateInternal := #ST_DONE_HOLD;
+                 ELSIF #LifecyclePowerError THEN
+                    #ErrorLatched := TRUE;
+                    #ErrorSourceLatched := #SRC_LIFECYCLE;
+                    #ChildErrorSourceLatched := USINT#1;
+                    #ErrorIdLatched := #LifecyclePowerErrorId;
+                    #StateInternal := #ST_ERROR_HOLD;
+                 END_IF;
+        
+              #ST_STOP:
+                 IF #StopError THEN
+                    #ErrorLatched := TRUE;
+                    #ErrorSourceLatched := #SRC_STOP;
+                    #ChildErrorSourceLatched := #StopErrorSource;
+                    #ErrorIdLatched := #StopErrorId;
+                    #StateInternal := #ST_ERROR_HOLD;
+                 ELSIF #StopAborted THEN
+                    #AbortedLatched := TRUE;
+                    #ErrorSourceLatched := #SRC_STOP;
+                    #ChildErrorSourceLatched := #StopErrorSource;
+                    #ErrorIdLatched := #StopErrorId;
+                    #StateInternal := #ST_ABORTED_HOLD;
+                 ELSIF #StopDone THEN
+                    #DoneLatched := TRUE;
+                    #StateInternal := #ST_DONE_HOLD;
+                 END_IF;
+        
+              #ST_DONE_HOLD, #ST_ERROR_HOLD, #ST_ABORTED_HOLD:
+                 ;
+        
+              ELSE
+                 #ErrorLatched := TRUE;
+                 #ErrorSourceLatched := #SRC_CONTROLLER;
+                 #ChildErrorSourceLatched := USINT#0;
+                 #ErrorIdLatched := #ERR_INVALID_CONTROLLER_STATE;
+                 #StateInternal := #ST_ERROR_HOLD;
+           END_CASE;
+        
+           // Aggregate stable public status.
+           #AxisIO.Status.RequestedAction := #AxisIO.Command.eAct;
+           #AxisIO.Status.ActiveAction := #ActiveActionInternal;
+           #AxisIO.Status.LastRequestId := #LastSeenRequestId;
+           #AxisIO.Status.ControllerState := #StateInternal;
+           #AxisIO.Status.LifecycleState := #LifecycleState;
+           #AxisIO.Status.PowerDemand := #PowerDemandInternal;
+           #AxisIO.Status.AxisPowered := #LifecycleAxisPowered;
+           #AxisIO.Status.AxisReferenced := #LifecycleAxisReferenced;
+           #AxisIO.Status.AxisStandstill := #LifecycleAxisStandstill;
+           #AxisIO.Status.AxisReady := #LifecycleAxisPowered
+              AND (NOT #RequireReferencedInternal OR #LifecycleAxisReferenced)
+              AND NOT #LifecyclePowerError
+              AND NOT #ErrorLatched
+              AND NOT #AbortedLatched;
+           #AxisIO.Status.ReferenceRequired := #RequireReferencedInternal
+              AND NOT #LifecycleAxisReferenced;
+           #AxisIO.Status.WaitingForPower := (#StateInternal = #ST_PREPARE)
+              AND #PowerDemandInternal AND NOT #LifecycleAxisPowered;
+           #AxisIO.Status.LifecycleBusy := #LifecycleBusy;
+           #AxisIO.Status.ResetActive := (#LifecycleState = USINT#20);
+           #AxisIO.Status.HomeActive := (#LifecycleState = USINT#40);
+           #AxisIO.Status.Busy := (#StateInternal = #ST_PREPARE)
+              OR (#StateInternal = #ST_ACTIVE)
+              OR (#StateInternal = #ST_POWER_OFF_WAIT)
+              OR (#StateInternal = #ST_STOP);
+           #AxisIO.Status.Done := #DoneLatched;
+           #AxisIO.Status.CommandAborted := #AbortedLatched;
+           #AxisIO.Status.Error := #ErrorLatched;
+           #AxisIO.Status.ErrorSource := #ErrorSourceLatched;
+           #AxisIO.Status.ChildErrorSource := #ChildErrorSourceLatched;
+           #AxisIO.Status.ErrorId := #ErrorIdLatched;
+           #AxisIO.Status.MotionActive := #JogActive
+              OR #MoveAbsoluteActive
+              OR #MoveRelativeActive
+              OR #MoveVelocityActive
+              OR #MotionInActive;
+           #AxisIO.Status.JogActive := #JogActive;
+           #AxisIO.Status.MoveActive := #MoveAbsoluteActive
+              OR #MoveRelativeActive
+              OR #MoveVelocityActive
+              OR #MotionInActive;
+           #AxisIO.Status.InVelocity := #JogInVelocity OR #MoveVelocityInVelocity;
+           #AxisIO.Status.StopActive := #StopActive;
+           #AxisIO.Status.ProfileResetRequest := #MotionInProfileResetRequest;
+           #AxisIO.Status.ProfileStartRequest := #MotionInProfileStartRequest;
+           #AxisIO.Status.ReadyForStream := #MotionInReadyForStream;
+           #AxisIO.Status.WaitingForSetpoint := #MotionInWaitingForSetpoint;
+           #AxisIO.Status.StreamActive := #MotionInStreamActive;
+           #AxisIO.Status.AppliedPosition := #MotionInAppliedPosition;
+           #AxisIO.Status.AppliedVelocity := #MotionInAppliedVelocity;
+           #AxisIO.Status.AppliedAcceleration := #MotionInAppliedAcceleration;
+           #AxisIO.Status.AxisFaultActive := #LifecyclePowerError;
+           #AxisIO.Status.AxisFaultId := #LifecyclePowerErrorId;
+        
+           CASE #ActiveActionInternal OF
+              #ACTION_JOG:
+                 #AxisIO.Status.ChildState := #JogState;
+              #ACTION_MOVE_ABSOLUTE:
+                 #AxisIO.Status.ChildState := #MoveAbsoluteState;
+              #ACTION_MOVE_RELATIVE:
+                 #AxisIO.Status.ChildState := #MoveRelativeState;
+              #ACTION_MOVE_VELOCITY:
+                 #AxisIO.Status.ChildState := #MoveVelocityState;
+              #ACTION_STOP:
+                 #AxisIO.Status.ChildState := #StopState;
+              #ACTION_MOTION_IN_POSITION:
+                 #AxisIO.Status.ChildState := #MotionInState;
+              ELSE
+                 #AxisIO.Status.ChildState := USINT#0;
+           END_CASE;
+        
+           IF #AxisIO.Status.Error THEN
+              #AxisIO.Status.StatusCode := USINT#3;
+           ELSIF #AxisIO.Status.CommandAborted THEN
+              #AxisIO.Status.StatusCode := USINT#4;
+           ELSIF #AxisIO.Status.Done THEN
+              #AxisIO.Status.StatusCode := USINT#2;
+           ELSIF #AxisIO.Status.Busy THEN
+              #AxisIO.Status.StatusCode := USINT#1;
+           ELSE
+              #AxisIO.Status.StatusCode := USINT#0;
+           END_IF;
+        
+    END_NETWORK
+END_FUNCTION_BLOCK

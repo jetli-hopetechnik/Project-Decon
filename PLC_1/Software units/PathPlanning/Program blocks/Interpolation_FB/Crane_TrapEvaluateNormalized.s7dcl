@@ -1,0 +1,84 @@
+﻿NAMESPACE PathPlanning
+    {
+        S7_EditorMode := "SCL";
+        S7_Optimized := "TRUE";
+        S7_UnitAccess := "Published";
+        S7_Version := "0.1"
+    }
+    FUNCTION "Crane_TrapEvaluateNormalized" : Void
+        VAR_INPUT
+            Profile : UDT_TrapezoidalProfile;
+            "Time" : LReal;
+        END_VAR
+        VAR_OUTPUT
+            { S7_MLC := "MLC_3wc" }
+            Progress : LReal;
+            { S7_MLC := "MLC_3Ds" }
+            ProgressVelocity : LReal;
+            { S7_MLC := "MLC_3LJ" }
+            ProgressAcceleration : LReal;
+            Done : Bool;
+        END_VAR
+        VAR_TEMP
+            phaseTime : LReal;
+            decelerationStartTime : LReal;
+        END_VAR
+
+        { S7_Language := "SCL" }
+        NETWORK
+              #Progress := 0.0;
+              #ProgressVelocity := 0.0;
+              #ProgressAcceleration := 0.0;
+              #Done := FALSE;
+            
+              IF NOT #Profile.Valid THEN
+                 RETURN;
+              END_IF;
+            
+              #decelerationStartTime :=
+                 #Profile.AccelerationTime + #Profile.ConstantVelocityTime;
+            
+              IF #Time <= 0.0 THEN
+                 // The trapezoid begins at rest with its configured acceleration.
+                 #ProgressAcceleration := #Profile.Acceleration;
+            
+              ELSIF #Time < #Profile.AccelerationTime THEN
+                 #Progress := 0.5 * #Profile.Acceleration * #Time * #Time;
+                 #ProgressVelocity := #Profile.Acceleration * #Time;
+                 #ProgressAcceleration := #Profile.Acceleration;
+            
+              ELSIF #Time < #decelerationStartTime THEN
+                 #phaseTime := #Time - #Profile.AccelerationTime;
+                 #Progress :=
+                    #Profile.AccelerationDistance
+                    + #Profile.PeakVelocity * #phaseTime;
+                 #ProgressVelocity := #Profile.PeakVelocity;
+                 #ProgressAcceleration := 0.0;
+            
+              ELSIF #Time < #Profile.TotalTime THEN
+                 #phaseTime := #Time - #decelerationStartTime;
+                 #Progress :=
+                    #Profile.AccelerationDistance
+                    + #Profile.ConstantVelocityDistance
+                    + #Profile.PeakVelocity * #phaseTime
+                    - 0.5 * #Profile.Deceleration * #phaseTime * #phaseTime;
+                 #ProgressVelocity :=
+                    #Profile.PeakVelocity - #Profile.Deceleration * #phaseTime;
+                 #ProgressAcceleration := -#Profile.Deceleration;
+            
+              ELSE
+                 #Progress := 1.0;
+                 #ProgressVelocity := 0.0;
+                 #ProgressAcceleration := 0.0;
+                 #Done := TRUE;
+              END_IF;
+            
+              // Protect downstream interpolation against numerical round-off.
+              #Progress := MAX(IN1 := 0.0, IN2 := MIN(IN1 := 1.0, IN2 := #Progress));
+              IF #ProgressVelocity < 0.0 THEN
+                 #ProgressVelocity := 0.0;
+              END_IF;
+            
+        END_NETWORK
+    END_FUNCTION
+END_NAMESPACE

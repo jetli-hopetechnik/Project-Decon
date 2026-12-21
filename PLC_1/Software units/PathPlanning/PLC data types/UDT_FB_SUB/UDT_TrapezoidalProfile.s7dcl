@@ -1,0 +1,18 @@
+﻿NAMESPACE PathPlanning
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_TrapezoidalProfile : STRUCT
+            Valid : Bool;
+            Triangular : Bool;
+            PeakVelocity : LReal;
+            Acceleration : LReal;
+            Deceleration : LReal;
+            AccelerationTime : LReal;
+            ConstantVelocityTime : LReal;
+            DecelerationTime : LReal;
+            TotalTime : LReal;
+            AccelerationDistance : LReal;
+            ConstantVelocityDistance : LReal;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

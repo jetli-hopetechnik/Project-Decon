@@ -1,0 +1,13 @@
+﻿NAMESPACE Profidrive_adapter
+    TYPE
+        { S7_UnitAccess := "Published" }
+        UDT_AHM36I_PN_IO : STRUCT
+            HWIO_RPDO : Array[0..0] of HW_IO;
+            HWIO_TPDO : Array[0..3] of HW_IO;
+            a_bReadOK : Array[0..3] of Bool;
+            a_iReadStatus : Array[0..3] of Int;
+            a_bWriteOK : Array[0..0] of Bool;
+            a_iWriteStatus : Array[0..0] of Int;
+        END_STRUCT;
+    END_TYPE
+END_NAMESPACE

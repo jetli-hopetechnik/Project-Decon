@@ -1,0 +1,19 @@
+﻿TYPE
+    { S7_UnitAccess := "Unpublished" }
+    UDT_LeadShineCmdMap : STRUCT
+        { S7_Setpoint := "False" }
+        mapCtrlWord_6040 : _.UDT_LeadShineMappingParam;
+        { S7_Setpoint := "False" }
+        mapTargetPosition_607A : _.UDT_LeadShineMappingParam;
+        { S7_Setpoint := "False" }
+        mapModOps_6060 : _.UDT_LeadShineMappingParam;
+        { S7_Setpoint := "False" }
+        mapProfileVel_6081 : _.UDT_LeadShineMappingParam;
+        { S7_Setpoint := "False" }
+        mapTargetVelocity_60FF : _.UDT_LeadShineMappingParam;
+        { S7_Setpoint := "False" }
+        mapAccel_6083 : _.UDT_LeadShineMappingParam;
+        { S7_Setpoint := "False" }
+        mapDeccel_6084 : _.UDT_LeadShineMappingParam;
+    END_STRUCT;
+END_TYPE

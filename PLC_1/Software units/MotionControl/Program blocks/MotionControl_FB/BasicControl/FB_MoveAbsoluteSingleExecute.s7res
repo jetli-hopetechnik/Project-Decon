@@ -1,0 +1,7 @@
+﻿MultiLingualTexts:
+  - id: MLC_3NR
+    en-US: S7-1500 MC_Power uses DINT for StartMode and StopMode.
+  - id: MLC_pn
+    en-US: Live diagnostic from MC_Power. Transaction Error/ErrorId above remain latched until Execute is reset, whereas this pair is not latched.
+  - id: MLC_4Vp
+    en-US: Wrapper-generated errors. Siemens MC errors are passed through unchanged.

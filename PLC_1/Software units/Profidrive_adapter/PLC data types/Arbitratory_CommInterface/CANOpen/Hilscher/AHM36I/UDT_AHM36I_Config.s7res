@@ -1,0 +1,9 @@
+﻿MultiLingualTexts:
+  - id: MLC_3bd
+    en-US: nume rpm to pulse per second
+  - id: MLC_4tj
+    en-US: denom rpm to pulse per second
+  - id: MLC_4XL
+    en-US: For TIA Portal referencing scale
+  - id: MLC_4zu
+    en-US: Max capability of encoder to calculate premitted Delta

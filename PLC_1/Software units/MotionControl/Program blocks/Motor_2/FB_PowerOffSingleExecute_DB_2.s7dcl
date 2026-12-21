@@ -1,0 +1,10 @@
+﻿NAMESPACE MotionControl
+    {
+        S7_Optimized := "TRUE";
+        S7_StandardRetain := "FALSE";
+        S7_UnitAccess := "Unpublished";
+        S7_Version := "1.0"
+    }
+    DATA_BLOCK FB_PowerOffSingleExecute_DB_2 : _.FB_PowerOffSingleExecute
+    END_DATA_BLOCK
+END_NAMESPACE

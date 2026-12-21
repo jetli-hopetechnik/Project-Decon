@@ -1,0 +1,44 @@
+﻿NAMESPACE Kinematics
+    {
+        S7_Optimized := "TRUE";
+        S7_StandardRetain := "FALSE";
+        S7_UnitAccess := "Unpublished";
+        S7_Version := "0.1"
+    }
+    DATA_BLOCK TestInverseKinematic
+        VAR
+            Statuscode : DInt;
+            InitialJointPosition : Array[1..6] of LReal;
+            Enable : Bool;
+            CartesianPosition : Array[1..6] of LReal;
+            CartesianVelocity : Array[1..6] of LReal;
+            CartesianAcceleration : Array[1..6] of LReal;
+            Valid : Bool;
+            Busy : Bool;
+            Error : Bool;
+            ErrorId : Word;
+            AxesPosition : Array[1..6] of LReal;
+            AxesVelocity : Array[1..6] of LReal;
+            AxesAcceleration : Array[1..6] of LReal;
+            CordinateSystem : DInt;
+            LinkConstellation : DInt;
+            AxesCoordinateSystem : DInt;
+            TurnJoint : Array[1..6] of DInt;
+        END_VAR
+
+            CartesianPosition[1] := 3.5;
+            CartesianPosition[2] := -4.5;
+            CartesianPosition[3] := 3.38;
+            CartesianPosition[4] := 0.0;
+            CartesianPosition[5] := 0.0;
+            CartesianPosition[6] := 0.0;
+            CartesianVelocity[1] := 0.2;
+            CartesianVelocity[2] := 0.2;
+            CartesianVelocity[3] := 0.2;
+            CartesianAcceleration[1] := 0.1;
+            CartesianAcceleration[2] := 0.1;
+            CartesianAcceleration[3] := 0.1;
+        AxesCoordinateSystem := 100;
+
+    END_DATA_BLOCK
+END_NAMESPACE

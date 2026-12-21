@@ -1,0 +1,13 @@
+﻿NAMESPACE Linker
+    {
+        S7_Optimized := "TRUE";
+        S7_StandardRetain := "FALSE";
+        S7_UnitAccess := "Published";
+        S7_Version := "0.1"
+    }
+    DATA_BLOCK DB_Interface
+        VAR
+            MtCtrl_PathPlanner : MotionControl_PathPlannig;
+        END_VAR
+    END_DATA_BLOCK
+END_NAMESPACE
